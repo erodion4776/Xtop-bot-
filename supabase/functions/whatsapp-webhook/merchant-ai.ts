@@ -95,12 +95,17 @@ export async function interpretMerchantMessage(input: {
     return null;
   }
 
-  const quantityOnly = message.toLowerCase()
+  // Be forgiving of common WhatsApp keyboard slips (for example "Mak0e it 2")
+  // and understand quantity changes expressed in ordinary conversational language.
+  const quantityRequest = message.toLowerCase()
+    .replace(/\bmak[0o]e\b/g, "make")
+    .replace(/\bmak0e\b/g, "make")
     .replace(/[.!?]+$/g, "")
-    .trim()
-    .match(
-      /^(?:make it|make that|change it(?: to)?|change that(?: to)?|set it(?: to)?|set that(?: to)?|i want)\s+(\d{1,2})(?:\s+(?:of it|of them|units?|pieces?))?$/i,
-    );
+    .replace(/\s+/g, " ")
+    .trim();
+  const quantityOnly = quantityRequest.match(
+    /^(?:make it|make that|change it(?: to)?|change that(?: to)?|set it(?: to)?|set that(?: to)?|i want|increase it to|increase that to|make quantity)\s+(\d{1,2})(?:\s+(?:of it|of them|units?|pieces?))?$/i,
+  );
   if (quantityOnly && input.cart.length === 1) {
     const quantity = Number(quantityOnly[1]);
     if (Number.isInteger(quantity) && quantity >= 1 && quantity <= 100) {
