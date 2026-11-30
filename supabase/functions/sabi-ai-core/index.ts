@@ -414,7 +414,17 @@ Deno.serve(async (req) => {
     }
 
     if (memoryReply) {
-      const { error: userSaveError } = await admin.from("sabi_ai_messages").insert({
+      if (aiCreditRequestId && tenantId) {
+      const { error: settleError } = await admin.rpc("sabi_settle_ai_credit", {
+        p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: true,
+      });
+      if (settleError) {
+        console.error("Sabi AI credit settlement failed:", settleError.message);
+        return json({ error: "Your AI response is ready, but usage could not be recorded. Please contact support before retrying." }, 503, origin);
+      }
+    }
+
+    const { error: userSaveError } = await admin.from("sabi_ai_messages").insert({
         conversation_id: activeConversationId, user_id: authData.user.id, role: "user", content: message,
       });
       const { error: assistantSaveError } = await admin.from("sabi_ai_messages").insert({
@@ -441,6 +451,30 @@ Deno.serve(async (req) => {
     .order("created_at", { ascending: false })
     .limit(16);
   if (recentError) return json({ error: "Could not load conversation context." }, 500, origin);
+
+  // Merchant AI turns share one atomic monthly credit pool across the dashboard
+  // and WhatsApp assistant. Customer shopping AI is not billed to a merchant.
+  let aiCredit: Record<string, unknown> | null = null;
+  let aiCreditRequestId: string | null = null;
+  if (identity.role === "merchant" && tenantId) {
+    aiCreditRequestId = crypto.randomUUID();
+    const { data: credit, error: creditError } = await admin.rpc("sabi_reserve_ai_credit", {
+      p_tenant_id: tenantId,
+      p_request_id: aiCreditRequestId,
+      p_source: "DASHBOARD",
+    });
+    if (creditError || !credit) {
+      console.error("Sabi AI credit reservation failed:", creditError?.message || "No result");
+      return json({ error: "Sabi AI usage could not be verified. Please try again shortly." }, 503, origin);
+    }
+    aiCredit = credit as Record<string, unknown>;
+    if (aiCredit.allowed !== true) {
+      return json({
+        error: "Your monthly Sabi AI credits have been used up. Upgrade your plan or wait for your next billing-month reset. Your products, orders and normal checkout remain available.",
+        ai_credits: aiCredit,
+      }, 402, origin);
+    }
+  }
 
   const systemPrompt = [
     "You are Sabi AI, the official helpful assistant for Sabi by XTOP, a Nigerian commerce platform.",
@@ -494,6 +528,11 @@ Deno.serve(async (req) => {
     if (!arenaResponse.ok) {
       const providerText = await arenaResponse.text();
       console.error("Arena AI returned status:", arenaResponse.status, providerText.slice(0, 500));
+      if (aiCreditRequestId && tenantId) {
+        await admin.rpc("sabi_settle_ai_credit", {
+          p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: false,
+        });
+      }
       return json({ error: arenaResponse.status === 429
         ? "Sabi AI is busy right now. Please wait a moment and try again."
         : "Sabi AI is temporarily unavailable. Please try again shortly." }, 502, origin);
@@ -503,6 +542,11 @@ Deno.serve(async (req) => {
     let reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) {
       console.error("Arena AI returned an empty or unexpected response.");
+      if (aiCreditRequestId && tenantId) {
+        await admin.rpc("sabi_settle_ai_credit", {
+          p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: false,
+        });
+      }
       return json({ error: "Sabi AI could not produce a response. Please try again." }, 502, origin);
     }
 
@@ -600,6 +644,7 @@ Deno.serve(async (req) => {
       tenant_id: tenantId,
       conversation_id: activeConversationId,
       model: arenaModel,
+      ai_credits: aiCredit,
       capabilities: {
         chat: true,
         conversation_history: true,
