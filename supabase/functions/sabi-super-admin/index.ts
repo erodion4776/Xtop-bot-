@@ -289,15 +289,25 @@ serve(async (req: Request) => {
     }
 
     if (body.action === "whatsapp-usage") {
-      const [usageResult, settingsResult] = await Promise.all([
+      const [usageResult, settingsResult, aiUsageResult] = await Promise.all([
         sb.from("whatsapp_usage_monthly").select("*").order("billing_month", { ascending: false }).limit(100),
         sb.from("whatsapp_usage_settings").select("*").order("created_at", { ascending: true }),
+        sb.from("sabi_ai_usage_events").select("id,tenant_id,provider,model,source,input_tokens,output_tokens,cached_input_tokens,total_tokens,estimated_cost_usd,pricing_status,created_at").order("created_at", { ascending: false }).limit(500),
       ]);
-      if (usageResult.error || settingsResult.error) {
-        console.error("[WhatsApp Usage]", usageResult.error || settingsResult.error);
-        return response({ error: "Could not load WhatsApp usage data." }, 500);
+      if (usageResult.error || settingsResult.error || aiUsageResult.error) {
+        console.error("[WhatsApp / AI Usage]", usageResult.error || settingsResult.error || aiUsageResult.error);
+        return response({ error: "Could not load WhatsApp and AI usage data." }, 500);
       }
-      return response({ data: { monthly: usageResult.data || [], settings: settingsResult.data || [] } });
+      const aiRows = aiUsageResult.data || [];
+      const aiTotals = aiRows.reduce((totals: any, row: any) => ({
+        requests: totals.requests + 1,
+        input_tokens: totals.input_tokens + (Number(row.input_tokens) || 0),
+        output_tokens: totals.output_tokens + (Number(row.output_tokens) || 0),
+        cached_input_tokens: totals.cached_input_tokens + (Number(row.cached_input_tokens) || 0),
+        total_tokens: totals.total_tokens + (Number(row.total_tokens) || 0),
+        estimated_cost_usd: totals.estimated_cost_usd + (Number(row.estimated_cost_usd) || 0),
+      }), { requests: 0, input_tokens: 0, output_tokens: 0, cached_input_tokens: 0, total_tokens: 0, estimated_cost_usd: 0 });
+      return response({ data: { monthly: usageResult.data || [], settings: settingsResult.data || [], ai_usage: aiRows, ai_totals: aiTotals } });
     }
 
     // =====================================================
