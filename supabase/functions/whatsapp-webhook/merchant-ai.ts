@@ -89,6 +89,8 @@ export async function interpretMerchantMessage(input: {
   products: MerchantProduct[];
   cart: CartItem[];
   state: string;
+  customerMemory?: string[];
+  merchantKnowledge?: Array<{ question: string; answer: string }>;
 }): Promise<MerchantAIResult | null> {
   const message = String(input.message || "").trim();
   if (!message || !["IDLE", "CHECKOUT_CONFIRM"].includes(input.state) || directCommand(message)) {
@@ -143,6 +145,12 @@ export async function interpretMerchantMessage(input: {
     "Current shopping flow state: " + input.state +
     ". If the state is CHECKOUT_CONFIRM, interpret yes/confirm/proceed as confirm cart, requests to change items as edit cart, and requests to restart as new order. Do not treat unrelated text as confirmation.",
     "For questions about products, answer only from the supplied catalogue facts. Never invent products, prices, stock, discounts, delivery fees, return policies, order status, or payment status.",
+    "When suitable, recommend one to three matching in-stock products from the live catalogue. Explain briefly why each fits, and use only the supplied product names, prices and stock facts.",
+    "Use the saved customer memory only to personalize relevant replies. Do not expose internal memory notes or assume they are still current; ask naturally if a preference may have changed.",
+    "Merchant training notes below are the store's approved answers. Follow them for store-specific policies and FAQs. If they do not answer the question, say you cannot confirm and offer the human agent.",
+    "Customer memory: " + JSON.stringify((input.customerMemory || []).slice(0, 12)),
+    "Merchant-approved training / FAQs: " +
+    JSON.stringify((input.merchantKnowledge || []).slice(0, 20)),
     "If the requested product is unavailable in the catalogue, use search <terms>. If a business policy or detail is not supplied, say you cannot confirm it and offer the shop's human agent.",
     "Never claim that an order was placed, payment was made, stock reserved, delivery booked, or a refund issued. Commands are merely requests; the Sabi backend will perform and verify them.",
     "Be warm, concise, natural Nigerian English. Reply in the customer's language style when possible. Keep replies under 650 characters.",
