@@ -123,6 +123,19 @@ Deno.serve(async (req) => {
   }
 
   const tenantId = identity.membership?.tenant_id ?? null;
+  if (action === "usage") {
+    if (identity.role !== "merchant" || !tenantId) {
+      return json({ error: "AI credit usage is available in a merchant workspace only." }, 403, origin);
+    }
+    const { data: aiCredits, error: usageError } = await admin.rpc("sabi_get_ai_credit_usage", {
+      p_tenant_id: tenantId,
+    });
+    if (usageError || !aiCredits) {
+      console.error("Sabi AI credit usage lookup failed:", usageError?.message || "No result");
+      return json({ error: "Could not load your AI credit balance." }, 503, origin);
+    }
+    return json({ ai_credits: aiCredits, role: identity.role, tenant_id: tenantId }, 200, origin);
+  }
   let tenantContext = "";
   let merchantProducts: Array<Record<string, unknown>> = [];
   let merchantTraining: Array<{ question: string; answer: string }> = [];
