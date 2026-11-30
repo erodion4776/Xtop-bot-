@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Plus, Save, Trash2, RefreshCw, Power, Sparkles } from "lucide-react";
+import { BookOpen, Save, Trash2, RefreshCw, Power, Sparkles } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type TrainingItem = {
