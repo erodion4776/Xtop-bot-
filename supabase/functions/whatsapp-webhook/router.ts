@@ -445,12 +445,67 @@ async function handleTenantStoreMessage(
   // records itself. Its validated command is fed into the existing tenant-
   // scoped product/cart/checkout handlers below.
   if (!incoming.interactiveId && (state === "IDLE" || state === "CHECKOUT_CONFIRM") && raw) {
+    const contactMetadata = (contact.metadata || {}) as Record<string, unknown>;
+    const customerMemory = Array.isArray(contactMetadata.sabi_customer_memory)
+      ? contactMetadata.sabi_customer_memory
+          .filter((item: unknown) => typeof item === "string")
+          .map((item: string) => item.slice(0, 240))
+          .slice(0, 12)
+      : [];
+
+    // Customers control durable memory. Only explicit "remember ..." requests
+    // are saved; passwords, PINs, OTPs and payment-card details are never stored.
+    const rememberMatch = raw.match(/^(?:please\\s+)?remember(?:\\s+that)?\\s+(.{3,240})$/i);
+    const forgetMemory = /^(?:forget(?:\\s+everything)?\\s+(?:you\\s+)?remember(?:\\s+about\\s+me)?|clear\\s+(?:my\\s+)?memory|forget\\s+me)$/i.test(raw.trim());
+    if (rememberMatch || forgetMemory) {
+      const note = rememberMatch?.[1]?.trim();
+      const sensitive = note && /\\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|token|api key)\\b/i.test(note);
+      if (sensitive) {
+        await send("I can't save passwords, PINs, OTPs, card details or other security secrets. You can tell me ordinary shopping preferences instead.");
+        return;
+      }
+      const nextMemory = forgetMemory
+        ? []
+        : [...customerMemory, note!].slice(-12);
+      const nextMetadata = { ...contactMetadata, sabi_customer_memory: nextMemory, sabi_customer_memory_updated_at: new Date().toISOString() };
+      const { error: memoryError } = await supabase.from("contacts")
+        .update({ metadata: nextMetadata })
+        .eq("tenant_id", account.tenantId)
+        .eq("id", contact.id);
+      if (memoryError) {
+        safeErrorLog("tenantStore.customerMemory", memoryError);
+        await send("I couldn't update your saved shopping preferences just now. Please try again.");
+      } else {
+        await send(forgetMemory
+          ? "Okay, I've cleared the shopping preferences I saved for this store."
+          : "Got it. I'll remember that for your shopping with this store. You can say “forget my memory” any time.");
+      }
+      return;
+    }
+
+    // Merchant FAQs are the store's approved training material. They are
+    // tenant-scoped and never shared with another merchant's bot.
+    const { data: trainingRows, error: trainingError } = await supabase
+      .from("tenant_faqs")
+      .select("question, answer")
+      .eq("tenant_id", account.tenantId)
+      .eq("is_active", true)
+      .order("display_order", { ascending: true })
+      .limit(20);
+    if (trainingError) safeErrorLog("tenantStore.merchantTraining", trainingError);
+    const merchantKnowledge = (trainingRows || []).map((row: any) => ({
+      question: String(row.question || "").slice(0, 300),
+      answer: String(row.answer || "").slice(0, 900),
+    }));
+
     const aiIntent = await interpretMerchantMessage({
       message: raw,
       businessName: account.businessName,
       products,
       cart,
       state,
+      customerMemory,
+      merchantKnowledge,
     });
     if (aiIntent?.type === "reply") {
       await send(aiIntent.reply);
