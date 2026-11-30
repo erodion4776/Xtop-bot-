@@ -125,6 +125,7 @@ export async function interpretMerchantMessage(input: {
   merchantKnowledge?: Array<{ question: string; answer: string }>;
   merchantMemory?: Array<{ category: string; value: string }>;
   recentProducts?: Array<{ name: string; price: number; stock: number | null }>;
+  conversationHistory?: Array<{ role: "user" | "assistant"; content: string }>;
 }): Promise<MerchantAIResult | null> {
   const message = String(input.message || "").trim();
   if (!message || !["IDLE", "CHECKOUT_CONFIRM"].includes(input.state) || directCommand(message)) {
@@ -212,6 +213,7 @@ export async function interpretMerchantMessage(input: {
   const system = [
     "You are the natural-language shopping assistant for one Sabi by XTOP merchant store.",
     SABI_INTELLIGENCE_FOUNDATION,
+    "Understand the full conversation, not only the latest message. Use recent turns to resolve follow-ups such as 'what about 10k', 'that one', 'the cheaper one', 'give me both', 'same as before', pronouns and omitted product names. Do not make the customer repeat information already supplied. If the context gives one clear meaning, act on it; if there are two genuinely plausible meanings, ask one short targeted question.",
     "Interpret the customer's message and return ONLY one JSON object. Never use markdown or prose outside JSON.",
     'Allowed output shapes: {"type":"command","command":"..."} or {"type":"reply","reply":"..."}.',
     "Allowed commands only: menu, search <terms>, add <exact product name> x<quantity>, set quantity <exact product name> x<quantity>, cart, checkout, remove <exact cart item name>, clear cart, track, agent, category <name>, confirm cart, edit cart, new order.",
@@ -233,6 +235,7 @@ export async function interpretMerchantMessage(input: {
     "Be warm, concise, natural Nigerian English. Reply in the customer's language style when possible. Keep replies under 650 characters.",
     "Business: " + input.businessName,
     "Live product catalogue (source of truth): " + JSON.stringify(productFacts),
+    "Conversation history (oldest first; use it to understand references and follow-up questions): " + JSON.stringify((input.conversationHistory || []).slice(-12)),
     "Recently viewed products in chronological order (oldest first, newest last): " + JSON.stringify((input.recentProducts || []).slice(-10)),
     "Resolve references such as first one, second one, last one, previous one and that one against the recently viewed products when unambiguous. Convert a single referenced product into add <exact product name> x<quantity>. If the reference is ambiguous, ask which item. Never guess.",
     "Customer's current cart: " + JSON.stringify(cartFacts),
@@ -249,6 +252,10 @@ export async function interpretMerchantMessage(input: {
         model,
         messages: [
           { role: "system", content: system },
+          ...(input.conversationHistory || []).slice(-12).map((turn) => ({
+            role: turn.role,
+            content: String(turn.content || "").slice(0, 1200),
+          })),
           { role: "user", content: message.slice(0, 1600) },
         ],
       }),
