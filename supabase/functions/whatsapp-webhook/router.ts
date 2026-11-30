@@ -351,6 +351,7 @@ async function handleTenantStoreMessage(
     await sendShopList(body, buttons);
   };
   const showShopProduct = async (p:any) => {
+    await save("IDLE",{store_last_product_id:String(p.id)});
     const price=productPrice(p), stock=productStock(p);
     const body=`🛍️ *${p.name}*\n\n${p.description||"Contact the shop for more information."}\n\nPrice: *${p.price_text||money(price)}*\nAvailability: *${stock===null?"Please confirm with shop":stock>0?stock+" in stock":"Out of stock"}*\n\nWould you like to add this item to your cart?`;
     const image=String(p.image_url||"").trim();
@@ -365,7 +366,10 @@ async function handleTenantStoreMessage(
     if(current>0) rows.push({id:"store_prev",title:"⬅️ Previous page"});
     if(current<pages-1) rows.push({id:"store_next",title:"Next page ➡️"});
     rows.push({id:"store_categories",title:"Browse categories"},{id:"store_cart",title:"🛒 View cart"});
-    await save("IDLE",{store_page:current});
+    await save("IDLE",{
+      store_page:current,
+      store_listing_product_ids:source.map((p:any)=>String(p.id)),
+    });
     await sendShopList(`Browse ${source.length} product(s). Page ${current+1} of ${pages}. Select a product to view its picture, details and price.`,rows);
   };
   const sendSabiDiscovery = async () => {
@@ -431,6 +435,28 @@ async function handleTenantStoreMessage(
     .replace(/[.!?]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  // Continue the current result set for natural-language "another product" requests.
+  if (/^(?:show me )?(?:another one|another|one more|more like this|something else|a different one)$/i.test(catalogueRequest)) {
+    const listingIds = Array.isArray(context.store_listing_product_ids)
+      ? context.store_listing_product_ids.map((id:any)=>String(id))
+      : [];
+    const lastId = String(context.store_last_product_id || "");
+    const listing = listingIds.length
+      ? listingIds.map((id:string)=>products.find((p:any)=>String(p.id)===id)).filter(Boolean)
+      : products;
+    const lastIndex = listing.findIndex((p:any)=>String(p.id)===lastId);
+    const nextProduct = listing.find((p:any,index:number)=>index>lastIndex && productStock(p)!==0);
+    if (nextProduct) {
+      await showShopProduct(nextProduct);
+      return;
+    }
+    await send("That was the last matching item in this list. Would you like to browse another category or search for something else?");
+    await sendShopButtons("Choose what to do next:",[
+      {id:"store_categories",title:"Browse categories"},
+      {id:"store_products",title:"Browse all products"},
+    ]);
+    return;
+  }
   if (/^(?:(?:please\s+)?(?:show|list)\s+(?:me\s+)?(?:the\s+)?products?|what\s+products?\s+(?:do\s+you\s+have|are\s+available)|what\s+(?:product|items?)\s+(?:do\s+you\s+have|are\s+available)|which\s+products?\s+(?:do\s+you\s+have|are\s+available)|what\s+can\s+i\s+buy|show\s+me\s+what\s+you\s+have|i\s+want\s+to\s+browse(?:\s+products?)?|browse\s+(?:the\s+)?(?:products?|catalog(?:ue)?))$/i.test(catalogueRequest)) {
     await showShopPage(0);
     return;
