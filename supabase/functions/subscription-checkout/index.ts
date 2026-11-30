@@ -59,11 +59,11 @@ async function authenticateOwner(req: Request, tenantId: string) {
   if (error || !membership) throw new Error("OWNER_ACCESS_REQUIRED");
   const { data: tenant, error: tenantError } = await db
     .from("tenants")
-    .select("id,is_active")
+    .select("id,is_active,contact_email")
     .eq("id", tenantId)
     .maybeSingle();
   if (tenantError || !tenant || tenant.is_active !== true) throw new Error("TENANT_NOT_FOUND");
-  return user;
+  return { ...user, email: user.email || tenant.contact_email || null };
 }
 
 async function paystack(path: string, method = "GET", body?: Record<string, unknown>) {
