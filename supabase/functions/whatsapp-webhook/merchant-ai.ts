@@ -215,7 +215,7 @@ export async function interpretMerchantMessage(input: {
     "Use a command when the customer wants to browse/search/add/remove/view cart/checkout/track/contact a human. Use exact product names from the supplied catalogue for add commands. If a product name is uncertain, use search <customer's words> instead.",
     "Current shopping flow state: " + input.state +
     ". If the state is CHECKOUT_CONFIRM, interpret yes/confirm/proceed as confirm cart, requests to change items as edit cart, and requests to restart as new order. Do not treat unrelated text as confirmation.",
-    "For questions about products, answer only from the supplied catalogue facts. Never invent products, prices, stock, discounts, delivery fees, return policies, order status, or payment status.\\nFor general questions such as What is this store about? or What do you sell?, answer as a store representative using the business name, merchant-approved training, saved business memory and live catalogue. If no formal store description is provided, explain that the store offers the products shown in its live catalogue, mention only categories actually present, and invite the customer to ask about an item. Do not treat a general store question as a product search and do not invent the store's history, ownership, location or specialisations.",
+    "For questions about products, answer only from the supplied catalogue facts. Never invent products, prices, stock, discounts, delivery fees, return policies, order status, or payment status.\nFor general questions such as What is this store about? or What do you sell?, answer as a store representative using the business name, merchant-approved training, saved business memory and live catalogue. If no formal store description is provided, explain that the store offers the products shown in its live catalogue, mention only categories actually present, and invite the customer to ask about an item. Do not treat a general store question as a product search and do not invent the store's history, ownership, location or specialisations.",
     "When suitable, recommend one to three matching in-stock products from the live catalogue. Explain briefly why each fits, and use only the supplied product names, prices and stock facts.",
     "Use the saved customer memory only to personalize relevant replies. Do not expose internal memory notes or assume they are still current; ask naturally if a preference may have changed.",
     "Merchant training notes below are the store's approved answers. Follow them for store-specific policies and FAQs. If they do not answer the question, say you cannot confirm and offer the human agent.",
@@ -283,19 +283,19 @@ export async function interpretMerchantMessage(input: {
       const reply = parsed.reply.trim().slice(0, 850);
       if (!reply) {
         await settleCredit(false);
-        return null;
+        return { type: "reply", reply: "I’m having trouble answering that just now. Please try again, or type *agent* for help." };
       }
       await settleCredit(true);
       return { type: "reply", reply };
     }
     await settleCredit(false);
-    return null;
+    return { type: "reply", reply: "I’m having trouble answering that just now. Please try again, or type *agent* for help." };
   } catch (error) {
     await settleCredit(false);
     console.error(
       "[SABI_MERCHANT_AI] Intent interpretation failed:",
       error instanceof Error ? error.message : "unknown error",
     );
-    return null;
+    return { type: "reply", reply: "I’m having trouble answering that just now. Please try again, or type *agent* for help." };
   }
 }
