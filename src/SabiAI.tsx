@@ -135,9 +135,9 @@ export default function SabiAI({ tenantId }: { tenantId: string }) {
             <div className="sabi-ai-welcome">
               <div className="sabi-ai-welcome-icon"><Sparkles size={25} /></div>
               <h3>How can I help your business today?</h3>
-              <p>Ask about setting up your Sabi store, product listings, WhatsApp commerce, customer experience or growing your sales.</p>
+              <p>Ask about your live product catalogue, store training, WhatsApp commerce, customer experience or growing your sales. You can also ask Sabi to prepare an unpublished product draft for you to review.</p>
               <div className="sabi-ai-prompts">
-                {["How do I improve my product listings?","How can I get more customers on Sabi Discover?","Give me a checklist for setting up my store."].map(prompt => (
+                {["Add a product called leather shoes for ₦35,000 with 10 in stock.","Show me my active products and prices.","How can I get more customers on Sabi Discover?"].map(prompt => (
                   <button type="button" key={prompt} onClick={() => setDraft(prompt)}>{prompt}</button>
                 ))}
               </div>
