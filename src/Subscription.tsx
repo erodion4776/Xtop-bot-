@@ -73,7 +73,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
       setLoading(true);
       const { data, error: queryError } = await supabase
         .from("tenant_subscriptions")
-        .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,messages_included,messages_used,is_active,created_at")
+        .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,paid_amount_ngn,billing_cycle,messages_included,messages_used,is_active,created_at")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
         .limit(1)
