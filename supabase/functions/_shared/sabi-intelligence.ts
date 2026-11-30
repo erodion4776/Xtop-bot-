@@ -24,3 +24,17 @@ export const SABI_INTELLIGENCE_FOUNDATION = [
   "Format answers for the channel: short paragraphs, descriptive headings only when useful, numbered steps for procedures, and clean itemised lists for prices or comparisons. Avoid wall-of-text answers, repeated disclaimers, filler and fake confidence.",
   "If the user corrects you, acknowledge the correction briefly, update the working context and do not repeat the same mistake.",
 ].join("\n");
+
+
+// Arena model selection shared by every Sabi AI surface.
+// Claude Haiku 5.5 benchmarked as a stronger, still-low-cost reasoning option.
+// Preserve an explicit non-legacy ARENA_MODEL override for controlled rollouts.
+export const SABI_DEFAULT_AI_MODEL = "claude-haiku-5-5";
+
+export function getSabiAIModel(): string {
+  const configuredModel = Deno.env.get("ARENA_MODEL")?.trim();
+  if (!configuredModel || configuredModel === "gpt-6-luna") {
+    return SABI_DEFAULT_AI_MODEL;
+  }
+  return configuredModel;
+}
