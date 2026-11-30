@@ -13,6 +13,19 @@ Sabi AI Core is a new, isolated assistant endpoint for Sabi by XTOP. It uses Are
 
 The model can be overridden with the server-side `ARENA_MODEL` secret. No Groq or Cloudflare fallback is configured.
 
+## Merchant sales and inventory intelligence
+
+Sabi AI now receives a read-only, tenant-scoped business summary for the last 30 days:
+
+- Order counts by completed, pending and cancelled status.
+- Paid order count, paid revenue and average paid order value.
+- Distinct customers represented by internal contact IDs only; no customer names, phone numbers or addresses are passed to the model.
+- Top products by units and paid sales from paid, non-cancelled orders.
+- Live active-product stock counts, including low-stock (five units or fewer) and out-of-stock items.
+- Up to 500 recent orders and 500 active products are considered; the response context identifies when the order sample reaches its cap.
+
+The model has no individual-order read capability or order/payment mutation tools. Paid revenue excludes cancelled orders and unpaid orders. Live prices and stock remain authoritative.
+
 ## Persistent merchant business memory
 
 Verified merchants can save durable store facts and operating instructions from the Sabi AI chat or the Train Sabi workspace.
