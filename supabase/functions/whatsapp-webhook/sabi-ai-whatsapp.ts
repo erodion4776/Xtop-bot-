@@ -331,6 +331,41 @@ export async function handleSabiWhatsAppAI(
     return;
   }
 
+  // Subscription details are fixed commercial terms. Answer directly so the
+  // public sales assistant always gives accurate prices and billing conditions.
+  const planQuestion = /\\b(plan details?|plans|subscription|subscribe|upgrade|starter plan|growth plan|business pro|enterprise plan|ai credits?|trial|annual billing|monthly billing)\\b/i.test(safeMessage) &&
+    !SHOPPING_INTENT.test(safeMessage);
+  if (planQuestion) {
+    const reply = formatSabiWhatsAppReply(
+      "*SABI BY XTOP — SUBSCRIPTION PLANS*\n\n" +
+      "*1. Starter — FREE*\n₦0 · 50 AI credits per billing month\n\n" +
+      "*2. Growth*\n₦5,000 monthly or ₦50,000 annually · 500 AI credits per billing month\n\n" +
+      "*3. Business Pro*\n₦12,000 monthly or ₦120,000 annually · 2,000 AI credits per billing month\n\n" +
+      "*4. Enterprise*\n₦30,000 monthly or ₦300,000 annually · 10,000 AI credits per billing month\n\n" +
+      "*How the credits work*\nOne AI-generated response uses one credit. Your dashboard AI and your merchant WhatsApp AI share the same monthly allowance. The live used and remaining balance appears under Dashboard → Subscription. Unused credits currently do not roll over. When AI credits run out, ordinary product search, browsing, cart, checkout and order workflows continue.\n\n" +
+      "*Billing*\nAnnual billing gives the equivalent of two months free. Growth has a one-time, manually enabled 14-day trial with 250 credits; it does not automatically charge you. Paid plans are activated only after Paystack confirms payment. Renewal is manual; there is no automatic card debit. WhatsApp/Meta messaging charges are separate.\n\n" +
+      "*Choose or upgrade your plan:* https://app.sabibyxtop.com.ng/?login=1\nOpen your merchant dashboard and select *Subscription* to compare plans and pay securely."
+    );
+    const messageId = await sendTextMessage(incoming.from, reply);
+    if (!messageId) {
+      console.error("[SABI_AI_WHATSAPP] Subscription explanation delivery failed.");
+      return;
+    }
+    await storeMessage(contact.id, "OUTBOUND", "text", reply, messageId, SYSTEM_TENANT_ID);
+    await logBotActivity(incoming.from, "OUTBOUND", "text", "SABI_AI", reply, contact.name || "WhatsApp customer", "", messageId, SYSTEM_TENANT_ID);
+    const nextHistory: SabiAIHistoryMessage[] = [
+      ...previousHistory,
+      { role: "user" as const, content: safeMessage },
+      { role: "assistant" as const, content: reply },
+    ].slice(-12);
+    await updateConversation(conversation.id, {
+      current_module: "SABI_AI",
+      current_state: "ACTIVE",
+      context_json: { ...existingContext, sabi_ai_active: true, sabi_ai_history: nextHistory },
+    }, SYSTEM_TENANT_ID);
+    return;
+  }
+
   // Product discovery is a live database operation, not a generative answer.
   // Return the actual catalogue result directly and avoid spending an AI turn
   // or allowing a model disclaimer to contradict the marketplace lookup.
