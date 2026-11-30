@@ -289,7 +289,7 @@ export async function handleSabiWhatsAppAI(
   // Fees are authoritative platform policy. Answer these deterministically so
   // the main Sabi assistant never guesses or omits the commission schedule.
   const feeQuestion = /\b(checkout|check out|commission|commissions|transaction fee|service fee|processing fee|payment fee|charges?|fees?)\b/i.test(safeMessage);
-  if (feeQuestion && !SHOPPING_INTENT.test(safeMessage)) {
+  if (feeQuestion && !/\b(subscription|plan|starter|growth|business pro|enterprise)\b/i.test(safeMessage)) {
     const reply = formatSabiWhatsAppReply(
       "*SABI BY XTOP — CHECKOUT CHARGES*\n\n" +
       "*1. Sabi order commission*\n" +
