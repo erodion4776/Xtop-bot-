@@ -98,6 +98,8 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
         "",
       )
       .replace(/\b(?:a good|good|cheap|affordable|best|the|some|any)\b/gi, "")
+      .replace(/^\s*(?:a|an)\s+/i, "")
+      .replace(/\bpowerbank\b/gi, "power bank")
       .trim();
     const generic = !searchText ||
       /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i
@@ -247,6 +249,45 @@ export async function handleSabiWhatsAppAI(
   const marketplaceProducts = SHOPPING_INTENT.test(safeMessage)
     ? await searchSabiDiscover(safeMessage)
     : [];
+
+  // Product discovery is a live database operation, not a generative answer.
+  // Return the actual catalogue result directly and avoid spending an AI turn
+  // or allowing a model disclaimer to contradict the marketplace lookup.
+  if (SHOPPING_INTENT.test(safeMessage)) {
+    const reply = formatMarketplaceRecommendations(marketplaceProducts).slice(0, 3900);
+    const messageId = await sendTextMessage(incoming.from, reply);
+    if (!messageId) {
+      console.error("[SABI_AI_WHATSAPP] Marketplace reply delivery failed.");
+      return;
+    }
+    await storeMessage(contact.id, "OUTBOUND", "text", reply, messageId, SYSTEM_TENANT_ID);
+    await logBotActivity(
+      incoming.from, "OUTBOUND", "text", "SABI_AI", reply,
+      contact.name || "WhatsApp customer", "", messageId, SYSTEM_TENANT_ID,
+    );
+    const nextHistory: SabiAIHistoryMessage[] = [
+      ...previousHistory,
+      { role: "user" as const, content: safeMessage },
+      { role: "assistant" as const, content: reply },
+    ].slice(-12);
+    const updated = await updateConversation(
+      conversation.id,
+      {
+        current_module: "SABI_AI",
+        current_state: "ACTIVE",
+        context_json: {
+          ...existingContext,
+          sabi_ai_active: true,
+          sabi_ai_history: nextHistory,
+        },
+      },
+      SYSTEM_TENANT_ID,
+    );
+    if (!updated) {
+      console.error("[SABI_AI_WHATSAPP] Marketplace reply sent but conversation history could not be updated.");
+    }
+    return;
+  }
   if (!apiKey) {
     let notice = SHOPPING_INTENT.test(safeMessage)
       ? "I can help you explore products on Sabi Discover. Here are the current listings I found:"
@@ -324,12 +365,6 @@ export async function handleSabiWhatsAppAI(
     );
     reply =
       "Sorry, Sabi AI is temporarily unavailable. Please try again shortly or type MENU for the Sabi options.";
-  }
-
-  if (SHOPPING_INTENT.test(safeMessage)) {
-    // Live marketplace results are authoritative; never append a contradictory
-    // model disclaimer to the actual catalogue response.
-    reply = formatMarketplaceRecommendations(marketplaceProducts).slice(0, 3900);
   }
 
   const whatsappMessageId = await sendTextMessage(incoming.from, reply);
