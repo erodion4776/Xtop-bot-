@@ -265,15 +265,15 @@ Deno.serve(async (req) => {
   // Durable merchant memory commands are handled deterministically by the
   // server. The model cannot silently write or delete business memory.
   if (identity.role === "merchant" && tenantId) {
-    const rememberMatch = message.match(/^(?:please\\s+)?remember(?:\\s+that)?\\s+([\\s\\S]{3,1200})$/i);
-    const forgetAll = /^(?:please\\s+)?(?:forget all(?: my)?(?: saved)? business memories|clear all(?: my)? business memories|clear business memory)$/i.test(message);
-    const listMemories = /^(?:please\\s+)?(?:show|list|view)(?: my)? saved business memories$/i.test(message);
-    const forgetMatch = message.match(/^(?:please\\s+)?forget(?:\\s+that)?\\s+([\\s\\S]{3,300})$/i);
-    const sensitiveMemory = /\\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|api key|access token|secret key|private key)\\b/i;
+    const rememberMatch = message.match(/^(?:please\s+)?remember(?:\s+that)?\s+([\s\S]{3,1200})$/i);
+    const forgetAll = /^(?:please\s+)?(?:forget all(?: my)?(?: saved)? business memories|clear all(?: my)? business memories|clear business memory)$/i.test(message);
+    const listMemories = /^(?:please\s+)?(?:show|list|view)(?: my)? saved business memories$/i.test(message);
+    const forgetMatch = message.match(/^(?:please\s+)?forget(?:\s+that)?\s+([\s\S]{3,300})$/i);
+    const sensitiveMemory = /\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|api key|access token|secret key|private key)\b/i;
     let memoryReply = "";
 
     if (rememberMatch) {
-      const memoryValue = rememberMatch[1].trim().replace(/\\s+/g, " ").slice(0, 1200);
+      const memoryValue = rememberMatch[1].trim().replace(/\s+/g, " ").slice(0, 1200);
       if (sensitiveMemory.test(memoryValue)) {
         memoryReply = "I can't save passwords, PINs, OTPs, card or bank details, API keys or other security secrets. I can remember ordinary business policies and operating instructions.";
       } else {
@@ -281,12 +281,12 @@ Deno.serve(async (req) => {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "")
           .slice(0, 120) || ("business-fact-" + crypto.randomUUID().slice(0, 8));
-        const category = /\\b(delivery|shipping|dispatch|pickup|collection|fulfilment)\\b/i.test(memoryValue) ? "fulfilment"
-          : /\\b(opening|closing|hours|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\\b/i.test(memoryValue) ? "hours"
-          : /\\b(refund|return|exchange|warranty|policy|guarantee)\\b/i.test(memoryValue) ? "policies"
-          : /\\b(tone|voice|brand|greeting|slogan|style)\\b/i.test(memoryValue) ? "brand_voice"
-          : /\\b(customer|support|complaint|service)\\b/i.test(memoryValue) ? "customer_service"
-          : /\\b(marketing|promotion|campaign|advertis)\\b/i.test(memoryValue) ? "marketing"
+        const category = /\b(delivery|shipping|dispatch|pickup|collection|fulfilment)\b/i.test(memoryValue) ? "fulfilment"
+          : /\b(opening|closing|hours|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(memoryValue) ? "hours"
+          : /\b(refund|return|exchange|warranty|policy|guarantee)\b/i.test(memoryValue) ? "policies"
+          : /\b(tone|voice|brand|greeting|slogan|style)\b/i.test(memoryValue) ? "brand_voice"
+          : /\b(customer|support|complaint|service)\b/i.test(memoryValue) ? "customer_service"
+          : /\b(marketing|promotion|campaign|advertis)\b/i.test(memoryValue) ? "marketing"
           : "general";
         const { error: saveMemoryError } = await admin.from("tenant_ai_memories").upsert({
           tenant_id: tenantId,
@@ -313,7 +313,7 @@ Deno.serve(async (req) => {
       if (deleteMemoryError) console.error("Sabi AI merchant memory clear failed:", deleteMemoryError.message);
     } else if (listMemories) {
       memoryReply = merchantMemories.length
-        ? "Here are this store's saved business memories:\\n" + merchantMemories.map((item, index) => (index + 1) + ". " + item.memory_value).join("\\n") + "\\n\\nYou can say 'forget ...' to remove a fact."
+        ? "Here are this store's saved business memories:\n" + merchantMemories.map((item, index) => (index + 1) + ". " + item.memory_value).join("\n") + "\n\nYou can say 'forget ...' to remove a fact."
         : "There are no saved business memories for this store yet. Say 'remember that ...' followed by a business fact or instruction.";
     } else if (forgetMatch) {
       const target = forgetMatch[1].trim().toLowerCase();
