@@ -92,7 +92,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
 
   const currentPlan = useMemo(() => matchPlan(subscription), [subscription]);
   const rawStatus = (subscription?.status || "").toUpperCase();
-  const status = !subscription ? "Free plan" : !subscription.is_active ? "Inactive" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replaceAll("_", " ") : "Active";
+  const status = !subscription ? "Free plan" : !subscription.is_active ? "Inactive" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replace(/_/g, " ") : "Active";
   const expiry = subscription?.trial_expires_at || subscription?.paid_expires_at || null;
   const paidAmount = Number(subscription?.monthly_fee_ngn || 0);
   const upgradeMessage = encodeURIComponent("Hello Sabi team, I want to upgrade my merchant subscription. Please help me with the available plans and payment process.");
