@@ -44,14 +44,11 @@ WhatsApp/Meta messaging charges are separate from Sabi subscription fees and are
 
 ## Team and branches
 
-- Enterprise includes up to 5 branches and 10 staff accounts.
-- Custom staff roles and permissions are supported across plans.
-- Replacing a staff member within the plan's staff allowance is free.
-- Do not invent branch/staff limits for other plans until decided.
+Multi-branch management, staff invitations, plan-based staff limits and custom staff roles are not yet implemented in the merchant dashboard. Do not advertise these as live features or promise the Enterprise five-branch / ten-staff allowance until the related workflows and access controls are delivered.
 
 ## Reporting
 
-Monthly business-intelligence reports are part of the service direction.
+Monthly business-intelligence reports are planned, but are not yet an active dashboard entitlement. Do not advertise them as currently available.
 
 ## Pharmacy policy
 
