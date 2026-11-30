@@ -26,15 +26,6 @@ begin
         v_months:=greatest(0,v_months-1);
         v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
       end if;
-    elsif v_sub.status='ACTIVE' and v_sub.paid_expires_at is not null and v_sub.paid_expires_at+interval '7 days'>now() then
-      v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
-      v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
-      v_months:=greatest(0,((extract(year from now())::integer-extract(year from v_anchor)::integer)*12)+(extract(month from now())::integer-extract(month from v_anchor)::integer));
-      v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
-      if v_period_start>now()::date then
-        v_months:=greatest(0,v_months-1);
-        v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
-      end if;
     elsif v_sub.status='GRACE_PERIOD' and v_sub.paid_expires_at+interval '7 days'>now() then
       v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
       v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
@@ -82,15 +73,6 @@ begin
     elsif v_sub.status='TRIAL' and upper(v_sub.package_code)='GROWTH' and v_sub.trial_expires_at>now() then
       v_limit:=250; v_period_start:=coalesce(v_sub.trial_started_at,v_sub.created_at)::date;
     elsif v_sub.status='ACTIVE' and (v_sub.paid_expires_at is null or v_sub.paid_expires_at>now()) then
-      v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
-      v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
-      v_months:=greatest(0,((extract(year from now())::integer-extract(year from v_anchor)::integer)*12)+(extract(month from now())::integer-extract(month from v_anchor)::integer));
-      v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
-      if v_period_start>now()::date then
-        v_months:=greatest(0,v_months-1);
-        v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
-      end if;
-    elsif v_sub.status='ACTIVE' and v_sub.paid_expires_at is not null and v_sub.paid_expires_at+interval '7 days'>now() then
       v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
       v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
       v_months:=greatest(0,((extract(year from now())::integer-extract(year from v_anchor)::integer)*12)+(extract(month from now())::integer-extract(month from v_anchor)::integer));
