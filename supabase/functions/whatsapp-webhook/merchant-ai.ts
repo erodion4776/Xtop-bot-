@@ -33,7 +33,7 @@ function directCommand(text: string): boolean {
       .test(value) ||
     /^(?:(?:hi|hello|hey)[,!. ]*)?(?:what products (?:do you have|are available)|show me (?:the )?products|list (?:your )?products|i want to browse products|let me see (?:your )?products)\??$/i
       .test(value) ||
-    /^(search|add|remove|category)\s+/i.test(value) ||
+    /^(search|remove|category)\s+/i.test(value) ||
     /^(track(?:\s+SABI-\d{8}-[A-Z0-9]+)?)$/i.test(value) ||
     /^store_[a-z0-9_:.-]+$/i.test(value) ||
     /^sabi-order-[a-z0-9-]+$/i.test(value) ||
@@ -99,7 +99,7 @@ function safeCommand(value: unknown, products: MerchantProduct[]): string | null
     return `set quantity ${product.name} x${quantity}`;
   }
 
-  const add = command.match(/^add\s+(.{2,100}?)(?:\s+x(\d{1,2}))?$/i);
+  const add = command.match(/^add\s+(.{2,100}?)(?:\s+x(\d{1,2}))?(?:\s+to\s+(?:my\s+)?cart)?$/i);
   if (add) {
     const requested = add[1].trim().toLowerCase();
     const product = products.find((p) =>
@@ -108,7 +108,7 @@ function safeCommand(value: unknown, products: MerchantProduct[]): string | null
     );
     if (!product) return null;
     const quantity = Math.max(1, Math.min(100, Number(add[2] || 1)));
-    return `add ${product.name} x${quantity}`;
+    return `store_add_qty:${product.id}:${quantity}`;
   }
   return null;
 }
