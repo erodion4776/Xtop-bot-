@@ -3,6 +3,7 @@
 // orders, products, and the existing merchant support assistant.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordSabiAIUsage } from "../_shared/ai-usage.ts";
 
 const DEFAULT_ORIGINS = [
   "https://sabibyxtop.com.ng",
@@ -559,6 +560,15 @@ Deno.serve(async (req) => {
     }
 
     const result = await arenaResponse.json();
+    if (identity.role === "merchant" && tenantId) {
+      await recordSabiAIUsage(admin, {
+        tenantId,
+        requestId: aiCreditRequestId,
+        model: arenaModel,
+        source: "DASHBOARD",
+        usage: result?.usage,
+      });
+    }
     let reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) {
       console.error("Arena AI returned an empty or unexpected response.");
