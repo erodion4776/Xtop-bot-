@@ -75,12 +75,12 @@ function formatNaira(value: unknown): string {
 
 function formatSabiWhatsAppReply(value: string): string {
   const lines = String(value || "")
-    .replace(/\\r\\n?/g, "\\n")
+    .replace(/\r\n?/g, "\n")
     .trim()
-    .split("\\n")
+    .split("\n")
     .map((line) => {
       const trimmed = line.trim();
-      if (/^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?$/.test(trimmed)) {
+      if (/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(trimmed)) {
         return "";
       }
       if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
@@ -88,18 +88,18 @@ function formatSabiWhatsAppReply(value: string): string {
         return cells.length ? "• " + cells.join(" — ") : "";
       }
       return line
-        .replace(/^\\s{0,3}#{1,6}\\s+(.+?)\\s*#*\\s*$/, "*$1*")
-        .replace(/^\\s*[-+]\\s+/, "• ")
-        .replace(/^\\s*>\\s?/, "");
+        .replace(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/, "*$1*")
+        .replace(/^\s*[-+]\s+/, "• ")
+        .replace(/^\s*>\s?/, "");
     });
 
   return lines
-    .join("\\n")
-    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g, "$1 — $2")
-    .replace(/\\*\\*(.+?)\\*\\*/gs, "*$1*")
+    .join("\n")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, "$1 — $2")
+    .replace(/\*\*(.+?)\*\*/gs, "*$1*")
     .replace(/__(.+?)__/gs, "*$1*")
-    .replace(/[ \\t]+\\n/g, "\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, 3900);
 }
