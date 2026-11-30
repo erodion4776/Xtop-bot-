@@ -304,6 +304,16 @@ async function handleTenantStoreMessage(
   const money = (n: number) => `₦${Number(n || 0).toLocaleString("en-NG")}`;
   const productPrice = (p: any) => Number(p.price ?? 0);
   const productStock = (p: any) => p.stock_quantity == null ? null : Number(p.stock_quantity);
+  const normalizeProductText = (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  const resolveProductPhrase = (phrase: string) => {
+    const cleaned = normalizeProductText(phrase).replace(/^(?:the|a|an|some|any)\s+/i, "").replace(/\b(?:please|product|item|one)\b/g, "").trim();
+    if (!cleaned) return [];
+    const exact = products.filter((p: any) => { const name=normalizeProductText(p.name), slug=normalizeProductText(p.slug); return name===cleaned || slug===cleaned || name.includes(cleaned); });
+    if (exact.length) return exact;
+    const words=cleaned.split(" ").filter((word: string)=>word.length>2 && !["and","with","for"].includes(word));
+    if (!words.length) return [];
+    return products.filter((p: any)=>words.every((word: string)=>normalizeProductText(p.name).includes(word)));
+  };
 
   // Automatic, unobtrusive Sabi attribution on every merchant-bot reply.
   // This runs only for resolved merchant tenants, never the XTOP system bot.
@@ -369,9 +379,14 @@ async function handleTenantStoreMessage(
     if(current>0) rows.push({id:"store_prev",title:"⬅️ Previous page"});
     if(current<pages-1) rows.push({id:"store_next",title:"Next page ➡️"});
     rows.push({id:"store_categories",title:"Browse categories"},{id:"store_cart",title:"🛒 View cart"});
+    const pageProducts = source.slice(current*size,(current+1)*size);
+    const viewedIds = Array.isArray(context.store_recent_product_ids) ? context.store_recent_product_ids.map((id:any)=>String(id)).filter(Boolean) : [];
+    const pageIds = pageProducts.map((p:any)=>String(p.id));
+    const recentIds = [...viewedIds.filter((id:string)=>!pageIds.includes(id)),...pageIds].slice(-10);
     await save("IDLE",{
       store_page:current,
       store_listing_product_ids:source.map((p:any)=>String(p.id)),
+      store_recent_product_ids:recentIds,
     });
     await sendShopList(`Browse ${source.length} product(s). Page ${current+1} of ${pages}. Select a product to view its picture, details and price.`,rows);
   };
@@ -438,6 +453,30 @@ async function handleTenantStoreMessage(
     .replace(/[.!?]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();
+
+  // Deterministic budget search and short budget follow-ups.
+  const explicitBudget = catalogueRequest.match(/\b(?:under|below|less than|up to|within|max(?:imum)?|not more than)\s*₦?\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/i);
+  const contextualBudget = catalogueRequest.match(/^(?:what about|how about|and|or)\s*₦?\s*([\d,]+(?:\.\d+)?)\s*(k)?\??$/i);
+  const previousBudget = Number(context.store_last_budget || 0);
+  const plainFollowUp = catalogueRequest.match(/^(?:what about|how about)\s*₦?\s*([\d,]+)\s*\??$/i);
+  const budgetMatch = explicitBudget || contextualBudget || plainFollowUp;
+  if (budgetMatch || (/^(?:what about|how about)\s*₦?[\d,]+\s*\??$/i.test(catalogueRequest) && previousBudget > 0)) {
+    const rawAmount=budgetMatch?.[1] || "";
+    const suffix=budgetMatch?.[2] || "";
+    const parsedAmount=rawAmount ? Number(rawAmount.replace(/,/g,""))*(/k/i.test(suffix)?1000:1) : previousBudget;
+    const limit=Number.isFinite(parsedAmount)&&parsedAmount>0?parsedAmount:previousBudget;
+    if(limit>0){
+      const matching=products.filter((p:any)=>p.is_active!==false&&productPrice(p)>0&&productPrice(p)<=limit&&(productStock(p)===null||productStock(p)>0)).sort((a:any,b:any)=>productPrice(a)-productPrice(b));
+      await save("IDLE",{store_last_budget:limit,store_listing_product_ids:matching.map((p:any)=>String(p.id))});
+      if(matching.length) await showShopPage(0,matching);
+      else {
+        const available=products.filter((p:any)=>p.is_active!==false&&productPrice(p)>0&&(productStock(p)===null||productStock(p)>0)).sort((a:any,b:any)=>productPrice(a)-productPrice(b));
+        const lowest=available[0];
+        await send("I couldn't find an in-stock product within *"+money(limit)+"*. "+(lowest?"The lowest-priced available item is *"+lowest.name+"* at *"+money(productPrice(lowest))+"*.":"There are no currently available products in the catalogue.")+" Would you like to try a higher budget?");
+      }
+      return;
+    }
+  }
   // Resolve "add both" and similar references only against products shown in this conversation.
   const recentViewedIds = Array.isArray(context.store_recent_product_ids) ? context.store_recent_product_ids.map((id:any)=>String(id)).filter(Boolean) : [];
   const recentViewedProducts = recentViewedIds.map((id:string)=>products.find((p:any)=>String(p.id)===id)).filter((p:any)=>p && p.is_active !== false);
@@ -466,6 +505,30 @@ async function handleTenantStoreMessage(
     await sendShopButtons("What would you like to do next?",[{id:"store_cart",title:"View Cart"},{id:"store_products",title:"Keep Shopping"},{id:"store_checkout",title:"Checkout"}]);
     return;
   }
+  // Resolve named multi-product requests against the live merchant catalogue.
+  const multiRequest = catalogueRequest.match(/^(?:please\s+)?(?:give\s+me|get\s+me|add|put|buy|order|i\s+want)\s+(.+?)(?:\s+to\s+(?:my\s+)?cart)?$/i);
+  if (multiRequest && /[,;&]|\band\b/i.test(multiRequest[1])) {
+    const phrases=multiRequest[1].split(/\s*(?:,|&|\band\b)\s*/i).map((part: string)=>part.trim().replace(/^(?:the|a|an)\s+/i,"")).filter(Boolean);
+    const selected:any[]=[];
+    let ambiguous=false;
+    for(const phrase of phrases){const matches=resolveProductPhrase(phrase);if(matches.length!==1){ambiguous=true;break;}if(!selected.some((p:any)=>String(p.id)===String(matches[0].id)))selected.push(matches[0]);}
+    if(selected.length>=2&&!ambiguous){
+      const nextCart=[...cart];
+      for(const product of selected){
+        const price=productPrice(product),stock=productStock(product),existing=nextCart.find((item)=>item.product_id===String(product.id)),quantity=(existing?.quantity||0)+1;
+        if(!Number.isFinite(price)||price<=0||(stock!==null&&stock<quantity)){await send("I couldn't add *"+product.name+"* because its price or stock needs checking. I have not changed your cart.");return;}
+        if(existing)existing.quantity=quantity;else nextCart.push({product_id:String(product.id),name:String(product.name),price,quantity:1});
+      }
+      await save("IDLE",{store_cart:nextCart});
+      const subtotal=nextCart.reduce((sum,item)=>sum+item.price*item.quantity,0);
+      const added=selected.map((product:any)=>"• *"+product.name+"* — "+money(productPrice(product))).join("\n");
+      await send("✅ I found and added both products to your cart:\n\n"+added+"\n\n*Cart products subtotal: "+money(subtotal)+"*");
+      await sendShopButtons("Would you like to review your cart or continue?",[{id:"store_cart",title:"View Cart"},{id:"store_checkout",title:"Checkout"},{id:"store_products",title:"Keep Shopping"}]);
+      return;
+    }
+    if(ambiguous){await send("I found more than one possible match for one of those items. Please send the product names separately so I select the correct ones.");return;}
+  }
+
   // Continue the current result set for natural-language "another product" requests.
   if (/^(?:show me )?(?:another one|another|one more|more like this|something else|a different one)$/i.test(catalogueRequest)) {
     const listingIds = Array.isArray(context.store_listing_product_ids)
