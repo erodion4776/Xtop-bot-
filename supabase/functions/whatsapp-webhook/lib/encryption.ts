@@ -22,12 +22,13 @@ function getEncryptionKey(): Uint8Array {
 
 export async function encryptToken(plainText: string): Promise<string> {
   const keyBytes = getEncryptionKey();
+  const keyBuffer = new Uint8Array(keyBytes).buffer;
   const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH));
   const encoder = new TextEncoder();
 
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
-    keyBytes,
+    keyBuffer,
     { name: ALGORITHM },
     false,
     ["encrypt"]
@@ -48,6 +49,7 @@ export async function encryptToken(plainText: string): Promise<string> {
 
 export async function decryptToken(cipherText: string): Promise<string> {
   const keyBytes = getEncryptionKey();
+  const keyBuffer = new Uint8Array(keyBytes).buffer;
   const combined = Uint8Array.from(atob(cipherText), (c) => c.charCodeAt(0));
   const iv = combined.slice(0, IV_LENGTH);
   const data = combined.slice(IV_LENGTH);
@@ -55,7 +57,7 @@ export async function decryptToken(cipherText: string): Promise<string> {
 
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
-    keyBytes,
+    keyBuffer,
     { name: ALGORITHM },
     false,
     ["decrypt"]
