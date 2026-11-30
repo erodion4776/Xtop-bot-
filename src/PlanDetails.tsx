@@ -24,7 +24,7 @@ const plans = {
   GROWTH: {
     code: "GROWTH" as const, name: "Growth", monthly: 5000, annual: 50000, credits: 500,
     tagline: "For businesses ready to serve more customers.",
-    summary: "Get a larger AI allowance and stronger assistance for product discovery, customer questions and business decisions.",
+    summary: "Get a larger shared AI allowance for your merchant dashboard assistant and connected WhatsApp shop.",
     audience: "Growing shops that receive regular enquiries and want more AI support.",
     features: [
       ["500 AI credits every billing month", "A larger shared monthly AI allowance for your merchant workspace."],
@@ -35,11 +35,11 @@ const plans = {
   BUSINESS_PRO: {
     code: "BUSINESS_PRO" as const, name: "Business Pro", monthly: 12000, annual: 120000, credits: 2000,
     tagline: "More room for active, AI-assisted selling.",
-    summary: "Support a busy business with a larger AI allowance, advanced sales assistance and priority support.",
+    summary: "Support frequent customer conversations with a larger shared AI allowance across your merchant workspace.",
     audience: "Established merchants handling frequent customer conversations and sales activity.",
     features: [
       ["2,000 AI credits every billing month", "A larger shared monthly AI allowance for more frequent AI interactions."],
-      ["Everything in Growth", "Includes the Growth plan's catalogue, recommendations and business insights."],
+      ["Everything in Growth", "Keep the same merchant catalogue, customer conversations and order workflows with a larger AI allowance."],
       ["Shared AI allowance", "Use the same merchant AI assistant with a larger monthly allowance."]
     ],
   },
@@ -206,9 +206,9 @@ export default function PlanDetailsPage({
         <section className="sabi-plan-detail-section">
           <div className="sabi-detail-section-heading"><span>HOW AI CREDITS WORK</span><h2>Know what your allowance means</h2></div>
           <div className="sabi-credit-explainer-grid">
-            <article><Zap size={21} /><h3>One AI turn = one credit</h3><p>Each completed merchant AI interaction uses one credit from the shared plan allowance.</p></article>
+            <article><Zap size={21} /><h3>One AI turn = one credit</h3><p>Each AI-generated assistant response consumes one credit. Deterministic product search, cart, checkout and order workflows do not use AI credits.</p></article>
             <article><CalendarDays size={21} /><h3>Monthly allowance</h3><p>Your plan's AI allowance is allocated per billing month. Annual billing still provides the monthly allowance each month.</p></article>
-            <article><Building2 size={21} /><h3>Shared business pool</h3><p>AI usage across your merchant workspace draws from the same allowance, rather than giving each staff member a separate pool.</p></article>
+            <article><Building2 size={21} /><h3>Shared business pool</h3><p>Your merchant dashboard assistant and connected WhatsApp assistant draw from the same shared monthly allowance.</p></article>
             <article><CircleHelp size={21} /><h3>Credit tracking status</h3><p>Your live used and remaining credits are shown in Dashboard → Subscription. When the shared allowance is exhausted, AI-generated replies pause until the next billing period or an upgrade. Product search, catalogue browsing, cart, checkout and existing order workflows continue to work.</p></article>
           </div>
         </section>
@@ -221,7 +221,7 @@ export default function PlanDetailsPage({
             <li><Check size={16} /> WhatsApp and Meta messaging charges are separate and are not paid from AI credits.</li>
             <li><Check size={16} /> Unused AI credits currently expire at the end of the billing period and do not roll over. WhatsApp / Meta messaging charges remain separate.</li>
             <li><Check size={16} /> Growth's 14-day trial is manually enabled for eligible merchants and is not automatically started by this checkout.</li>
-            <li><Check size={16} /> Enterprise includes up to five branches and ten staff accounts. Branch and staff limits for other plans are not stated here.</li>
+            <li><Check size={16} /> Multi-branch management, staff invitations and custom staff roles are planned features and are not yet available in the live dashboard.</li>
             <li><Check size={16} /> Pharmacy and regulated-product eligibility is reviewed separately from subscription payment and is never guaranteed by a paid plan.</li>
           </ul>
         </section>
