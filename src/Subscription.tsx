@@ -34,13 +34,23 @@ const dateLabel = (value: string | null) => value
   ? new Date(value).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })
   : "";
 
+function isSubscriptionInGracePeriod(row: SubscriptionRow | null): boolean {
+  if (!row) return false;
+  const status = String(row.status || "").toUpperCase();
+  const expiry = row.paid_expires_at ? new Date(row.paid_expires_at).getTime() : null;
+  if (expiry === null || !Number.isFinite(expiry)) return false;
+  const now = Date.now();
+  return (status === "GRACE_PERIOD" || status === "ACTIVE") &&
+    expiry <= now && expiry + 7 * 24 * 60 * 60 * 1000 > now;
+}
+
 function isSubscriptionEntitled(row: SubscriptionRow | null): boolean {
   if (!row || row.is_active !== true) return false;
   const status = String(row.status || "").toUpperCase();
   const now = Date.now();
   if (status === "TRIAL") return !row.trial_expires_at || new Date(row.trial_expires_at).getTime() > now;
-  if (status === "GRACE_PERIOD") return !row.paid_expires_at || new Date(row.paid_expires_at).getTime() + 7 * 24 * 60 * 60 * 1000 > now;
-  if (status === "ACTIVE") return !row.paid_expires_at || new Date(row.paid_expires_at).getTime() > now;
+  if (status === "GRACE_PERIOD") return isSubscriptionInGracePeriod(row);
+  if (status === "ACTIVE") return !row.paid_expires_at || new Date(row.paid_expires_at).getTime() + 7 * 24 * 60 * 60 * 1000 > now;
   return false;
 }
 
@@ -136,8 +146,11 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
   const currentPlan = useMemo(() => matchPlan(subscription), [subscription]);
   const rawStatus = (subscription?.status || "").toUpperCase();
   const subscriptionEntitled = isSubscriptionEntitled(subscription);
-  const status = !subscriptionEntitled ? "Starter plan" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replace(/_/g, " ") : "Active";
-  const expiry = subscriptionEntitled ? subscription?.trial_expires_at || subscription?.paid_expires_at || null : null;
+  const inGracePeriod = isSubscriptionInGracePeriod(subscription);
+  const status = !subscriptionEntitled ? "Starter plan" : rawStatus === "TRIAL" ? "Free trial" : inGracePeriod ? "Grace period" : rawStatus ? rawStatus.replace(/_/g, " ") : "Active";
+  const expiry = !subscriptionEntitled ? null : subscription?.trial_expires_at || (inGracePeriod && subscription?.paid_expires_at
+    ? new Date(new Date(subscription.paid_expires_at).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    : subscription?.paid_expires_at || null);
   const paidAmount = subscriptionEntitled ? Number(subscription?.paid_amount_ngn ?? subscription?.monthly_fee_ngn ?? 0) : 0;
   const paidCycle = subscription?.billing_cycle || "monthly";
 
@@ -168,7 +181,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
             <p>Credits allocated by your plan</p>
           </div>
           <div className="sabi-plan-metric">
-            <span><CalendarDays size={16} /> {subscription?.trial_expires_at ? "Trial ends" : "Next billing date"}</span>
+            <span><CalendarDays size={16} /> {subscription?.trial_expires_at ? "Trial ends" : inGracePeriod ? "Grace period ends" : "Next billing date"}</span>
             <strong>{expiry ? dateLabel(expiry) : currentPlan.monthly === 0 ? "No payment due" : "Not set"}</strong>
             <p>{subscription?.paid_started_at ? "Based on your subscription record" : "Billing dates appear after activation"}</p>
           </div>
