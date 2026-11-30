@@ -76,7 +76,7 @@ export default function App() {
   const isMerchantStoreHost = hostnameParts.length === 3 && Boolean(subdomain) && !reservedStoreSubdomains.has(subdomain);
   const merchantStoreSlug = isMerchantStoreHost ? subdomain : "";
   const isDashboardHost = hostname === "app.sabibyxtop.com.ng";
-  const isPlanDetailsPage = isDashboardHost && query.has("plan");
+  const isPlanDetailsPage = isDashboardHost && (window.location.pathname.replace(/\/+$/, "") === "/plans" || query.has("plan"));
   const isDiscoverPage = hostname === "discover.sabibyxtop.com.ng" || window.location.pathname === "/discover" || query.get("cart") === "1";
   const isMarketplaceCartPage = isDiscoverPage && query.get("cart") === "1";
   const isSuperAdminHost = hostname === "admin.sabibyxtop.com.ng";
