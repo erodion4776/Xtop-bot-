@@ -672,6 +672,11 @@ Deno.serve(async (req) => {
       },
     }, 200, origin);
   } catch (error) {
+    if (aiCreditRequestId && tenantId) {
+      await admin.rpc("sabi_settle_ai_credit", {
+        p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: false,
+      });
+    }
     console.error("Sabi AI request failed:", error instanceof Error ? error.message : "unknown error");
     return json({ error: "Sabi AI is temporarily unavailable. Please try again shortly." }, 502, origin);
   }
