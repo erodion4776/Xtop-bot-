@@ -106,7 +106,9 @@ function effectiveSubscriptionStatus(sub: any): string {
   if (!sub) return "STARTER";
   const now = Date.now();
   const status = String(sub.status || "").toUpperCase();
-  if (status === "ACTIVE" && sub.paid_expires_at && new Date(sub.paid_expires_at).getTime() <= now) return "STARTER";
+  if (status === "ACTIVE" && sub.paid_expires_at && new Date(sub.paid_expires_at).getTime() <= now) {
+    return new Date(sub.paid_expires_at).getTime() + 7 * 24 * 60 * 60 * 1000 > now ? "GRACE_PERIOD" : "STARTER";
+  }
   if (status === "TRIAL" && sub.trial_expires_at && new Date(sub.trial_expires_at).getTime() <= now) return "STARTER";
   if (status === "GRACE_PERIOD" && sub.paid_expires_at && new Date(sub.paid_expires_at).getTime() + 7 * 24 * 60 * 60 * 1000 <= now) return "STARTER";
   return status || "STARTER";
