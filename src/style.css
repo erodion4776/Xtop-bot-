@@ -2404,3 +2404,65 @@ button {
 .sabi-ai-auth-error,.sabi-ai-auth-message{padding:10px 12px;border-radius:9px;font-size:11px;line-height:1.5}.sabi-ai-auth-error{background:#fff0ef;color:#a52e25}.sabi-ai-auth-message{background:#edf7f0;color:#21633e}
 .sabi-ai-auth-legal{text-align:center;font-size:9px;color:#9aa69e;line-height:1.6;margin-top:20px}.sabi-ai-auth-footer{margin-top:20px;font-size:10px;color:#98a59c}
 @media(max-width:700px){.sabi-ai-portal-header{height:62px;padding:0 13px}.sabi-ai-portal-user span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sabi-ai-portal-content{padding:0 10px;margin:12px auto}.sabi-ai-portal-content .sabi-ai-layout{min-height:auto}.sabi-ai-portal-content .sabi-ai-history{min-height:auto}.sabi-ai-portal-content .sabi-ai-chat{min-height:68vh}.sabi-ai-auth-card{padding:24px 20px}}
+
+
+/* Merchant subscription and plan comparison */
+.sabi-subscription-page{display:grid;gap:24px}
+.sabi-subscription-loading{padding:28px;color:#64748b}
+.sabi-subscription-error{padding:14px 16px;border-radius:12px;background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+.sabi-current-plan{background:#fff;border:1px solid #dce8e1;border-radius:18px;padding:24px;box-shadow:0 8px 28px rgba(15,45,30,.05)}
+.sabi-current-plan-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.sabi-current-plan-name{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:5px 0}
+.sabi-current-plan-name h2{font-size:26px;color:#15251d}
+.sabi-plan-status{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:99px;background:#e8f7ee;color:#137345;font-size:12px;font-weight:800;text-transform:capitalize}
+.sabi-plan-status.inactive{background:#fff1f2;color:#be123c}
+.sabi-plan-description,.sabi-plans-heading p{color:#64756c;font-size:14px;line-height:1.55}
+.sabi-plan-price{display:grid;gap:3px;text-align:right}
+.sabi-plan-price strong{font-size:27px;color:#145c3b}
+.sabi-plan-price span{font-size:12px;color:#738078}
+.sabi-plan-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.sabi-plan-metric{padding:16px;border:1px solid #e5eee8;background:#f9fcfa;border-radius:13px;min-width:0}
+.sabi-plan-metric>span{display:flex;align-items:center;gap:7px;color:#607167;font-size:12px;font-weight:700}
+.sabi-plan-metric>span svg{color:#16804e}
+.sabi-plan-metric>strong{display:block;margin:12px 0 4px;color:#1c2d23;font-size:21px;overflow-wrap:anywhere}
+.sabi-plan-metric>strong small{font-size:12px;color:#718078;font-weight:600}
+.sabi-plan-metric p{color:#819087;font-size:11px;line-height:1.45}
+.sabi-credit-note{display:flex;align-items:flex-start;gap:12px;padding:15px;margin-top:16px;border-radius:12px;background:#f0f7ff;color:#244c77}
+.sabi-credit-note>svg{flex-shrink:0;margin-top:2px;color:#3172ae}
+.sabi-credit-note strong{font-size:13px}
+.sabi-credit-note p{font-size:12px;line-height:1.5;margin-top:4px;color:#526e89}
+.sabi-whatsapp-usage{font-size:12px;color:#65766c;margin-top:12px;padding:10px 12px;background:#f8faf9;border-radius:9px}
+.sabi-subscription-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.sabi-upgrade-button,.sabi-refresh-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:11px 15px;font-weight:800;font-size:13px;cursor:pointer}
+.sabi-upgrade-button{background:#145c3b;color:white;border:1px solid #145c3b}
+.sabi-refresh-button{background:white;color:#365347;border:1px solid #d6e2da}
+.sabi-refresh-button:disabled{opacity:.6;cursor:wait}
+.sabi-spin{animation:sabi-spin 1s linear infinite}
+@keyframes sabi-spin{to{transform:rotate(360deg)}}
+.sabi-plans-section{background:#fff;border:1px solid #e0e9e3;border-radius:18px;padding:24px}
+.sabi-plans-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.sabi-plans-heading h2{font-size:23px;margin:4px 0 5px;color:#17251d}
+.sabi-billing-toggle{display:flex;gap:4px;padding:4px;border-radius:11px;background:#f0f4f1}
+.sabi-billing-toggle button{border:0;border-radius:8px;background:transparent;padding:9px 12px;color:#5d6d63;font-size:12px;font-weight:800;cursor:pointer}
+.sabi-billing-toggle button.selected{background:#fff;color:#145c3b;box-shadow:0 1px 5px #193b2717}
+.sabi-billing-toggle button span{display:block;font-size:9px;color:#16804e;margin-top:2px}
+.sabi-plan-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sabi-plan-option{position:relative;border:1px solid #e0e9e3;border-radius:14px;padding:18px 15px;display:flex;flex-direction:column;min-width:0}
+.sabi-plan-option.current{border:2px solid #16804e;background:#f8fcf9;padding:17px 14px}
+.sabi-current-label{font-size:9px;letter-spacing:.07em;color:#137345;font-weight:900;margin-bottom:10px}
+.sabi-plan-option h3{font-size:17px;color:#1d2d23}
+.sabi-option-description{font-size:11px;line-height:1.5;color:#728077;min-height:50px;margin-top:5px}
+.sabi-option-price{font-size:23px;font-weight:900;color:#145c3b;margin:14px 0 8px}
+.sabi-option-price small{font-size:10px;color:#748178;font-weight:600}
+.sabi-option-credits{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:9px;background:#eef7f1;border-radius:8px;color:#285a3d;font-size:10px}
+.sabi-option-credits svg{color:#16804e}
+.sabi-option-credits strong{font-size:14px}
+.sabi-plan-option ul{list-style:none;display:grid;gap:9px;margin:15px 0 18px;flex:1}
+.sabi-plan-option li{display:flex;align-items:flex-start;gap:7px;font-size:11px;line-height:1.45;color:#526259}
+.sabi-plan-option li svg{flex-shrink:0;color:#16804e;margin-top:1px}
+.sabi-current-button,.sabi-plan-contact{display:flex;justify-content:center;align-items:center;width:100%;padding:10px;border-radius:9px;font-size:11px;font-weight:800;text-align:center;text-decoration:none}
+.sabi-current-button{border:1px solid #cfe5d7;background:#e8f5ed;color:#277149;cursor:default}
+.sabi-plan-contact{border:1px solid #145c3b;color:#145c3b;background:white}
+.sabi-plan-footnote{font-size:11px;line-height:1.55;color:#758279;margin-top:16px}
+@media(max-width:1050px){.sabi-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.sabi-current-plan,.sabi-plans-section{padding:17px}.sabi-plan-metrics{grid-template-columns:1fr}.sabi-plan-price{text-align:left}.sabi-plan-grid{grid-template-columns:1fr}.sabi-option-description{min-height:0}.sabi-current-plan-name h2{font-size:22px}.sabi-billing-toggle{width:100%}.sabi-billing-toggle button{flex:1}}
