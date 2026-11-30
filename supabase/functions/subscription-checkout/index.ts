@@ -289,6 +289,7 @@ Deno.serve(async (req: Request) => {
       INVALID_PAYMENT_DATE: "Paystack returned an invalid payment date.",
       SUBSCRIPTION_ACTIVATION_FAILED: "Payment was verified, but Sabi could not activate the plan. Contact support with your payment reference.",
       DOWNGRADE_AT_RENEWAL: "Downgrades take effect at the next renewal. Your current plan remains active until then; contact Sabi Support to schedule the change.",
+      ACTIVE_PAID_SUBSCRIPTION_EXISTS: "Your current paid or trial plan is still active. You cannot switch to Starter before it ends.",
       SUBSCRIPTION_LOOKUP_FAILED: "We could not check your current plan. Please refresh and try again.",
       PAYSTACK_REQUEST_FAILED: "Paystack is temporarily unavailable. Please try again.",
     };
