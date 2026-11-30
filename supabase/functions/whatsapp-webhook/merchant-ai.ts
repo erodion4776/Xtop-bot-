@@ -180,12 +180,16 @@ export async function interpretMerchantMessage(input: {
     };
   }
   const settleCredit = async (success: boolean) => {
-    const { error } = await admin.rpc("sabi_settle_ai_credit", {
-      p_tenant_id: input.tenantId,
-      p_request_id: creditRequestId,
-      p_success: success,
-    });
-    if (error) console.error("[SABI_MERCHANT_AI] Credit settlement failed:", error.message);
+    try {
+      const { error } = await admin.rpc("sabi_settle_ai_credit", {
+        p_tenant_id: input.tenantId,
+        p_request_id: creditRequestId,
+        p_success: success,
+      });
+      if (error) console.error("[SABI_MERCHANT_AI] Credit settlement failed:", error.message);
+    } catch (settleError) {
+      console.error("[SABI_MERCHANT_AI] Credit settlement threw:", settleError instanceof Error ? settleError.message : "unknown error");
+    }
   };
 
   const productFacts = input.products.slice(0, 60).map((p) => ({
