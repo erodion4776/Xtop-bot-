@@ -312,7 +312,7 @@ async function handleTenantStoreMessage(
       .replace(/\s+/g, " ").trim();
     if (!cleaned) return [];
     const words = cleaned.split(" ").filter((word: string) =>
-      word.length > 1 && !["and", "with", "for", "my"].includes(word)
+      word.length > 0 && !["and", "with", "for", "my"].includes(word)
     );
     if (!words.length) return [];
 
@@ -339,7 +339,8 @@ async function handleTenantStoreMessage(
       const allMatched = matched.length === words.length;
       const exact = name === cleaned || slug === cleaned;
       const phraseMatch = name.includes(cleaned) || slug.includes(cleaned);
-      return { product: p, score: exact ? 1000 : phraseMatch ? 900 : allMatched ? 700 + matched.length : matched.length * 10, allMatched };
+      const contiguousWordMatch = nameWords.join(" ").includes(cleaned);
+      return { product: p, score: exact ? 1200 : contiguousWordMatch ? 1100 : phraseMatch ? 1000 : allMatched ? 700 + matched.length : matched.length * 10, allMatched };
     }).filter((entry: any) => entry.score > 0 && entry.allMatched)
       .sort((a: any, b: any) => b.score - a.score);
     if (!ranked.length) return [];
@@ -565,9 +566,9 @@ async function handleTenantStoreMessage(
       const unresolved = phrases.find((phrase: string) => resolveProductPhrase(phrase).length !== 1) || "that item";
       const choices = resolveProductPhrase(unresolved).slice(0,5);
       const choiceText = choices.length
-        ? "\\n\\nDid you mean one of these?\\n" + choices.map((p:any,i:number) => (i+1)+". *"+p.name+"* — "+money(productPrice(p))).join("\\n")
+        ? "\n\nDid you mean one of these?\n" + choices.map((p:any,i:number) => (i+1)+". *"+p.name+"* — "+money(productPrice(p))).join("\n")
         : "";
-      await send("I matched the other item, but *"+unresolved+"* needs one quick clarification so I don't add the wrong product."+choiceText+"\\n\\nReply with the exact product name or its number from the list.");
+      await send("I matched the other item, but *"+unresolved+"* needs one quick clarification so I don't add the wrong product."+choiceText+"\n\nReply with the exact product name or its number from the list.");
       return;
     }
   }
