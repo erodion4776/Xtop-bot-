@@ -18,8 +18,7 @@ const plans = {
       ["50 AI credits every billing month", "Use Sabi AI to answer customer questions and support everyday selling conversations."],
       ["WhatsApp product catalogue", "Present your products with names, prices, photos and availability."],
       ["Customer conversations", "Keep customer enquiries connected to your business workflow."],
-      ["Basic order management", "Review and manage orders from your merchant workspace."],
-      ["Custom staff roles", "Set staff permissions for the roles your business needs."]
+      ["Basic order management", "Review and manage orders from your merchant workspace."]
     ],
   },
   GROWTH: {
@@ -30,9 +29,7 @@ const plans = {
     features: [
       ["500 AI credits every billing month", "A larger shared monthly AI allowance for your merchant workspace."],
       ["Everything in Starter", "Keep the product catalogue, customer conversations and order tools."],
-      ["AI product recommendations", "Help customers discover relevant items from your available product catalogue."],
-      ["Business insights", "Use sales and stock information to understand what is happening in your shop."],
-      ["Custom staff roles", "Assign staff permissions to match your team's responsibilities."]
+      ["Shared AI allowance", "Use the merchant AI assistant across your dashboard and connected WhatsApp shop."]
     ],
   },
   BUSINESS_PRO: {
@@ -43,22 +40,17 @@ const plans = {
     features: [
       ["2,000 AI credits every billing month", "A larger shared monthly AI allowance for more frequent AI interactions."],
       ["Everything in Growth", "Includes the Growth plan's catalogue, recommendations and business insights."],
-      ["Advanced AI sales assistance", "Use Sabi AI to support product questions, customer guidance and selling conversations."],
-      ["Priority support", "Receive priority handling for eligible support requests."],
-      ["Custom staff roles", "Configure team permissions around your business workflow."]
+      ["Shared AI allowance", "Use the same merchant AI assistant with a larger monthly allowance."]
     ],
   },
   ENTERPRISE: {
     code: "ENTERPRISE" as const, name: "Enterprise", monthly: 30000, annual: 300000, credits: 10000,
-    tagline: "For larger teams and multi-branch businesses.",
-    summary: "Bring more of your operation into one Sabi workspace, with the largest standard AI allowance and defined branch and staff capacity.",
-    audience: "Larger merchants coordinating teams and multiple business locations.",
+    tagline: "For businesses with higher AI usage needs.",
+    summary: "Get the largest standard AI allowance for a busy merchant operation using Sabi's shared AI assistant.",
+    audience: "Established businesses that need the highest standard monthly AI allowance.",
     features: [
       ["10,000 AI credits every billing month", "The largest standard shared monthly AI allowance."],
-      ["Everything in Business Pro", "Includes advanced AI sales assistance, Growth features and priority support."],
-      ["Up to 5 branches", "Manage up to five business branches within the Enterprise allowance."],
-      ["Up to 10 staff accounts", "Invite up to ten staff accounts to work in your merchant workspace."],
-      ["Custom staff roles", "Assign staff permissions to the responsibilities of your team."]
+      ["Everything in Business Pro", "Includes the same merchant tools with the largest standard AI allowance."]
     ],
   },
 };
