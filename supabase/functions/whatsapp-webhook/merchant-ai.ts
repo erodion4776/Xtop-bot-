@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordSabiAIUsage } from "../_shared/ai-usage.ts";
 
 // Arena intent layer for each isolated Sabi merchant WhatsApp store.
 // The model may interpret language, but all commerce mutations remain in the
@@ -257,6 +258,13 @@ export async function interpretMerchantMessage(input: {
       return { type: "reply", reply: "I’m having trouble answering that just now. Please try again shortly, or type *agent* to contact the shop team." };
     }
     const result = await response.json();
+    await recordSabiAIUsage(admin, {
+      tenantId: input.tenantId,
+      requestId: creditRequestId,
+      model,
+      source: "WHATSAPP",
+      usage: result?.usage,
+    });
     const content = result?.choices?.[0]?.message?.content;
     if (typeof content !== "string") {
       await settleCredit(false);
