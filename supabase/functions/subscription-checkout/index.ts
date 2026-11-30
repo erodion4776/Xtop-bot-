@@ -226,6 +226,8 @@ async function verify(req: Request, body: Record<string, unknown>) {
     p_transaction_id: String(transaction.id),
     p_expires_at: expiresAt.toISOString(),
     p_monthly_fee_ngn: plan.monthly,
+    p_billing_cycle: payment.billing_cycle,
+    p_paid_amount_ngn: Number(payment.amount_ngn),
   });
 
   if (activationError || !activation?.success) {
