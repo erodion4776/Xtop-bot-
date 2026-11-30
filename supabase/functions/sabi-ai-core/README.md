@@ -6,7 +6,7 @@ Sabi AI Core is a new, isolated assistant endpoint for Sabi by XTOP. It uses Are
 
 - Provider: Arena AI
 - OpenAI-compatible endpoint: `https://api.arena.ai/v1/chat/completions`
-- Model: `gpt-6-luna`
+- Model: `claude-haiku-5-5`
 - Authentication: `Authorization: Bearer <ARENA_API_KEY>`
 - Request format: Chat Completions with `model` and `messages`
 - The request intentionally omits `temperature`, `max_tokens`, and other sampling controls, matching the known working Arena configuration.
@@ -75,7 +75,7 @@ Required:
 - `SUPABASE_SERVICE_ROLE_KEY`
 
 Optional:
-- `ARENA_MODEL` — defaults to `gpt-6-luna`.
+- `ARENA_MODEL` — defaults to `claude-haiku-5-5`.
 - `SABI_AI_ALLOWED_ORIGINS` — comma-separated exact origins. Defaults to the main site, merchant app, and Discover domains.
 
 The API key already created for the Dr. Irowa Arena setup is named `Irows`; do not regenerate it just for this integration. Store its value in the Supabase secret named `ARENA_API_KEY`. Do not paste the secret into chat or commit it.
