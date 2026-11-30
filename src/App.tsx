@@ -12,6 +12,7 @@ import {
   X,
   LogOut,
   Bot,
+  BrainCircuit,
   Send,
   Headset,
   Mail,
@@ -29,6 +30,7 @@ import PublicProduct from "./PublicProduct";
 import PublicStorefront from "./PublicStorefront";
 import PublicNewsletter from "./PublicNewsletter";
 import SabiAI from "./SabiAI";
+import SabiTraining from "./SabiTraining";
 import SabiAIPortal from "./SabiAIPortal";
 import Landing from "./Landing";
 import Discover from "./Discover";
@@ -39,6 +41,7 @@ import { supabase } from "./lib/supabase";
 const navigation = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Sabi AI", icon: Bot },
+  { label: "Train Sabi", icon: BrainCircuit },
   { label: "Products", icon: Package },
   { label: "Orders", icon: ShoppingCart },
   { label: "Customer Service", icon: MessageSquare },
@@ -714,6 +717,8 @@ function Dashboard({
 
           {activePage === "Sabi AI" ? (
             <SabiAI tenantId={tenantId} />
+          ) : activePage === "Train Sabi" ? (
+            <SabiTraining tenantId={tenantId} />
           ) : activePage === "Products" ? (
             <Products tenantId={tenantId} />
           ) : activePage === "Orders" ? (
