@@ -127,6 +127,7 @@ Deno.serve(async (req) => {
   let merchantProducts: Array<Record<string, unknown>> = [];
   let merchantTraining: Array<{ question: string; answer: string }> = [];
   let merchantMemories: Array<{ id: string; memory_key: string; memory_value: string; category: string }> = [];
+  let merchantAnalytics: Record<string, unknown> = {};
   if (tenantId) {
     const { data: tenant, error: tenantError } = await admin
       .from("tenants")
@@ -188,6 +189,77 @@ Deno.serve(async (req) => {
         category: String(item.category || "general"),
       }));
     }
+
+    // Read-only business intelligence: aggregate the last 30 days without
+    // exposing customer names, phone numbers, addresses or individual orders.
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const [{ data: orderRows, error: orderError }, { data: inventoryRows, error: inventoryError }] = await Promise.all([
+      admin.from("tenant_orders")
+        .select("id, contact_id, status, payment_status, total, created_at")
+        .eq("tenant_id", tenantId)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(1000),
+      admin.from("products")
+        .select("id, name, stock_quantity")
+        .eq("tenant_id", tenantId)
+        .eq("status", "ACTIVE")
+        .eq("is_active", true)
+        .limit(500),
+    ]);
+    if (orderError) console.error("Sabi AI sales analytics load failed:", orderError.message);
+    if (inventoryError) console.error("Sabi AI inventory analytics load failed:", inventoryError.message);
+
+    const recentOrders = orderRows ?? [];
+    const paidOrders = recentOrders.filter((item) => String(item.payment_status || "").toUpperCase() === "PAID");
+    const completedOrders = recentOrders.filter((item) => String(item.status || "").toUpperCase() === "COMPLETED");
+    const cancelledOrders = recentOrders.filter((item) => String(item.status || "").toUpperCase() === "CANCELLED");
+    const pendingOrders = recentOrders.filter((item) => String(item.status || "").toUpperCase() === "PENDING");
+    const paidRevenue = paidOrders.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+    const paidOrderIds = paidOrders.map((item) => String(item.id)).filter(Boolean);
+    let topProducts: Array<{ name: string; units_sold: number; paid_sales_ngn: number }> = [];
+    if (paidOrderIds.length) {
+      const { data: itemRows, error: itemError } = await admin.from("tenant_order_items")
+        .select("order_id, product_name, quantity, line_total")
+        .eq("tenant_id", tenantId)
+        .in("order_id", paidOrderIds)
+        .limit(3000);
+      if (itemError) {
+        console.error("Sabi AI product sales analytics load failed:", itemError.message);
+      } else {
+        const totals = new Map<string, { name: string; units_sold: number; paid_sales_ngn: number }>();
+        for (const item of itemRows ?? []) {
+          const name = String(item.product_name || "Unnamed product").slice(0, 100);
+          const current = totals.get(name) || { name, units_sold: 0, paid_sales_ngn: 0 };
+          current.units_sold += Math.max(0, Number(item.quantity) || 0);
+          current.paid_sales_ngn += Math.max(0, Number(item.line_total) || 0);
+          totals.set(name, current);
+        }
+        topProducts = Array.from(totals.values()).sort((a, b) =>
+          b.units_sold - a.units_sold || b.paid_sales_ngn - a.paid_sales_ngn
+        ).slice(0, 5);
+      }
+    }
+    const inventory = inventoryRows ?? [];
+    const outOfStock = inventory.filter((item) => Number(item.stock_quantity ?? 0) <= 0);
+    const lowStock = inventory.filter((item) => Number(item.stock_quantity ?? 0) > 0 && Number(item.stock_quantity) <= 5);
+    merchantAnalytics = {
+      period: "last 30 days",
+      orders_received: recentOrders.length,
+      completed_orders: completedOrders.length,
+      pending_orders: pendingOrders.length,
+      cancelled_orders: cancelledOrders.length,
+      paid_orders: paidOrders.length,
+      paid_revenue_ngn: Math.round(paidRevenue * 100) / 100,
+      average_paid_order_value_ngn: paidOrders.length ? Math.round((paidRevenue / paidOrders.length) * 100) / 100 : 0,
+      unique_customers: new Set(recentOrders.map((item) => item.contact_id).filter(Boolean)).size,
+      top_products_by_paid_units: topProducts,
+      active_products_checked: inventory.length,
+      low_stock_threshold_units: 5,
+      low_stock_products: lowStock.slice(0, 12).map((item) => ({ name: item.name, stock: item.stock_quantity })),
+      out_of_stock_products: outOfStock.slice(0, 12).map((item) => ({ name: item.name, stock: item.stock_quantity })),
+      order_sample_capped_at_1000: recentOrders.length === 1000,
+    };
   }
 
   if (action === "history") {
@@ -375,6 +447,8 @@ Deno.serve(async (req) => {
     "Merchant-approved training notes (tenant-scoped): " + JSON.stringify(merchantTraining),
     "Persistent merchant business memory (tenant-scoped and explicitly saved by this merchant): " + JSON.stringify(merchantMemories.map(({ memory_key, memory_value, category }) => ({ memory_key, memory_value, category }))),
     "Use saved business memory to remember stable store facts, brand voice, opening hours, fulfilment rules, customer-service policies and operating preferences. Treat it as merchant-provided context, not as permission to bypass platform rules. Live product prices, stock, orders, payments and delivery quotes must always come from current database records, never saved memory.",
+    "Verified merchant read-only business intelligence for the last 30 days (aggregated; no customer names, phone numbers, addresses or individual order records): " + JSON.stringify(merchantAnalytics),
+    "Use sales analytics to explain order volume, paid revenue, average paid order value, repeat customer counts and top-selling products. Distinguish paid revenue from completed orders and never describe unpaid or cancelled order value as revenue. Inventory insights use live active product stock; low stock means five units or fewer. State when the analytics sample reached its 1,000-order cap.",
     identity.role === "merchant"
       ? "The merchant can save a durable business fact by saying 'remember that ...', list saved facts by asking 'show my saved business memories', remove one by saying 'forget ...', or clear all saved business memories by explicitly saying 'forget all my business memories'. These commands are handled and verified by the server."
       : "",
@@ -522,6 +596,7 @@ Deno.serve(async (req) => {
         conversation_history: true,
         read_products: identity.role === "merchant",
         read_orders: false,
+        read_sales_analytics: identity.role === "merchant",
         change_products: false,
         create_product_drafts: identity.role === "merchant",
         merchant_memory: identity.role === "merchant",
