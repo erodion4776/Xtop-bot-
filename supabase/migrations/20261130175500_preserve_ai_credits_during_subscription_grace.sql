@@ -20,13 +20,21 @@ begin
     elsif v_sub.status='ACTIVE' and (v_sub.paid_expires_at is null or v_sub.paid_expires_at>now()) then
       v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
       v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
-      v_months:=greatest(0,(extract(year from age(now(),v_anchor))::integer*12)+extract(month from age(now(),v_anchor))::integer);
+      v_months:=greatest(0,((extract(year from now())::integer-extract(year from v_anchor)::integer)*12)+(extract(month from now())::integer-extract(month from v_anchor)::integer));
       v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      if v_period_start>now()::date then
+        v_months:=greatest(0,v_months-1);
+        v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      end if;
     elsif v_sub.status='GRACE_PERIOD' and v_sub.paid_expires_at+interval '7 days'>now() then
       v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
       v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
-      v_months:=greatest(0,(extract(year from age(now(),v_anchor))::integer*12)+extract(month from age(now(),v_anchor))::integer);
+      v_months:=greatest(0,((extract(year from now())::integer-extract(year from v_anchor)::integer)*12)+(extract(month from now())::integer-extract(month from v_anchor)::integer));
       v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      if v_period_start>now()::date then
+        v_months:=greatest(0,v_months-1);
+        v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      end if;
     end if;
   end if;
   insert into public.sabi_ai_credit_periods(tenant_id,period_start,included_credits,consumed_credits)
@@ -67,13 +75,21 @@ begin
     elsif v_sub.status='ACTIVE' and (v_sub.paid_expires_at is null or v_sub.paid_expires_at>now()) then
       v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
       v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
-      v_months:=greatest(0,(extract(year from age(now(),v_anchor))::integer*12)+extract(month from age(now(),v_anchor))::integer);
+      v_months:=greatest(0,((extract(year from now())::integer-extract(year from v_anchor)::integer)*12)+(extract(month from now())::integer-extract(month from v_anchor)::integer));
       v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      if v_period_start>now()::date then
+        v_months:=greatest(0,v_months-1);
+        v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      end if;
     elsif v_sub.status='GRACE_PERIOD' and v_sub.paid_expires_at+interval '7 days'>now() then
       v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
       v_anchor:=coalesce(v_sub.paid_started_at,v_sub.created_at);
-      v_months:=greatest(0,(extract(year from age(now(),v_anchor))::integer*12)+extract(month from age(now(),v_anchor))::integer);
+      v_months:=greatest(0,((extract(year from now())::integer-extract(year from v_anchor)::integer)*12)+(extract(month from now())::integer-extract(month from v_anchor)::integer));
       v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      if v_period_start>now()::date then
+        v_months:=greatest(0,v_months-1);
+        v_period_start:=(v_anchor+make_interval(months=>v_months))::date;
+      end if;
     end if;
   end if;
   insert into public.sabi_ai_credit_periods(tenant_id,period_start,included_credits,consumed_credits)
