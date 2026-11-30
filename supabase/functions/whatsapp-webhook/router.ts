@@ -669,6 +669,16 @@ async function handleTenantStoreMessage(
       value: String(row.memory_value || "").slice(0, 1200),
     }));
 
+    // Persist a compact, tenant-and-contact-scoped turn history so the AI
+    // can resolve follow-ups instead of treating every WhatsApp message as new.
+    const priorAIHistory = Array.isArray(context.store_ai_history)
+      ? context.store_ai_history.filter((turn:any) =>
+          turn && (turn.role === "user" || turn.role === "assistant") && typeof turn.content === "string"
+        ).slice(-10)
+      : [];
+    const conversationHistory = [...priorAIHistory, { role: "user" as const, content: raw.slice(0, 1200) }].slice(-12);
+    await save("IDLE", { store_ai_history: conversationHistory });
+
     const aiIntent = await interpretMerchantMessage({
       message: raw,
       tenantId: account.tenantId,
@@ -679,6 +689,7 @@ async function handleTenantStoreMessage(
       customerMemory,
       merchantKnowledge,
       merchantMemory,
+      conversationHistory,
       recentProducts: recentViewedProducts.map((product:any)=>({
         name:String(product.name||""),
         price:productPrice(product),
@@ -686,6 +697,7 @@ async function handleTenantStoreMessage(
       })),
     });
     if (aiIntent?.type === "reply") {
+      await save("IDLE", { store_ai_history: [...conversationHistory, { role: "assistant", content: aiIntent.reply.slice(0, 1200) }].slice(-12) });
       await send(aiIntent.reply);
       await logBotActivity(
         phone, "OUTBOUND", "text", "SABI_MERCHANT_AI", aiIntent.reply,
@@ -694,6 +706,7 @@ async function handleTenantStoreMessage(
       return;
     }
     if (aiIntent?.type === "command") {
+      await save("IDLE", { store_ai_history: [...conversationHistory, { role: "assistant", content: "Understood the request as: " + aiIntent.command }].slice(-12) });
       raw = aiIntent.command;
       message = raw.toLowerCase();
       console.log("[SABI_MERCHANT_AI] Interpreted customer request as:", message.split(" ")[0]);
