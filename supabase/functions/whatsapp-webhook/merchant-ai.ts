@@ -50,8 +50,8 @@ function deterministicProductSearch(message: string, products: MerchantProduct[]
   if (known) return String(known.name).slice(0, 100);
 
   const patterns = [
-    /^(?:do you have|have you got|have you|is there|are there|show me|find me|find|search for|looking for|i am looking for|i'm looking for|i need|i want to buy|i want|can i get|can i buy|is|are)s+(?:a|an|some|any|the)?s*(.+)$/i,
-    /^(?:what is the price of|what's the price of|price of|how much is|how much are|how much does)s+(.+)$/i,
+    /^(?:do you have|have you got|have you|is there|are there|show me|find me|find|search for|looking for|i am looking for|i'm looking for|i need|i want to buy|i want|can i get|can i buy|is|are)\s+(?:a|an|some|any|the)?\s*(.+)$/i,
+    /^(?:what is the price of|what's the price of|price of|how much is|how much are|how much does)\s+(.+)$/i,
   ];
   for (const pattern of patterns) {
     const match = value.match(pattern);
