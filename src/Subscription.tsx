@@ -170,7 +170,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
                 <div className="sabi-option-price">{money(amount)}{amount > 0 && <small> / {billingCycle === "monthly" ? "month" : "year"}</small>}</div>
                 <div className="sabi-option-credits"><Sparkles size={17} /> <strong>{plan.credits.toLocaleString("en-NG")}</strong> AI credits / month</div>
                 <ul>{plan.features.map((feature) => <li key={feature}><Check size={15} /> {feature}</li>)}</ul>
-                {isCurrent ? <button className="sabi-current-button" disabled>Current plan</button> : <a className="sabi-plan-contact" href={whatsappUrl} target="_blank" rel="noreferrer">Enquire about this plan</a>}
+                {isCurrent ? <button className="sabi-current-button" disabled>Current plan</button> : <a className="sabi-plan-contact" href={`https://app.sabibyxtop.com.ng/?plan=${plan.code}`}>Explore this plan</a>}
               </article>
             );
           })}
