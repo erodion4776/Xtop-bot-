@@ -217,7 +217,7 @@ export default function PlanDetailsPage({
             <article><Zap size={21} /><h3>One AI turn = one credit</h3><p>Each completed merchant AI interaction uses one credit from the shared plan allowance.</p></article>
             <article><CalendarDays size={21} /><h3>Monthly allowance</h3><p>Your plan's AI allowance is allocated per billing month. Annual billing still provides the monthly allowance each month.</p></article>
             <article><Building2 size={21} /><h3>Shared business pool</h3><p>AI usage across your merchant workspace draws from the same allowance, rather than giving each staff member a separate pool.</p></article>
-            <article><CircleHelp size={21} /><h3>Credit tracking status</h3><p>The monthly allowance is part of your plan. Live used-credit tracking and automatic AI pausing at the limit are still being rolled out; your product catalogue and checkout continue to work.</p></article>
+            <article><CircleHelp size={21} /><h3>Credit tracking status</h3><p>Your live used and remaining credits are shown in Dashboard → Subscription. When the shared allowance is exhausted, AI-generated replies pause until the next billing period or an upgrade. Product search, catalogue browsing, cart, checkout and existing order workflows continue to work.</p></article>
           </div>
         </section>
 
@@ -227,7 +227,7 @@ export default function PlanDetailsPage({
             <li><Check size={16} /> Annual billing costs the equivalent of ten monthly payments — two months free.</li>
             <li><Check size={16} /> This checkout is a one-time payment for the selected period. Renewal is manual; Sabi will not automatically debit your card.</li>
             <li><Check size={16} /> WhatsApp and Meta messaging charges are separate and are not paid from AI credits.</li>
-            <li><Check size={16} /> AI credit rollover, if available, is subject to Sabi's configured rollover cap; no fixed rollover quantity is promised here.</li>
+            <li><Check size={16} /> Unused AI credits currently expire at the end of the billing period and do not roll over. WhatsApp / Meta messaging charges remain separate.</li>
             <li><Check size={16} /> Growth's 14-day trial is manually enabled for eligible merchants and is not automatically started by this checkout.</li>
             <li><Check size={16} /> Enterprise includes up to five branches and ten staff accounts. Branch and staff limits for other plans are not stated here.</li>
             <li><Check size={16} /> Pharmacy and regulated-product eligibility is reviewed separately from subscription payment and is never guaranteed by a paid plan.</li>
