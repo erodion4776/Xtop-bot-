@@ -132,7 +132,7 @@ async function initialize(req: Request, body: Record<string, unknown>) {
   }
   const amountNgn = cycle === "monthly" ? plan.monthly : plan.annual;
   const reference = `SABI-SUB-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-  const callbackUrl = new URL("https://app.sabibyxtop.com.ng/");
+  const callbackUrl = new URL("https://app.sabibyxtop.com.ng/plans");
   callbackUrl.searchParams.set("plan", planCode);
   callbackUrl.searchParams.set("subscription_payment", "success");
 
