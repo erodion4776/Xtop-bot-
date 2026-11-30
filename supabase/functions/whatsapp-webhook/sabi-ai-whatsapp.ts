@@ -13,7 +13,7 @@ import {
   updateConversation,
 } from "./database.ts";
 import { startMerchantRegistration } from "./modules/onboarding.ts";
-import { SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
+import { getSabiAIModel, SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
 import { IncomingMessage, sendTextMessage } from "./whatsapp.ts";
 
 interface SabiAIHistoryMessage {
@@ -268,7 +268,7 @@ export async function handleSabiWhatsAppAI(
   conversation: Conversation,
 ): Promise<void> {
   const apiKey = Deno.env.get("ARENA_API_KEY") || "";
-  const model = Deno.env.get("ARENA_MODEL") || "gpt-6-luna";
+  const model = getSabiAIModel();
 
   const existingContext = (conversation.context_json || {}) as Record<string, unknown>;
   const previousHistory = cleanHistory(existingContext.sabi_ai_history);
