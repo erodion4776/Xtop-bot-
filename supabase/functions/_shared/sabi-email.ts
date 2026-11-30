@@ -51,7 +51,7 @@ export async function sendMerchantWelcomeEmail(email: string, ownerName: string,
     '<li><strong>Preview your shop</strong> and share your shop link with customers.</li>' +
     '</ol>' +
     '<p>You do not need to connect a dedicated business WhatsApp number immediately. You can connect it later from your dashboard settings.</p>' +
-    '<p>Your Sabi workspace is ready to use. There is no subscription or trial activation required.</p>' +
+    '<p>Your Sabi workspace starts on the free Starter plan. You can upgrade at any time for a larger monthly AI allowance. Growth trials are enabled manually for eligible merchants.</p>' +
     '<p>We are glad to support your business.</p>',
     "Open your Sabi dashboard", DASHBOARD);
   return sendSabiEmail(email, "Welcome to Sabi by XTOP — your shop is ready", html,
