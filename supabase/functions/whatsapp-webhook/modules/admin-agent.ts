@@ -25,6 +25,7 @@ import {
 } from "../whatsapp.ts";
 
 import { callAI } from "../ai.ts";
+import { SABI_INTELLIGENCE_FOUNDATION } from "../../_shared/sabi-intelligence.ts";
 import { formatNaira } from "./pricing.ts";
 import { sendDocumentMessage } from "../whatsapp.ts";
 import { PDFDocument, StandardFonts } from "npm:pdf-lib@1.17.1";
@@ -3364,9 +3365,11 @@ async function askAdminAI(phone: string, question: string): Promise<void> {
   }
 
   const systemPrompt = `
+${SABI_INTELLIGENCE_FOUNDATION}
 You are Lizzy, the private technical and business adviser for the administrator of Xtop Retail Technologies.
 Be practical, concise, honest, and security-conscious.
 You can advise on TypeScript, Deno, Supabase, WhatsApp API, GitHub, debugging, and business operations.
+Use only administrator context supplied in the conversation. Do not claim live system access without a tool result. Flag destructive actions and require explicit confirmation before execution.
 `;
 
   try {
