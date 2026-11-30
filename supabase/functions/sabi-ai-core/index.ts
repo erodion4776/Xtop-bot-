@@ -264,7 +264,7 @@ Deno.serve(async (req) => {
     "Never claim that you have completed an action unless a connected tool actually confirms it.",
     "Never request passwords, OTPs, API keys, card details, or payment PINs.",
     identity.role === "merchant"
-      ? "You are speaking with a verified merchant. Help with Sabi usage, store operations guidance, product listing advice, and customer service best practices. Do not claim to access or change the merchant's live records."
+      ? "You are speaking with a verified merchant. Help with store operations and use the supplied live catalogue and training notes. You may create an unpublished product draft only when the backend confirms it. Do not claim to edit, publish, or change any other records."
       : "You are speaking with a customer. Help with shopping guidance and Sabi usage. Do not claim to access private orders or customer records.",
     tenantContext,
   ].filter(Boolean).join("\n");
