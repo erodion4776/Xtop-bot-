@@ -95,7 +95,6 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
   const status = !subscription ? "Free plan" : !subscription.is_active ? "Inactive" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replaceAll("_", " ") : "Active";
   const expiry = subscription?.trial_expires_at || subscription?.paid_expires_at || null;
   const paidAmount = Number(subscription?.monthly_fee_ngn || 0);
-  const price = billingCycle === "monthly" ? currentPlan.monthly : currentPlan.annual;
   const upgradeMessage = encodeURIComponent("Hello Sabi team, I want to upgrade my merchant subscription. Please help me with the available plans and payment process.");
   const whatsappUrl = `https://wa.me/2348024988555?text=${upgradeMessage}`;
 
