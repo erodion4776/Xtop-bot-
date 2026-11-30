@@ -16,13 +16,15 @@ import {
   Send,
   Headset,
   Mail,
-  Store
+  Store,
+  CreditCard
 } from "lucide-react";
 
 import Auth from "./Auth";
 import Products from "./Products";
 import Orders from "./Orders";
 import SettingsPage from "./Settings";
+import SubscriptionPage from "./Subscription";
 import Inbox from "./Inbox";
 import Analytics from "./Analytics";
 import Newsletter from "./Newsletter";
@@ -42,6 +44,7 @@ const navigation = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Sabi AI", icon: Bot },
   { label: "Train Sabi", icon: BrainCircuit },
+  { label: "Subscription", icon: CreditCard },
   { label: "Products", icon: Package },
   { label: "Orders", icon: ShoppingCart },
   { label: "Customer Service", icon: MessageSquare },
@@ -725,6 +728,8 @@ function Dashboard({
             <Orders tenantId={tenantId} />
           ) : activePage === "Settings" ? (
             <SettingsPage tenantId={tenantId} />
+          ) : activePage === "Subscription" ? (
+            <SubscriptionPage tenantId={tenantId} />
           ) : activePage === "Customer Service" ? (
             <Inbox />
           ) : activePage === "Analytics" ? (
