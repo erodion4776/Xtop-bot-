@@ -2533,3 +2533,8 @@ button {
 .sabi-plan-detail-footer{text-align:center;padding:20px;color:#98a49c;font-size:10px}
 @media(max-width:850px){.sabi-plan-detail-hero{grid-template-columns:1fr;gap:25px}.sabi-plan-checkout-card{max-width:500px;width:100%}.sabi-credit-explainer-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.sabi-plan-detail-nav{height:62px;padding:0 14px}.sabi-plan-detail-brand img{width:35px;height:35px}.sabi-plan-back{font-size:10px}.sabi-plan-detail-content{padding:18px 12px 38px}.sabi-plan-detail-hero{padding:22px 17px;border-radius:16px}.sabi-plan-detail-copy h1{font-size:39px}.sabi-plan-detail-copy h2{font-size:17px}.sabi-plan-detail-copy>p{font-size:12px}.sabi-plan-checkout-card{padding:18px}.sabi-plan-detail-section{padding:19px 15px;margin-top:22px}.sabi-detail-section-heading h2{font-size:20px}.sabi-plan-feature-list{grid-template-columns:1fr}.sabi-credit-explainer-grid{grid-template-columns:1fr 1fr}.sabi-credit-explainer-grid article{padding:13px}.sabi-plan-detail-help{align-items:flex-start;justify-content:flex-start;line-height:1.6}.sabi-plan-back{white-space:nowrap}}
+
+
+/* Live Sabi AI credit meter */
+.sabi-ai-credit-progress{height:8px;width:100%;margin-top:10px;border-radius:999px;background:rgba(127,127,127,.18);overflow:hidden}
+.sabi-ai-credit-progress span{display:block;height:100%;border-radius:inherit;background:var(--accent,#16a34a);transition:width .2s ease}
