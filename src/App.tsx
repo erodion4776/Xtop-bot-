@@ -25,6 +25,7 @@ import Products from "./Products";
 import Orders from "./Orders";
 import SettingsPage from "./Settings";
 import SubscriptionPage from "./Subscription";
+import AICreditOverview from "./AICreditOverview";
 import PlanDetailsPage from "./PlanDetails";
 import Inbox from "./Inbox";
 import Analytics from "./Analytics";
@@ -753,6 +754,7 @@ function Dashboard({
             <Newsletter tenantId={tenantId} />
           ) : activePage === "Overview" ? (
             <>
+              <AICreditOverview tenantId={tenantId} onViewPlan={() => setActivePage("Subscription")} />
               <div className="stats-grid">
                 <div className="stat-card">
                   <span>Total orders</span>
