@@ -506,7 +506,7 @@ async function handleTenantStoreMessage(
     return;
   }
   // Resolve named multi-product requests against the live merchant catalogue.
-  const multiRequest = catalogueRequest.match(/^(?:please\s+)?(?:give\s+me|get\s+me|add|put|buy|order|i\s+want)\s+(.+?)(?:\s+to\s+(?:my\s+)?cart)?$/i);
+  const multiRequest = catalogueRequest.match(/^(?:(?:okay|ok|alright)\s+)?(?:please\s+)?(?:give\s+me|get\s+me|add|put|buy|order|i\s+want)\s+(.+?)(?:\s+to\s+(?:my\s+)?cart)?$/i);
   if (multiRequest && /[,;&]|\band\b/i.test(multiRequest[1])) {
     const phrases=multiRequest[1].split(/\s*(?:,|&|\band\b)\s*/i).map((part: string)=>part.trim().replace(/^(?:the|a|an)\s+/i,"")).filter(Boolean);
     const selected:any[]=[];
