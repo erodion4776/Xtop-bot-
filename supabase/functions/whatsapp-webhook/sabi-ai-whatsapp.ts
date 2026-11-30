@@ -44,10 +44,11 @@ const SABI_AI_SYSTEM_PROMPT = [
   "Do not claim to have submitted an order, made a payment, changed a setting, contacted a human, or completed any action unless an existing system explicitly confirms it.",
 ].join("\n");
 
-
 const MARKETPLACE_URL = "https://discover.sabibyxtop.com.ng";
-const MERCHANT_INTENT = /\b(?:i want to sell|i would like to sell|i['’]m interested in becoming a merchant|i am interested in becoming a merchant|interested in being a merchant|interested to be a merchant|i want to be a merchant|become a merchant|register my business|register my store|set up my store|setup my store|create my store|open my store|i want my own store|can i have my own store|get my own store|start my own store|start my store|start selling|connect my business whatsapp|connect my whatsapp for business)\b/i;
-const SHOPPING_INTENT = /\b(?:shop|shopping|buy|purchase|product|products|find|search|looking for|need|want|show me|browse|marketplace|discover)\b/i;
+const MERCHANT_INTENT =
+  /\b(?:i want to sell|i would like to sell|i['’]m interested in becoming a merchant|i am interested in becoming a merchant|interested in being a merchant|interested to be a merchant|i want to be a merchant|become a merchant|register my business|register my store|set up my store|setup my store|create my store|open my store|i want my own store|can i have my own store|get my own store|start my own store|start my store|start selling|connect my business whatsapp|connect my whatsapp for business)\b/i;
+const SHOPPING_INTENT =
+  /\b(?:shop|shopping|buy|purchase|product|products|find|search|looking for|need|want|show me|browse|marketplace|discover)\b/i;
 
 type MarketplaceProduct = {
   product_id: string;
@@ -74,19 +75,29 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
   try {
     const db = getSupabaseClient();
     const cleaned = query
-      .replace(/^(?:hello|hi|please|can you|could you|i want|i need|show me|find me|help me find)\s+/i, "")
+      .replace(
+        /^(?:hello|hi|please|can you|could you|i want|i need|show me|find me|help me find)\s+/i,
+        "",
+      )
       .trim();
-    const budgetMatch = cleaned.match(/(?:under|below|less than|up to|maximum|max|within)\s*₦?\s*([\d,.]+)\s*(k|thousand)?/i);
+    const budgetMatch = cleaned.match(
+      /(?:under|below|less than|up to|maximum|max|within)\s*₦?\s*([\d,.]+)\s*(k|thousand)?/i,
+    );
     let maximumPrice: number | null = null;
     if (budgetMatch) {
-      maximumPrice = Number(budgetMatch[1].replace(/,/g, "")) * (/^(?:k|thousand)$/i.test(budgetMatch[2] || "") ? 1000 : 1);
+      maximumPrice = Number(budgetMatch[1].replace(/,/g, "")) *
+        (/^(?:k|thousand)$/i.test(budgetMatch[2] || "") ? 1000 : 1);
     }
     const searchText = cleaned
-      .replace(/(?:under|below|less than|up to|maximum|max|within)\s*₦?\s*[\d,.]+\s*(?:k|thousand)?/gi, "")
+      .replace(
+        /(?:under|below|less than|up to|maximum|max|within)\s*₦?\s*[\d,.]+\s*(?:k|thousand)?/gi,
+        "",
+      )
       .replace(/\b(?:a good|good|cheap|affordable|best|the|some|any)\b/gi, "")
       .trim();
     const generic = !searchText ||
-      /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i.test(searchText) ||
+      /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i
+        .test(searchText) ||
       /^(?:shopping|shop)\s+(?:on|with)\s+sabi(?:\s+discover)?$/i.test(searchText);
     const { data, error } = await db.rpc("sabi_get_public_marketplace_products_v3", {
       p_search: generic ? null : searchText.slice(0, 120),
@@ -101,9 +112,14 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
     }
     let products = (Array.isArray(data) ? data : []) as MarketplaceProduct[];
     // Avoid the common false positive where searching "phone" returns headphones.
-    if (/\b(?:phone|smartphone|mobile)\b/i.test(searchText) && !/headphones|earphones/i.test(searchText)) {
+    if (
+      /\b(?:phone|smartphone|mobile)\b/i.test(searchText) &&
+      !/headphones|earphones/i.test(searchText)
+    ) {
       products = products.filter((p) =>
-        /smart ?phone|mobile phone|iphone|samsung galaxy|redmi|tecno|infinix|itel|oppo|vivo/i.test(p.product_name) ||
+        /smart ?phone|mobile phone|iphone|samsung galaxy|redmi|tecno|infinix|itel|oppo|vivo/i.test(
+          p.product_name,
+        ) ||
         /phones?\s*(?:&|and)\s*electronics/i.test(p.product_category || "")
       );
     }
@@ -112,19 +128,27 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
     }
     return products.slice(0, 6);
   } catch (error) {
-    console.error("[SABI_AI_WHATSAPP] Marketplace lookup failed:", error instanceof Error ? error.message : "unknown error");
+    console.error(
+      "[SABI_AI_WHATSAPP] Marketplace lookup failed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
     return [];
   }
 }
 
 function marketplaceContext(products: MarketplaceProduct[]): string {
   if (!products.length) {
-    return "LIVE SABI DISCOVER SEARCH: No matching active public listings were returned. Do not invent products. Direct the customer to " + MARKETPLACE_URL + " to browse current listings.";
+    return "LIVE SABI DISCOVER SEARCH: No matching active public listings were returned. Do not invent products. Direct the customer to " +
+      MARKETPLACE_URL + " to browse current listings.";
   }
   return "LIVE SABI DISCOVER LISTINGS (current public catalogue results; use only these facts):\n" +
     products.map((p, i) => {
       const productUrl = MARKETPLACE_URL + "/?product=" + encodeURIComponent(p.product_id);
-      const stock = p.product_stock == null ? "Please confirm with seller" : p.product_stock > 0 ? p.product_stock + " in stock" : "Out of stock";
+      const stock = p.product_stock == null
+        ? "Please confirm with seller"
+        : p.product_stock > 0
+        ? p.product_stock + " in stock"
+        : "Out of stock";
       return [
         (i + 1) + ". " + p.product_name,
         "Price: " + formatNaira(p.product_price),
@@ -143,7 +167,11 @@ function formatMarketplaceRecommendations(products: MarketplaceProduct[]): strin
     return "\n\nBrowse current products on Sabi Discover: " + MARKETPLACE_URL;
   }
   const lines = products.map((p, i) => {
-    const stock = p.product_stock == null ? "Confirm availability" : p.product_stock > 0 ? p.product_stock + " in stock" : "Currently out of stock";
+    const stock = p.product_stock == null
+      ? "Confirm availability"
+      : p.product_stock > 0
+      ? p.product_stock + " in stock"
+      : "Currently out of stock";
     const url = MARKETPLACE_URL + "/?product=" + encodeURIComponent(p.product_id);
     return (i + 1) + ". *" + p.product_name + "* — " + formatNaira(p.product_price) +
       "\n   Seller: " + (p.business_name || "Sabi merchant") +
@@ -203,7 +231,17 @@ export async function handleSabiWhatsAppAI(
     const messageId = await sendTextMessage(incoming.from, notice);
     if (messageId) {
       await storeMessage(contact.id, "OUTBOUND", "text", notice, messageId, SYSTEM_TENANT_ID);
-      await logBotActivity(incoming.from, "OUTBOUND", "text", "SABI_AI", notice, contact.name || "WhatsApp customer", "", messageId, SYSTEM_TENANT_ID);
+      await logBotActivity(
+        incoming.from,
+        "OUTBOUND",
+        "text",
+        "SABI_AI",
+        notice,
+        contact.name || "WhatsApp customer",
+        "",
+        messageId,
+        SYSTEM_TENANT_ID,
+      );
     }
     return;
   }
@@ -212,7 +250,11 @@ export async function handleSabiWhatsAppAI(
     : "";
 
   const requestMessages = [
-    { role: "system", content: SABI_AI_SYSTEM_PROMPT + (liveCatalogueContext ? "\n\n" + liveCatalogueContext : "") },
+    {
+      role: "system",
+      content: SABI_AI_SYSTEM_PROMPT +
+        (liveCatalogueContext ? "\n\n" + liveCatalogueContext : ""),
+    },
     ...previousHistory,
     { role: "user", content: safeMessage },
   ];
