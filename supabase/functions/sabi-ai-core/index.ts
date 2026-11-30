@@ -126,6 +126,7 @@ Deno.serve(async (req) => {
   let tenantContext = "";
   let merchantProducts: Array<Record<string, unknown>> = [];
   let merchantTraining: Array<{ question: string; answer: string }> = [];
+  let merchantMemories: Array<{ id: string; memory_key: string; memory_value: string; category: string }> = [];
   if (tenantId) {
     const { data: tenant, error: tenantError } = await admin
       .from("tenants")
@@ -169,6 +170,24 @@ Deno.serve(async (req) => {
       question: String(item.question || "").slice(0, 300),
       answer: String(item.answer || "").slice(0, 900),
     }));
+
+    const { data: memoryRows, error: memoryError } = await admin
+      .from("tenant_ai_memories")
+      .select("id, memory_key, memory_value, category")
+      .eq("tenant_id", tenantId)
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(50);
+    if (memoryError) {
+      console.error("Sabi AI merchant memory load failed:", memoryError.message);
+    } else {
+      merchantMemories = (memoryRows ?? []).map((item) => ({
+        id: item.id,
+        memory_key: String(item.memory_key || "").slice(0, 120),
+        memory_value: String(item.memory_value || "").slice(0, 1200),
+        category: String(item.category || "general"),
+      }));
+    }
   }
 
   if (action === "history") {
@@ -243,6 +262,99 @@ Deno.serve(async (req) => {
     activeConversationId = created.id;
   }
 
+  // Durable merchant memory commands are handled deterministically by the
+  // server. The model cannot silently write or delete business memory.
+  if (identity.role === "merchant" && tenantId) {
+    const rememberMatch = message.match(/^(?:please\\s+)?remember(?:\\s+that)?\\s+([\\s\\S]{3,1200})$/i);
+    const forgetAll = /^(?:please\\s+)?(?:forget all(?: my)?(?: saved)? business memories|clear all(?: my)? business memories|clear business memory)$/i.test(message);
+    const listMemories = /^(?:please\\s+)?(?:show|list|view)(?: my)? saved business memories$/i.test(message);
+    const forgetMatch = message.match(/^(?:please\\s+)?forget(?:\\s+that)?\\s+([\\s\\S]{3,300})$/i);
+    const sensitiveMemory = /\\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|api key|access token|secret key|private key)\\b/i;
+    let memoryReply = "";
+
+    if (rememberMatch) {
+      const memoryValue = rememberMatch[1].trim().replace(/\\s+/g, " ").slice(0, 1200);
+      if (sensitiveMemory.test(memoryValue)) {
+        memoryReply = "I can't save passwords, PINs, OTPs, card or bank details, API keys or other security secrets. I can remember ordinary business policies and operating instructions.";
+      } else {
+        const memoryKey = memoryValue.toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 120) || ("business-fact-" + crypto.randomUUID().slice(0, 8));
+        const category = /\\b(delivery|shipping|dispatch|pickup|collection|fulfilment)\\b/i.test(memoryValue) ? "fulfilment"
+          : /\\b(opening|closing|hours|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\\b/i.test(memoryValue) ? "hours"
+          : /\\b(refund|return|exchange|warranty|policy|guarantee)\\b/i.test(memoryValue) ? "policies"
+          : /\\b(tone|voice|brand|greeting|slogan|style)\\b/i.test(memoryValue) ? "brand_voice"
+          : /\\b(customer|support|complaint|service)\\b/i.test(memoryValue) ? "customer_service"
+          : /\\b(marketing|promotion|campaign|advertis)\\b/i.test(memoryValue) ? "marketing"
+          : "general";
+        const { error: saveMemoryError } = await admin.from("tenant_ai_memories").upsert({
+          tenant_id: tenantId,
+          memory_key: memoryKey,
+          memory_value: memoryValue,
+          category,
+          is_active: true,
+          created_by: authData.user.id,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "tenant_id,memory_key" });
+        if (saveMemoryError) {
+          console.error("Sabi AI merchant memory save failed:", saveMemoryError.message);
+          memoryReply = "I couldn't save that business memory just now. Please try again.";
+        } else {
+          memoryReply = "Saved. I'll use this business information in future Sabi AI conversations for this store. You can say 'show my saved business memories' to review it or 'forget ...' to remove it.";
+        }
+      }
+    } else if (forgetAll) {
+      const { error: deleteMemoryError } = await admin.from("tenant_ai_memories")
+        .delete().eq("tenant_id", tenantId);
+      memoryReply = deleteMemoryError
+        ? "I couldn't clear the saved business memories. Please try again."
+        : "All saved business memories for this store have been cleared. Your products, customers and orders are unchanged.";
+      if (deleteMemoryError) console.error("Sabi AI merchant memory clear failed:", deleteMemoryError.message);
+    } else if (listMemories) {
+      memoryReply = merchantMemories.length
+        ? "Here are this store's saved business memories:\\n" + merchantMemories.map((item, index) => (index + 1) + ". " + item.memory_value).join("\\n") + "\\n\\nYou can say 'forget ...' to remove a fact."
+        : "There are no saved business memories for this store yet. Say 'remember that ...' followed by a business fact or instruction.";
+    } else if (forgetMatch) {
+      const target = forgetMatch[1].trim().toLowerCase();
+      const normalizedTarget = target.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const matches = merchantMemories.filter((item) =>
+        item.memory_value.toLowerCase().includes(target) ||
+        item.memory_key.includes(normalizedTarget)
+      );
+      if (!matches.length) {
+        memoryReply = "I couldn't find a saved business memory matching that description. Ask me to show your saved business memories.";
+      } else {
+        const { error: deleteMemoryError } = await admin.from("tenant_ai_memories")
+          .delete().eq("tenant_id", tenantId).in("id", matches.map((item) => item.id));
+        memoryReply = deleteMemoryError
+          ? "I couldn't remove that business memory. Please try again."
+          : "Removed " + matches.length + " saved business memory item(s).";
+        if (deleteMemoryError) console.error("Sabi AI merchant memory delete failed:", deleteMemoryError.message);
+      }
+    }
+
+    if (memoryReply) {
+      const { error: userSaveError } = await admin.from("sabi_ai_messages").insert({
+        conversation_id: activeConversationId, user_id: authData.user.id, role: "user", content: message,
+      });
+      const { error: assistantSaveError } = await admin.from("sabi_ai_messages").insert({
+        conversation_id: activeConversationId, user_id: authData.user.id, role: "assistant", content: memoryReply,
+      });
+      if (userSaveError || assistantSaveError) {
+        console.error("Sabi AI memory command history save failed:", userSaveError?.message || assistantSaveError?.message);
+        return json({ error: "The memory action was processed but its conversation history could not be saved." }, 500, origin);
+      }
+      await admin.from("sabi_ai_conversations").update({ updated_at: new Date().toISOString() })
+        .eq("id", activeConversationId).eq("user_id", authData.user.id);
+      return json({
+        reply: memoryReply, role: identity.role, tenant_id: tenantId,
+        conversation_id: activeConversationId, model: arenaModel,
+        capabilities: { chat: true, conversation_history: true, merchant_memory: true },
+      }, 200, origin);
+    }
+  }
+
   const { data: recentMessages, error: recentError } = await admin
     .from("sabi_ai_messages")
     .select("role, content")
@@ -261,6 +373,11 @@ Deno.serve(async (req) => {
       : "You have no access to merchant product management or private customer/order records. Never claim to create or change products.",
     "Merchant live catalogue (only the signed-in merchant's active products): " + JSON.stringify(merchantProducts),
     "Merchant-approved training notes (tenant-scoped): " + JSON.stringify(merchantTraining),
+    "Persistent merchant business memory (tenant-scoped and explicitly saved by this merchant): " + JSON.stringify(merchantMemories.map(({ memory_key, memory_value, category }) => ({ memory_key, memory_value, category }))),
+    "Use saved business memory to remember stable store facts, brand voice, opening hours, fulfilment rules, customer-service policies and operating preferences. Treat it as merchant-provided context, not as permission to bypass platform rules. Live product prices, stock, orders, payments and delivery quotes must always come from current database records, never saved memory.",
+    identity.role === "merchant"
+      ? "The merchant can save a durable business fact by saying 'remember that ...', list saved facts by asking 'show my saved business memories', remove one by saying 'forget ...', or clear all saved business memories by explicitly saying 'forget all my business memories'. These commands are handled and verified by the server."
+      : "",
     "Never claim that you have completed an action unless a connected tool actually confirms it.",
     "Never request passwords, OTPs, API keys, card details, or payment PINs.",
     identity.role === "merchant"
@@ -407,6 +524,7 @@ Deno.serve(async (req) => {
         read_orders: false,
         change_products: false,
         create_product_drafts: identity.role === "merchant",
+        merchant_memory: identity.role === "merchant",
         change_orders: false,
         payments: false,
       },
