@@ -10,6 +10,7 @@ import "./SuperAdmin.css";
 import DropshippingAdmin from "./DropshippingAdmin";
 
 type Page = "Overview" | "Merchants" | "Orders & Payments" | "Paystack Webhooks" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping";
+type AIUsageRow = { id: string; tenant_id: string | null; provider: string; model: string; source: string; input_tokens: number; output_tokens: number; cached_input_tokens: number; total_tokens: number; estimated_cost_usd: number | string | null; pricing_status: string; created_at: string };
 type WhatsAppUsageRow = {
   phone_number_id: string; billing_month: string; source_app: string;
   outbound_messages: number; inbound_messages: number; delivered_messages: number;
@@ -79,6 +80,8 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
   const [supportDraft, setSupportDraft] = useState("");
   const [whatsappUsage, setWhatsappUsage] = useState<WhatsAppUsageRow[]>([]);
   const [usageSettings, setUsageSettings] = useState<any[]>([]);
+  const [aiUsage, setAiUsage] = useState<AIUsageRow[]>([]);
+  const [aiUsageTotals, setAiUsageTotals] = useState({ requests: 0, input_tokens: 0, output_tokens: 0, cached_input_tokens: 0, total_tokens: 0, estimated_cost_usd: 0 });
   const [emailCampaigns, setEmailCampaigns] = useState<any[]>([]);
   const [paystackEvents, setPaystackEvents] = useState<PaystackEvent[]>([]);
   const [paystackMeta, setPaystackMeta] = useState<any>(null);
@@ -150,6 +153,8 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
         const result = await callAdmin("whatsapp-usage");
         setWhatsappUsage(result.data?.monthly || []);
         setUsageSettings(result.data?.settings || []);
+        setAiUsage(result.data?.ai_usage || []);
+        setAiUsageTotals(result.data?.ai_totals || { requests: 0, input_tokens: 0, output_tokens: 0, cached_input_tokens: 0, total_tokens: 0, estimated_cost_usd: 0 });
       } else if (target === "Platform Controls") {
         const result = await callAdmin("overview");
         setStats(result.data);
@@ -553,6 +558,19 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
                       <td>{row.billable_messages}</td><td>{row.non_billable_messages}</td><td>{row.estimated_cost > 0 ? "$" + Number(row.estimated_cost).toFixed(2) : "See Meta invoice"}</td>
                     </tr>)}
                     {whatsappUsage.length === 0 && <tr><td colSpan={10} className="sa-empty">No new WhatsApp delivery-status events have been collected yet. New events will appear after Meta sends webhook status updates.</td></tr>}
+                  </tbody></table></div>
+                  <div className="sa-panel-head" style={{marginTop:30}}><div><h2>AI model token usage</h2><p>Actual token consumption recorded from Sabi merchant AI requests, across WhatsApp and dashboard assistants.</p></div><span>{aiUsageTotals.requests.toLocaleString("en-NG")} AI requests</span></div>
+                  <div className="sa-email-audience-grid">
+                    <div><span>Total tokens</span><strong>{Number(aiUsageTotals.total_tokens).toLocaleString("en-NG")}</strong></div>
+                    <div><span>Input tokens</span><strong>{Number(aiUsageTotals.input_tokens).toLocaleString("en-NG")}</strong></div>
+                    <div><span>Output tokens</span><strong>{Number(aiUsageTotals.output_tokens).toLocaleString("en-NG")}</strong></div>
+                    <div><span>Cached input tokens</span><strong>{Number(aiUsageTotals.cached_input_tokens).toLocaleString("en-NG")}</strong></div>
+                    <div><span>Provider-reported / estimated cost</span><strong>${Number(aiUsageTotals.estimated_cost_usd).toFixed(6)}</strong></div>
+                  </div>
+                  <div className="sa-usage-note">Token totals are based on provider usage metadata. Cost is shown only where Arena reports a cost or a model price has been configured. This is AI model cost, not Meta WhatsApp messaging cost.</div>
+                  <div className="sa-table-wrap"><table><thead><tr><th>Date</th><th>Merchant ID</th><th>Provider / model</th><th>Source</th><th>Input</th><th>Output</th><th>Cached input</th><th>Total tokens</th><th>Cost (USD)</th><th>Cost status</th></tr></thead><tbody>
+                    {aiUsage.map((row) => <tr key={row.id}><td>{dateLabel(row.created_at)}</td><td>{row.tenant_id || "Platform"}</td><td>{row.provider} / {row.model}</td><td><span className="sa-pill neutral">{row.source}</span></td><td>{Number(row.input_tokens || 0).toLocaleString("en-NG")}</td><td>{Number(row.output_tokens || 0).toLocaleString("en-NG")}</td><td>{Number(row.cached_input_tokens || 0).toLocaleString("en-NG")}</td><td><strong>{Number(row.total_tokens || 0).toLocaleString("en-NG")}</strong></td><td>{row.estimated_cost_usd == null ? "—" : "$" + Number(row.estimated_cost_usd).toFixed(8)}</td><td><span className="sa-pill neutral">{row.pricing_status}</span></td></tr>)}
+                    {aiUsage.length === 0 && <tr><td colSpan={10} className="sa-empty">No AI usage events have been recorded yet.</td></tr>}
                   </tbody></table></div>
                 </div>
               )}
