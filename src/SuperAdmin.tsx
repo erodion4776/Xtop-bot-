@@ -9,7 +9,7 @@ import { supabase } from "./lib/supabase";
 import "./SuperAdmin.css";
 import DropshippingAdmin from "./DropshippingAdmin";
 
-type Page = "Overview" | "Merchants" | "Orders & Payments" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping";
+type Page = "Overview" | "Merchants" | "Orders & Payments" | "Paystack Webhooks" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping";
 type WhatsAppUsageRow = {
   phone_number_id: string; billing_month: string; source_app: string;
   outbound_messages: number; inbound_messages: number; delivered_messages: number;
@@ -36,6 +36,11 @@ type Order = {
 };
 type DemoSupportMessage = { id: string; direction: string; type: string; text: string; created_at: string };
 type DemoSupportChat = { conversation_id: string; contact_id: string; state: string; kind: "DEMO" | "SABI"; last_message_at: string; contact: { id: string; phone: string; name: string | null }; messages: DemoSupportMessage[] };
+type PaystackEvent = {
+  _id: string; domain?: string; category?: string; event_name: string; webhook_url?: string | null;
+  category_row_id?: string | number; status: string; status_detail?: string; response_code?: number;
+  trial_count?: number; createdAt: string; updatedAt?: string; webhook_url_code?: string | null;
+};
 type ActivityItem = {
   id: string; admin_user: string | null; action: string; entity: string | null;
   entity_id: string | null; metadata: Record<string, unknown> | null; created_at: string;
@@ -45,6 +50,7 @@ const pages: { label: Page; icon: any }[] = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Merchants", icon: Store },
   { label: "Orders & Payments", icon: CreditCard },
+  { label: "Paystack Webhooks", icon: Activity },
   { label: "Live Support", icon: MessageCircle },
   { label: "Activity Log", icon: Activity },
   { label: "WhatsApp Usage", icon: MessageSquare },
@@ -74,6 +80,15 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
   const [whatsappUsage, setWhatsappUsage] = useState<WhatsAppUsageRow[]>([]);
   const [usageSettings, setUsageSettings] = useState<any[]>([]);
   const [emailCampaigns, setEmailCampaigns] = useState<any[]>([]);
+  const [paystackEvents, setPaystackEvents] = useState<PaystackEvent[]>([]);
+  const [paystackMeta, setPaystackMeta] = useState<any>(null);
+  const [paystackStatus, setPaystackStatus] = useState("Failed");
+  const [paystackSearch, setPaystackSearch] = useState("");
+  const [selectedPaystackEvent, setSelectedPaystackEvent] = useState<PaystackEvent | null>(null);
+  const [paystackEventDetails, setPaystackEventDetails] = useState<any>(null);
+  const [paystackMatchingCount, setPaystackMatchingCount] = useState<number | null>(null);
+  const [paystackFrom, setPaystackFrom] = useState("");
+  const [paystackTo, setPaystackTo] = useState("");
 
   const [emailAudience, setEmailAudience] = useState<"MERCHANTS" | "CUSTOMERS" | "ALL">("MERCHANTS");
   const [emailSubject, setEmailSubject] = useState("");
@@ -118,6 +133,12 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
       } else if (target === "Orders & Payments") {
         const result = await callAdmin("orders");
         setOrders(result.data || []);
+      } else if (target === "Paystack Webhooks") {
+        const result = await callAdmin("paystack-events-list", { status: paystackStatus, category: "transactions", limit: 50 });
+        setPaystackEvents(result.data || []);
+        setPaystackMeta(result.meta || null);
+        setSelectedPaystackEvent(null);
+        setPaystackEventDetails(null);
       } else if (target === "Live Support") {
         const result = await callAdmin("support-list");
         setSupportChats(result.data || []);
@@ -142,7 +163,7 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
     } finally {
       setLoading(false);
     }
-  }, [callAdmin, page]);
+  }, [callAdmin, page, paystackStatus]);
 
   useEffect(() => { void loadPage(page); }, [page, loadPage]);
 
@@ -153,6 +174,81 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
       m.business_name, m.name, m.contact_name, m.contact_email, m.contact_phone, m.industry,
     ].some((value) => String(value || "").toLowerCase().includes(term)));
   }, [merchants, search]);
+
+
+  async function lookupPaystackEvent() {
+    const term = paystackSearch.trim();
+    if (!term) { setError("Enter a Paystack transaction ID or webhook event ID."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await callAdmin("paystack-event-lookup", { reference: term });
+      setPaystackEventDetails(result.data || null);
+      setSelectedPaystackEvent(result.data || null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not look up the Paystack event."); }
+    finally { setBusy(false); }
+  }
+
+  async function fetchPaystackEvent(event: PaystackEvent) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await callAdmin("paystack-event-fetch", { event_id: event._id });
+      setSelectedPaystackEvent(event);
+      setPaystackEventDetails(result.data || null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not fetch the Paystack event."); }
+    finally { setBusy(false); }
+  }
+
+  async function resendPaystackEvent(event: PaystackEvent) {
+    if (!window.confirm("Resend this Paystack webhook event to its currently configured destination? Sabi may receive it more than once; only continue after checking the event details.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await callAdmin("paystack-events-resend", { ids: [event._id] });
+      setNotice("Paystack accepted the resend request. Delivery status may take a short time to update.");
+      if (result.data?.failed > 0) setNotice("Paystack accepted the request, but reported a failed resend for this event.");
+      await loadPage("Paystack Webhooks");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not resend the Paystack event."); }
+    finally { setBusy(false); }
+  }
+
+  async function previewMatchingPaystackEvents() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const filters: Record<string, unknown> = { status: "Failed", category: "transactions", event_type: "charge.success" };
+      if (paystackFrom) filters.from = paystackFrom;
+      if (paystackTo) filters.to = paystackTo;
+      const result = await callAdmin("paystack-events-resend-matching", { filters, preview: true });
+      setPaystackMatchingCount(Number(result.data?.count || 0));
+      setNotice("Preview complete. " + Number(result.data?.count || 0) + " failed successful-charge webhook events match these filters. Nothing has been resent.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not preview matching webhook events."); }
+    finally { setBusy(false); }
+  }
+
+  async function resendMatchingPaystackEvents() {
+    if (paystackMatchingCount === null || paystackMatchingCount < 1) return;
+    if (!window.confirm("Paystack preview found " + paystackMatchingCount + " failed charge.success events. Resend all matching events? This can deliver duplicates, so the webhook handler must safely ignore repeats.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const filters: Record<string, unknown> = { status: "Failed", category: "transactions", event_type: "charge.success" };
+      if (paystackFrom) filters.from = paystackFrom;
+      if (paystackTo) filters.to = paystackTo;
+      const result = await callAdmin("paystack-events-resend-matching", { filters, preview: false, confirm: "RESEND_MATCHING_EVENTS" });
+      setNotice("Paystack accepted the matching-event resend request for " + Number(result.data?.count || paystackMatchingCount) + " events.");
+      setPaystackMatchingCount(null);
+      await loadPage("Paystack Webhooks");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not resend matching webhook events."); }
+    finally { setBusy(false); }
+  }
+
+  async function reconcilePaystackSubscription(event: PaystackEvent) {
+    if (!window.confirm("Verify this transaction directly with Paystack and, only if amount, currency and reference match a pending Sabi subscription payment, activate that subscription?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await callAdmin("paystack-reconcile-subscription", { event_id: event._id });
+      setNotice(result.already_activated ? "This subscription payment was already activated; no duplicate subscription was created." : "Payment verified and Sabi subscription activated: " + result.package_name + " (" + money(Number(result.amount_ngn)) + ").");
+      await fetchPaystackEvent(event);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not reconcile this subscription payment."); }
+    finally { setBusy(false); }
+  }
 
   async function sendSupportReply() {
     const chat = supportChats.find((x) => x.contact_id === selectedSupportId);
@@ -331,6 +427,51 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
                     {orders.map((o) => <tr key={o.id}><td><strong>{o.order_number || o.id.slice(0,8)}</strong><small>{o.status || "—"}</small></td><td>{o.merchant_name}</td><td>{o.customer_name || "—"}</td><td>{money(o.subtotal)}</td><td>{money(o.delivery_fee)}</td><td><strong>{money(o.total)}</strong></td><td><span className={o.payment_status === "PAID" ? "sa-pill good" : "sa-pill neutral"}>{o.payment_status || "Pending"}</span></td><td>{money(o.sabi_fee_amount ?? o.sales_fee_amount ?? 0)}<small>{o.sabi_fee_source === "PAYSTACK_CHARGE_RECORD" ? `Recorded · ${o.sabi_fee_status || "RECORDED"} (settlement not confirmed)` : (o.sabi_fee_status || o.sales_fee_status || "NOT_CHARGED")}</small></td><td>{dateLabel(o.created_at)}</td></tr>)}
                     {orders.length === 0 && <tr><td colSpan={9} className="sa-empty">No orders have been recorded yet.</td></tr>}
                   </tbody></table></div>
+                </div>
+              )}
+              {page === "Paystack Webhooks" && (
+                <div style={{display:"grid",gap:16}}>
+                  <div className="sa-panel">
+                    <div className="sa-panel-head">
+                      <div><h2>Paystack webhook delivery monitor</h2><p>Inspect delivery attempts, server responses and failed payment notifications. Paystack Test and Live environments are determined by the secret key configured for Sabi.</p></div>
+                      <span>{paystackEvents.length} events</span>
+                    </div>
+                    <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginBottom:14}}>
+                      <select value={paystackStatus} onChange={(e)=>setPaystackStatus(e.target.value)} style={{padding:"10px 12px",border:"1px solid #d1d5db",borderRadius:8}}>
+                        <option value="">All delivery statuses</option><option value="Failed">Failed</option><option value="Pending">Pending</option><option value="Delivered">Delivered</option>
+                      </select>
+                      <button className="sa-action" disabled={busy} onClick={()=>void loadPage("Paystack Webhooks")}><RefreshCw size={14}/> Refresh events</button>
+                    </div>
+                    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
+                      <input value={paystackSearch} onChange={(e)=>setPaystackSearch(e.target.value)} placeholder="Transaction ID or webhook event ID" style={{flex:"1 1 260px",minWidth:0,padding:10,border:"1px solid #d1d5db",borderRadius:8}}/>
+                      <button className="sa-action" disabled={busy||!paystackSearch.trim()} onClick={()=>void lookupPaystackEvent()}><Search size={14}/> Look up</button>
+                    </div>
+                    <div className="sa-table-wrap"><table><thead><tr><th>Event</th><th>Delivery</th><th>HTTP</th><th>Attempts</th><th>Created</th><th>Actions</th></tr></thead><tbody>
+                      {paystackEvents.map((event)=><tr key={event._id}>
+                        <td><strong>{event.event_name}</strong><small>{event.domain || "—"} · {event.category || "—"} · {event._id}</small></td>
+                        <td><span className={event.status==="Delivered"?"sa-pill good":event.status==="Failed"?"sa-pill danger":"sa-pill neutral"}>{event.status}{event.status_detail ? " · "+event.status_detail : ""}</span></td>
+                        <td>{event.response_code ?? "—"}</td><td>{event.trial_count ?? "—"}</td><td>{dateLabel(event.createdAt)}</td>
+                        <td><div style={{display:"flex",gap:6,flexWrap:"wrap"}}><button className="sa-action" disabled={busy} onClick={()=>void fetchPaystackEvent(event)}>Details</button>{event.status==="Failed"&&<button className="sa-action" disabled={busy} onClick={()=>void resendPaystackEvent(event)}>Resend</button>}{event.event_name==="charge.success"&&<button className="sa-action good" disabled={busy} onClick={()=>void reconcilePaystackSubscription(event)}>Reconcile</button>}</div></td>
+                      </tr>)}
+                      {paystackEvents.length===0&&<tr><td colSpan={6} className="sa-empty">No Paystack webhook events match this filter.</td></tr>}
+                    </tbody></table></div>
+                    {paystackMeta?.next&&<p style={{fontSize:12,opacity:.7}}>More events are available. Current page size: {paystackMeta.perPage || 50}. Use a narrower status/date filter to inspect older deliveries.</p>}
+                  </div>
+                  <div className="sa-panel">
+                    <div className="sa-panel-head"><div><h2>Event details</h2><p>Full Paystack payload and the response returned by Sabi's webhook destination.</p></div><span>{selectedPaystackEvent?.status || "No event selected"}</span></div>
+                    {paystackEventDetails ? <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:480,overflow:"auto",background:"#111827",color:"#e5e7eb",padding:14,borderRadius:10,fontSize:12}}>{JSON.stringify(paystackEventDetails,null,2)}</pre> : <div className="sa-empty">Choose Details on an event or look one up by transaction ID / event ID.</div>}
+                    {selectedPaystackEvent?.event_name==="charge.success"&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button className="sa-action good" disabled={busy} onClick={()=>void reconcilePaystackSubscription(selectedPaystackEvent)}>Verify payment & reconcile subscription</button></div>}
+                  </div>
+                  <div className="sa-panel">
+                    <div className="sa-panel-head"><div><h2>Bulk recovery</h2><p>Preview failed charge.success events before requesting a resend. This does not itself activate subscriptions.</p></div></div>
+                    <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
+                      <label style={{display:"grid",gap:5,fontSize:12}}>From<input type="date" value={paystackFrom} onChange={(e)=>{setPaystackFrom(e.target.value);setPaystackMatchingCount(null);}} style={{padding:9,border:"1px solid #d1d5db",borderRadius:8}}/></label>
+                      <label style={{display:"grid",gap:5,fontSize:12}}>To<input type="date" value={paystackTo} onChange={(e)=>{setPaystackTo(e.target.value);setPaystackMatchingCount(null);}} style={{padding:9,border:"1px solid #d1d5db",borderRadius:8}}/></label>
+                      <button className="sa-action" disabled={busy} onClick={()=>void previewMatchingPaystackEvents()}>Preview failed charge events</button>
+                      {paystackMatchingCount!==null&&<button className="sa-action danger" disabled={busy||paystackMatchingCount===0} onClick={()=>void resendMatchingPaystackEvents()}>Confirm resend ({paystackMatchingCount})</button>}
+                    </div>
+                    <p style={{fontSize:12,opacity:.7,marginTop:12}}>Resending is not idempotent. Sabi records each administrative recovery attempt, and subscription reconciliation verifies the original transaction before activating a plan.</p>
+                  </div>
                 </div>
               )}
               {page === "Live Support" && (

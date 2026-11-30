@@ -23,6 +23,28 @@ function isSuperAdmin(userId: string) {
     .split(",").map((id) => id.trim()).filter(Boolean).includes(userId);
 }
 
+
+async function paystackApiEnvelope(path: string, method = "GET", body?: Record<string, unknown>) {
+  const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+  if (!secret) throw new Error("PAYSTACK_NOT_CONFIGURED");
+  const response = await fetch("https://api.paystack.co" + path, {
+    method,
+    headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload?.status !== true) {
+    console.error("[Sabi Paystack monitor]", { path, status: response.status, message: payload?.message || null });
+    throw new Error("PAYSTACK_API_FAILED");
+  }
+  return payload;
+}
+
+async function paystackApi(path: string, method = "GET", body?: Record<string, unknown>) {
+  const payload = await paystackApiEnvelope(path, method, body);
+  return payload.data;
+}
+
 async function readBody(req: Request) {
   try {
     const value = await req.json();
@@ -695,6 +717,116 @@ serve(async (req: Request) => {
         metadata: { audience, subject, recipient_count: recipients.length, sent_count: sent, failed_count: failed, source: "SABI_SUPER_ADMIN" },
       });
       return response({ success: true, campaign_id: campaign.id, recipient_count: recipients.length, sent_count: sent, failed_count: failed, status });
+    }
+
+
+    if (body.action === "paystack-events-list") {
+      const allowed = ["category", "event_type", "status", "category_row_id", "from", "to", "limit", "next", "previous"];
+      const params = new URLSearchParams();
+      for (const key of allowed) {
+        const value = body[key];
+        if (value !== undefined && value !== null && String(value).trim()) params.set(key, String(value).trim());
+      }
+      if (!params.has("limit")) params.set("limit", "50");
+      const payload = await paystackApiEnvelope("/integration/webhooks/events?" + params.toString());
+      return response({ data: payload.data || [], meta: payload.meta || null });
+    }
+
+    if (body.action === "paystack-event-lookup") {
+      const reference = String(body.reference || "").trim();
+      if (!reference) return response({ error: "Enter a Paystack transaction ID or event ID." }, 400);
+      const data = await paystackApi("/integration/webhooks/events/lookup?reference=" + encodeURIComponent(reference));
+      return response({ data });
+    }
+
+    if (body.action === "paystack-event-fetch") {
+      const eventId = String(body.event_id || "").trim();
+      if (!/^[a-f0-9]{24}$/i.test(eventId)) return response({ error: "A valid Paystack webhook event ID is required." }, 400);
+      const data = await paystackApi("/integration/webhooks/events/" + encodeURIComponent(eventId));
+      return response({ data });
+    }
+
+    if (body.action === "paystack-events-resend") {
+      const ids = Array.isArray(body.ids) ? [...new Set(body.ids.map((x: unknown) => String(x).trim()).filter(Boolean))] : [];
+      if (!ids.length || ids.length > 100 || ids.some((id: string) => !/^[a-f0-9]{24}$/i.test(id))) {
+        return response({ error: "Select between 1 and 100 valid event IDs." }, 400);
+      }
+      const data = await paystackApi("/integration/webhooks/events/resend", "POST", { ids });
+      await sb.from("audit_logs").insert({
+        admin_user: authData.user.email || authData.user.id, action: "PAYSTACK_WEBHOOK_EVENTS_RESEND",
+        entity: "paystack_webhook", metadata: { event_count: ids.length, failed_count: data?.failed || 0, source: "SABI_SUPER_ADMIN" },
+      });
+      return response({ success: true, data });
+    }
+
+    if (body.action === "paystack-events-resend-matching") {
+      const filters = body.filters && typeof body.filters === "object" ? body.filters as Record<string, unknown> : {};
+      const safeFilters: Record<string, unknown> = {};
+      for (const key of ["category", "event_type", "status", "category_row_id", "from", "to"]) {
+        const value = filters[key];
+        if (value !== undefined && value !== null && String(value).trim()) safeFilters[key] = String(value).trim();
+      }
+      const preview = body.preview === true;
+      if (!preview && body.confirm !== "RESEND_MATCHING_EVENTS") {
+        return response({ error: "Preview the matching events and explicitly confirm before resending." }, 400);
+      }
+      const data = await paystackApi("/integration/webhooks/events/resend-matching" + (preview ? "?preview=true" : ""), "POST", { filters: safeFilters });
+      if (!preview) {
+        await sb.from("audit_logs").insert({
+          admin_user: authData.user.email || authData.user.id, action: "PAYSTACK_WEBHOOK_MATCHING_EVENTS_RESEND",
+          entity: "paystack_webhook", metadata: { filters: safeFilters, result: data || {}, source: "SABI_SUPER_ADMIN" },
+        });
+      }
+      return response({ success: true, preview, data });
+    }
+
+    if (body.action === "paystack-reconcile-subscription") {
+      const eventId = String(body.event_id || "").trim();
+      if (!/^[a-f0-9]{24}$/i.test(eventId)) return response({ error: "A valid Paystack event ID is required." }, 400);
+      const event = await paystackApi("/integration/webhooks/events/" + encodeURIComponent(eventId));
+      const payload = event?.event_payload || {};
+      const eventName = String(event?.event_name || payload?.event || "");
+      if (eventName !== "charge.success") return response({ error: "Only successful charge events can be reconciled." }, 400);
+      const reference = String(payload?.data?.reference || "").trim();
+      if (!reference) return response({ error: "The webhook event does not contain a transaction reference." }, 400);
+
+      const { data: payment, error: paymentError } = await sb.from("sabi_subscription_payments")
+        .select("id,tenant_id,user_id,package_code,package_name,billing_cycle,amount_ngn,currency,reference,status,paid_at,expires_at")
+        .eq("reference", reference).maybeSingle();
+      if (paymentError || !payment) return response({ error: "This Paystack event does not match a Sabi subscription payment." }, 404);
+      if (payment.status === "PAID") return response({ success: true, already_activated: true, payment_status: "PAID", package_code: payment.package_code, expires_at: payment.expires_at });
+      if (payment.status !== "PENDING") return response({ error: "This Sabi subscription payment is not pending and cannot be recovered automatically." }, 409);
+
+      const transaction = await paystackApi("/transaction/verify/" + encodeURIComponent(reference));
+      const expectedKobo = Math.round(Number(payment.amount_ngn) * 100);
+      if (transaction.status !== "success" || String(transaction.reference) !== reference ||
+          Number(transaction.amount) !== expectedKobo || String(transaction.currency).toUpperCase() !== "NGN") {
+        return response({ error: "Paystack transaction verification did not match the pending Sabi subscription payment. No activation was made." }, 409);
+      }
+      const planFees: Record<string, number> = { GROWTH: 5000, BUSINESS_PRO: 12000, ENTERPRISE: 30000 };
+      const monthlyFee = planFees[String(payment.package_code).toUpperCase()];
+      if (!monthlyFee || !["monthly", "annual"].includes(String(payment.billing_cycle))) {
+        return response({ error: "The saved Sabi subscription plan or billing cycle is invalid. No activation was made." }, 409);
+      }
+      const paidAt = new Date(transaction.paid_at || transaction.transaction_date || Date.now());
+      if (!Number.isFinite(paidAt.getTime())) return response({ error: "Paystack returned an invalid payment date." }, 409);
+      const expiresAt = addSubscriptionPeriod(paidAt, payment.billing_cycle as "monthly" | "annual");
+      const { data: activation, error: activationError } = await sb.rpc("activate_sabi_subscription", {
+        p_payment_id: payment.id, p_paid_at: paidAt.toISOString(),
+        p_transaction_id: String(transaction.id), p_expires_at: expiresAt.toISOString(),
+        p_monthly_fee_ngn: monthlyFee, p_billing_cycle: payment.billing_cycle,
+        p_paid_amount_ngn: Number(payment.amount_ngn),
+      });
+      if (activationError || !activation?.success) {
+        console.error("[Sabi Paystack subscription reconciliation]", activationError?.message || activation);
+        return response({ error: "Paystack verified the payment, but Sabi could not activate the subscription. The event remains available for another safe recovery attempt." }, 500);
+      }
+      await sb.from("audit_logs").insert({
+        admin_user: authData.user.email || authData.user.id, action: "PAYSTACK_SUBSCRIPTION_PAYMENT_RECONCILED",
+        entity: "subscription_payment", entity_id: payment.id,
+        metadata: { reference, transaction_id: String(transaction.id), package_code: payment.package_code, billing_cycle: payment.billing_cycle, amount_ngn: payment.amount_ngn, event_id: eventId, source: "PAYSTACK_WEBHOOK_MONITOR" },
+      });
+      return response({ success: true, reconciled: true, reference, package_code: payment.package_code, package_name: payment.package_name, billing_cycle: payment.billing_cycle, amount_ngn: payment.amount_ngn, paid_at: paidAt.toISOString(), expires_at: expiresAt.toISOString() });
     }
 
     return response({ error: "Unknown Super Admin action" }, 404);
