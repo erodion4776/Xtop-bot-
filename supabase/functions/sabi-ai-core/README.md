@@ -13,6 +13,20 @@ Sabi AI Core is a new, isolated assistant endpoint for Sabi by XTOP. It uses Are
 
 The model can be overridden with the server-side `ARENA_MODEL` secret. No Groq or Cloudflare fallback is configured.
 
+## Persistent merchant business memory
+
+Verified merchants can save durable store facts and operating instructions from the Sabi AI chat or the Train Sabi workspace.
+
+- Chat commands: `remember that ...`, `show my saved business memories`, `forget ...`, and `forget all my business memories`.
+- Memory is stored in `public.tenant_ai_memories`, scoped to one tenant and protected by active tenant-membership RLS.
+- Up to 50 active memory facts are supplied to each merchant AI request.
+- Memory is for stable business knowledge such as brand voice, opening hours, fulfilment rules, policies, customer service and operating procedures.
+- Live catalogue prices, stock, orders, payments and delivery quotes always come from current business records, not memory.
+- Passwords, PINs, OTPs, card/bank details, API keys and other security secrets are rejected.
+- Clearing merchant memory does not delete products, customers, orders, FAQs or chat history.
+
+Apply `supabase/migrations/20261130130000_sabi_persistent_merchant_memory.sql` before deploying the updated `sabi-ai-core` function.
+
 ## What this version does
 
 - Requires a valid Supabase Auth access token and validates it with Supabase Auth.
