@@ -19,6 +19,9 @@ type SubscriptionRow = {
   created_at: string;
 };
 
+type AICreditUsage = { included: number; used: number; remaining: number; period_start: string };
+
+
 const plans = [
   { code: "STARTER", name: "Starter", monthly: 0, annual: 0, credits: 50, description: "For getting started with AI-powered commerce", features: ["50 AI credits every month", "WhatsApp product catalogue", "Customer conversations", "Basic order management"] },
   { code: "GROWTH", name: "Growth", monthly: 5000, annual: 50000, credits: 500, description: "For growing businesses ready to sell more", features: ["500 AI credits every month", "Everything in Starter", "AI product recommendations", "Business insights and reports"] },
@@ -43,6 +46,21 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
   const [error, setError] = useState("");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
   const [refreshing, setRefreshing] = useState(false);
+  const [aiUsage, setAiUsage] = useState<AICreditUsage | null>(null);
+  const [aiUsageError, setAiUsageError] = useState("");
+
+  async function loadAiUsage() {
+    if (!tenantId) return;
+    const { data, error: usageError } = await supabase.functions.invoke("sabi-ai-core", {
+      body: { action: "usage", tenant_id: tenantId },
+    });
+    if (usageError || !data?.ai_credits) {
+      setAiUsageError("Live AI credit balance is temporarily unavailable.");
+      return;
+    }
+    setAiUsageError("");
+    setAiUsage(data.ai_credits as AICreditUsage);
+  }
 
   function openPlanDetails(planCode: string) {
     const url = new URL(window.location.href);
@@ -61,7 +79,8 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
       .from("tenant_subscriptions")
       .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,paid_amount_ngn,billing_cycle,messages_included,messages_used,is_active,created_at")
       .eq("tenant_id", tenantId)
-      .order("created_at", { ascending: false })
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
@@ -71,6 +90,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
     } else {
       setSubscription(data as SubscriptionRow | null);
     }
+    void loadAiUsage();
     setLoading(false);
     setRefreshing(false);
   }
@@ -84,7 +104,8 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
         .from("tenant_subscriptions")
         .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,paid_amount_ngn,billing_cycle,messages_included,messages_used,is_active,created_at")
         .eq("tenant_id", tenantId)
-        .order("created_at", { ascending: false })
+        .eq("is_active", true)
+        .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (!active) return;
@@ -95,6 +116,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
         setError("");
         setSubscription(data as SubscriptionRow | null);
       }
+      void loadAiUsage();
       setLoading(false);
     }
     load();
@@ -147,7 +169,11 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
         </div>
         <div className="sabi-credit-note">
           <Sparkles size={17} />
-          <div><strong>AI credit allowance: {currentPlan.credits.toLocaleString("en-NG")} credits per billing month</strong><p>The live used and remaining credit meter will appear here when AI credit metering is enabled. WhatsApp message counts are separate from AI credits.</p></div>
+          <div>
+            <strong>AI credits: {aiUsage ? `${Number(aiUsage.remaining).toLocaleString("en-NG")} remaining of ${Number(aiUsage.included).toLocaleString("en-NG")}` : `${currentPlan.credits.toLocaleString("en-NG")} credits per billing month`}</strong>
+            <p>{aiUsage ? `${Number(aiUsage.used).toLocaleString("en-NG")} used this period · Resets from ${dateLabel(aiUsage.period_start)}.` : aiUsageError || "Loading your live AI credit balance."} WhatsApp / Meta messaging is billed separately.</p>
+            {aiUsage && <div className="sabi-ai-credit-progress" role="progressbar" aria-label="AI credits used" aria-valuemin={0} aria-valuemax={Math.max(1, Number(aiUsage.included))} aria-valuenow={Number(aiUsage.used)}><span style={{ width: `${Math.min(100, Math.max(0, Number(aiUsage.used) / Math.max(1, Number(aiUsage.included)) * 100))}%` }} /></div>}
+          </div>
         </div>
         {subscription?.messages_included != null && (
           <div className="sabi-whatsapp-usage">
