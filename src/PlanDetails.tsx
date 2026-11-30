@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, BadgeCheck, Building2, CalendarDays, Check, ChevronRight,
-  CircleHelp, CreditCard, MessageCircle, ShieldCheck, Sparkles, Users, Zap
+  CircleHelp, MessageCircle, ShieldCheck, Sparkles, Users, Zap
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
