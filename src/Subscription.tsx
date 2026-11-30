@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, CalendarDays, Check, CreditCard, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, CreditCard, RefreshCw, Sparkles } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type SubscriptionRow = {
