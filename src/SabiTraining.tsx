@@ -131,14 +131,14 @@ export default function SabiTraining({ tenantId }: { tenantId: string }) {
 
   async function saveMemory(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = memoryDraft.trim().replace(/\\s+/g, " ");
+    const value = memoryDraft.trim().replace(/\s+/g, " ");
     setError("");
     setSuccess("");
     if (value.length < 3 || value.length > 1200) {
       setError("Business memory must be between 3 and 1,200 characters.");
       return;
     }
-    if (/\\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|api key|access token|secret key|private key)\\b/i.test(value)) {
+    if (/\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|api key|access token|secret key|private key)\b/i.test(value)) {
       setError("Do not save passwords, PINs, OTPs, card or bank details, or security keys.");
       return;
     }
@@ -147,12 +147,12 @@ export default function SabiTraining({ tenantId }: { tenantId: string }) {
       setError("Please enter a business fact using readable text.");
       return;
     }
-    const category = /\\b(delivery|shipping|dispatch|pickup|collection|fulfilment)\\b/i.test(value) ? "fulfilment"
-      : /\\b(opening|closing|hours|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\\b/i.test(value) ? "hours"
-      : /\\b(refund|return|exchange|warranty|policy|guarantee)\\b/i.test(value) ? "policies"
-      : /\\b(tone|voice|brand|greeting|slogan|style)\\b/i.test(value) ? "brand_voice"
-      : /\\b(customer|support|complaint|service)\\b/i.test(value) ? "customer_service"
-      : /\\b(marketing|promotion|campaign|advertis)\\b/i.test(value) ? "marketing"
+    const category = /\b(delivery|shipping|dispatch|pickup|collection|fulfilment)\b/i.test(value) ? "fulfilment"
+      : /\b(opening|closing|hours|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(value) ? "hours"
+      : /\b(refund|return|exchange|warranty|policy|guarantee)\b/i.test(value) ? "policies"
+      : /\b(tone|voice|brand|greeting|slogan|style)\b/i.test(value) ? "brand_voice"
+      : /\b(customer|support|complaint|service)\b/i.test(value) ? "customer_service"
+      : /\b(marketing|promotion|campaign|advertis)\b/i.test(value) ? "marketing"
       : "general";
     setSavingMemory(true);
     const { error: saveError } = await supabase.from("tenant_ai_memories").upsert({
