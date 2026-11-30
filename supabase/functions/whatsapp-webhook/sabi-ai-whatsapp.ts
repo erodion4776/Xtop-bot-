@@ -288,7 +288,7 @@ export async function handleSabiWhatsAppAI(
 
   // Fees are authoritative platform policy. Answer these deterministically so
   // the main Sabi assistant never guesses or omits the commission schedule.
-  const feeQuestion = /\\b(checkout|check out|commission|commissions|transaction fee|service fee|processing fee|payment fee|charges?|fees?)\\b/i.test(safeMessage);
+  const feeQuestion = /\b(checkout|check out|commission|commissions|transaction fee|service fee|processing fee|payment fee|charges?|fees?)\b/i.test(safeMessage);
   if (feeQuestion && !SHOPPING_INTENT.test(safeMessage)) {
     const reply = formatSabiWhatsAppReply(
       "*SABI BY XTOP — CHECKOUT CHARGES*\n\n" +
@@ -333,7 +333,7 @@ export async function handleSabiWhatsAppAI(
 
   // Subscription details are fixed commercial terms. Answer directly so the
   // public sales assistant always gives accurate prices and billing conditions.
-  const planQuestion = /\\b(plan details?|plans|subscription|subscribe|upgrade|starter plan|growth plan|business pro|enterprise plan|ai credits?|trial|annual billing|monthly billing)\\b/i.test(safeMessage) &&
+  const planQuestion = /\b(plan details?|plans|subscription|subscribe|upgrade|starter plan|growth plan|business pro|enterprise plan|ai credits?|trial|annual billing|monthly billing)\b/i.test(safeMessage) &&
     !SHOPPING_INTENT.test(safeMessage);
   if (planQuestion) {
     const reply = formatSabiWhatsAppReply(
