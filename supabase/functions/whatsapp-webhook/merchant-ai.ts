@@ -41,6 +41,29 @@ function directCommand(text: string): boolean {
       .test(value);
 }
 
+function deterministicProductSearch(message: string, products: MerchantProduct[]): string | null {
+  const value = message.trim().replace(/[.!?]+$/g, "").trim();
+  const known = products.find((product) => {
+    const name = String(product.name || "").trim().toLowerCase();
+    return name.length >= 3 && value.toLowerCase().includes(name);
+  });
+  if (known) return String(known.name).slice(0, 100);
+
+  const patterns = [
+    /^(?:do you have|have you got|have you|is there|are there|show me|find me|find|search for|looking for|i am looking for|i'm looking for|i need|i want to buy|i want|can i get|can i buy|is|are)s+(?:a|an|some|any|the)?s*(.+)$/i,
+    /^(?:what is the price of|what's the price of|price of|how much is|how much are|how much does)s+(.+)$/i,
+  ];
+  for (const pattern of patterns) {
+    const match = value.match(pattern);
+    const query = String(match?.[1] || "").trim();
+    if (query.length >= 2 && query.length <= 90 &&
+      !/^(your|the store|your store|your business|sabi|the subscription|a subscription|delivery policy|refund policy)$/i.test(query)) {
+      return query;
+    }
+  }
+  return null;
+}
+
 function safeCommand(value: unknown, products: MerchantProduct[]): string | null {
   if (typeof value !== "string") return null;
   const command = value.trim().replace(/\s+/g, " ").slice(0, 180);
@@ -143,9 +166,13 @@ export async function interpretMerchantMessage(input: {
     return { type: "reply", reply: "Sabi AI is temporarily unavailable. Please try again shortly. You can still browse products and place orders." };
   }
   if (credit.allowed !== true) {
+    // Preserve basic product discovery when AI credits run out. Search and
+    // checkout are deterministic commerce actions and do not consume AI credits.
+    const fallbackQuery = deterministicProductSearch(message, input.products);
+    if (fallbackQuery) return { type: "command", command: `search ${fallbackQuery}` };
     return {
       type: "reply",
-      reply: `This shop has used its monthly Sabi AI allowance (${Number(credit.used || 0).toLocaleString("en-NG")} of ${Number(credit.included || 0).toLocaleString("en-NG")} credits). The shop can upgrade its plan or wait for the next billing-month reset. You can still browse products and place orders.`,
+      reply: `This shop has used its monthly Sabi AI allowance (${Number(credit.used || 0).toLocaleString("en-NG")} of ${Number(credit.included || 0).toLocaleString("en-NG")} credits). The shop can upgrade its plan or wait for the next billing-month reset. You can still search products, browse the catalogue and place orders. Try: *search product name*.`,
     };
   }
   const settleCredit = async (success: boolean) => {
