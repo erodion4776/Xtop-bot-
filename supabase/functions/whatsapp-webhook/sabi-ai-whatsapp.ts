@@ -6,11 +6,13 @@
 
 import {
   Conversation,
+  getSupabaseClient,
   logBotActivity,
   storeMessage,
   SYSTEM_TENANT_ID,
   updateConversation,
 } from "./database.ts";
+import { startMerchantRegistration } from "./modules/onboarding.ts";
 import { IncomingMessage, sendTextMessage } from "./whatsapp.ts";
 
 interface SabiAIHistoryMessage {
@@ -30,14 +32,104 @@ const SABI_AI_SYSTEM_PROMPT = [
   "Known public links: Sabi website https://sabibyxtop.com.ng ; Sabi Discover marketplace https://discover.sabibyxtop.com.ng ; merchant dashboard https://app.sabibyxtop.com.ng .",
   "Sabi Discover is a marketplace for discovering and buying from independent merchants. Merchants manage their own fulfilment and delivery arrangements; do not claim Sabi has its own riders.",
   "Merchants should connect a dedicated business WhatsApp number, not their personal line, because Sabi automation handles messages sent to the connected business number.",
-  "You do not have live commerce tools in this WhatsApp release. You cannot look up or change a customer's order, product, stock, delivery fee, payment, refund, wallet, merchant account, or settings. Never pretend that you can.",
-  "Never invent product prices, stock availability, delivery charges, order status, payment confirmation, policies, or merchant details. If a fact is not in the conversation or the known information above, say you cannot verify it.",
-  "For shopping or merchant account actions that require live records, guide the person to the relevant merchant or Sabi dashboard. For human assistance, tell them to type MENU and choose Talk to Support.",
+  "You can search the live, public Sabi Discover marketplace catalogue for active listings. Use only the live product results supplied in the conversation context for product names, prices, stock, seller names and links. Never invent a listing or availability.",
+  "For product discovery, recommend suitable live listings, explain why they match the customer's needs and include the supplied Sabi Discover product links. Product pages and checkout are completed on Sabi Discover; do not claim that a WhatsApp message alone has placed an order or collected payment.",
+  "When a person clearly wants to start selling, create their own store, register a business or connect a business WhatsApp number, the system will open the real merchant registration flow. Explain that they will get their own Sabi store assistant after setup. Never create a merchant account just because someone asks a general question about selling.",
+  "Merchants can use the dashboard at https://app.sabibyxtop.com.ng to manage their store. Their connected business WhatsApp assistant answers customer questions, helps customers browse products and supports the store's order workflow. Merchants manage their own fulfilment and delivery arrangements.",
+  "Never invent product prices, stock availability, delivery charges, order status, payment confirmation, policies, or merchant details. If a fact is not in the live results or known information above, say you cannot verify it.",
+  "For human assistance, tell the person to type MENU and choose Talk to Support.",
   "The existing Engr Ero Learning Centre assistant is also available on this shared number. If someone wants it, tell them to type ENGR ERO. Do not answer course, lecture, attendance, CBT or student-result questions as Sabi AI.",
   "Users can type MENU at any time to open the Sabi WhatsApp menu.",
   "Never request passwords, one-time codes, API keys, card numbers, payment PINs, or other authentication secrets.",
   "Do not claim to have submitted an order, made a payment, changed a setting, contacted a human, or completed any action unless an existing system explicitly confirms it.",
 ].join("\n");
+
+
+const MARKETPLACE_URL = "https://discover.sabibyxtop.com.ng";
+const MERCHANT_INTENT = /\b(?:i want to sell|i would like to sell|i['’]m interested in becoming a merchant|i am interested in becoming a merchant|become a merchant|register my business|register my store|set up my store|setup my store|create my store|open my store|i want my own store|get my own store|start selling|connect my business whatsapp|connect my whatsapp for business)\b/i;
+const SHOPPING_INTENT = /\b(?:shop|shopping|buy|purchase|product|products|find|search|looking for|need|want|show me|browse|marketplace|discover)\b/i;
+
+type MarketplaceProduct = {
+  product_id: string;
+  product_name: string;
+  product_description: string | null;
+  product_category: string | null;
+  product_price: number | string | null;
+  product_stock: number | null;
+  business_name: string;
+  business_slug: string | null;
+  business_whatsapp: string | null;
+  seller_rating: number | string | null;
+  seller_review_count: number | null;
+};
+
+function formatNaira(value: unknown): string {
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? "₦" + amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })
+    : "Price not available";
+}
+
+async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> {
+  try {
+    const db = getSupabaseClient();
+    const cleaned = query
+      .replace(/^(?:hello|hi|please|can you|could you|i want|i need|show me|find me|help me find)\s+/i, "")
+      .trim();
+    const generic = !cleaned || /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i.test(cleaned);
+    const { data, error } = await db.rpc("sabi_get_public_marketplace_products_v3", {
+      p_search: generic ? null : cleaned.slice(0, 120),
+      p_category: null,
+      p_limit: 6,
+      p_offset: 0,
+      p_sort: "featured",
+    });
+    if (error) {
+      console.error("[SABI_AI_WHATSAPP] Marketplace search failed:", error.message);
+      return [];
+    }
+    return (Array.isArray(data) ? data : []) as MarketplaceProduct[];
+  } catch (error) {
+    console.error("[SABI_AI_WHATSAPP] Marketplace lookup failed:", error instanceof Error ? error.message : "unknown error");
+    return [];
+  }
+}
+
+function marketplaceContext(products: MarketplaceProduct[]): string {
+  if (!products.length) {
+    return "LIVE SABI DISCOVER SEARCH: No matching active public listings were returned. Do not invent products. Direct the customer to " + MARKETPLACE_URL + " to browse current listings.";
+  }
+  return "LIVE SABI DISCOVER LISTINGS (current public catalogue results; use only these facts):\n" +
+    products.map((p, i) => {
+      const productUrl = MARKETPLACE_URL + "/?product=" + encodeURIComponent(p.product_id);
+      const stock = p.product_stock == null ? "Please confirm with seller" : p.product_stock > 0 ? p.product_stock + " in stock" : "Out of stock";
+      return [
+        (i + 1) + ". " + p.product_name,
+        "Price: " + formatNaira(p.product_price),
+        "Category: " + (p.product_category || "Uncategorised"),
+        "Seller: " + (p.business_name || "Sabi merchant"),
+        "Stock: " + stock,
+        "Description: " + (p.product_description || "Not provided"),
+        "Product page: " + productUrl,
+        "Seller WhatsApp: " + (p.business_whatsapp || "Not provided"),
+      ].join(" | ");
+    }).join("\n");
+}
+
+function formatMarketplaceRecommendations(products: MarketplaceProduct[]): string {
+  if (!products.length) {
+    return "\n\nBrowse current products on Sabi Discover: " + MARKETPLACE_URL;
+  }
+  const lines = products.map((p, i) => {
+    const stock = p.product_stock == null ? "Confirm availability" : p.product_stock > 0 ? p.product_stock + " in stock" : "Currently out of stock";
+    const url = MARKETPLACE_URL + "/?product=" + encodeURIComponent(p.product_id);
+    return (i + 1) + ". *" + p.product_name + "* — " + formatNaira(p.product_price) +
+      "\n   Seller: " + (p.business_name || "Sabi merchant") +
+      "\n   " + stock + "\n   " + url;
+  });
+  return "\n\n🛍️ *LIVE PRODUCTS ON SABI DISCOVER*\n" + lines.join("\n\n") +
+    "\n\nOpen a product link to view its details and continue shopping. Prices and stock can change; confirm final details on the product page.";
+}
 
 function cleanHistory(value: unknown): SabiAIHistoryMessage[] {
   if (!Array.isArray(value)) return [];
@@ -90,8 +182,22 @@ export async function handleSabiWhatsAppAI(
   const safeMessage = String(message || "").trim().slice(0, 3000);
   if (!safeMessage) return;
 
+  // A clear merchant sign-up request enters the real Embedded Signup workflow.
+  if (MERCHANT_INTENT.test(safeMessage)) {
+    await startMerchantRegistration(incoming.from, conversation.id);
+    return;
+  }
+
+  // Use the same live public catalogue that powers Sabi Discover.
+  const marketplaceProducts = SHOPPING_INTENT.test(safeMessage)
+    ? await searchSabiDiscover(safeMessage)
+    : [];
+  const liveCatalogueContext = marketplaceProducts.length || SHOPPING_INTENT.test(safeMessage)
+    ? marketplaceContext(marketplaceProducts)
+    : "";
+
   const requestMessages = [
-    { role: "system", content: SABI_AI_SYSTEM_PROMPT },
+    { role: "system", content: SABI_AI_SYSTEM_PROMPT + (liveCatalogueContext ? "\n\n" + liveCatalogueContext : "") },
     ...previousHistory,
     { role: "user", content: safeMessage },
   ];
@@ -135,6 +241,10 @@ export async function handleSabiWhatsAppAI(
     );
     reply =
       "Sorry, Sabi AI is temporarily unavailable. Please try again shortly or type MENU for the Sabi options.";
+  }
+
+  if (SHOPPING_INTENT.test(safeMessage)) {
+    reply = (reply + formatMarketplaceRecommendations(marketplaceProducts)).slice(0, 3900);
   }
 
   const whatsappMessageId = await sendTextMessage(incoming.from, reply);
