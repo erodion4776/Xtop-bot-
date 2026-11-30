@@ -307,9 +307,9 @@ async function handleTenantStoreMessage(
   const normalizeProductText = (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
   const resolveProductPhrase = (phrase: string) => {
     const cleaned = normalizeProductText(phrase)
-      .replace(/^(?:(?:the|a|an|some|any|please)\\s+)+/i, "")
-      .replace(/\\b(?:please|product|item|one|to|cart)\\b/g, " ")
-      .replace(/\\s+/g, " ").trim();
+      .replace(/^(?:(?:the|a|an|some|any|please)\s+)+/i, "")
+      .replace(/\b(?:please|product|item|one|to|cart)\b/g, " ")
+      .replace(/\s+/g, " ").trim();
     if (!cleaned) return [];
     const words = cleaned.split(" ").filter((word: string) =>
       word.length > 1 && !["and", "with", "for", "my"].includes(word)
