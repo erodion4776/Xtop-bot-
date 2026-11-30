@@ -53,6 +53,7 @@ export async function resolveTenantFromWebhook(
     ? subscriptions.find((s: any) => s.is_active)
     : null;
 
+  if (tenant?.is_active === false) return null;
   const isSubscriptionActive = checkSubscriptionActive(activeSub);
 
   if (!isSubscriptionActive && !tenant?.is_system) {
@@ -78,7 +79,7 @@ export async function resolveTenantFromWebhook(
     accessToken,
     wabaId: account.waba_id,
     tenantName: tenant?.name || "Unknown",
-    subscriptionStatus: activeSub?.status || "NONE",
+    subscriptionStatus: effectiveSubscriptionStatus(activeSub),
     isSubscriptionActive,
   };
 }
@@ -100,35 +101,38 @@ async function getSystemTenantContext(): Promise<TenantContext> {
   };
 }
 
+function effectiveSubscriptionStatus(sub: any): string {
+  if (!sub) return "STARTER";
+  const now = Date.now();
+  const status = String(sub.status || "").toUpperCase();
+  if (status === "ACTIVE" && sub.paid_expires_at && new Date(sub.paid_expires_at).getTime() <= now) return "STARTER";
+  if (status === "TRIAL" && sub.trial_expires_at && new Date(sub.trial_expires_at).getTime() <= now) return "STARTER";
+  if (status === "GRACE_PERIOD" && sub.paid_expires_at && new Date(sub.paid_expires_at).getTime() + 7 * 24 * 60 * 60 * 1000 <= now) return "STARTER";
+  return status || "STARTER";
+}
+
 /**
  * Check if a subscription is currently active (trial or paid).
  */
 function checkSubscriptionActive(sub: any): boolean {
-  if (!sub) return false;
+  // No subscription row means the merchant is on the free Starter plan.
+  if (!sub) return true;
 
   const now = new Date();
 
   if (sub.status === "ACTIVE") {
-    if (sub.paid_expires_at && new Date(sub.paid_expires_at) < now) {
-      return false;
-    }
+    // Expired paid subscriptions fall back to Starter instead of disabling commerce.
     return true;
   }
 
   if (sub.status === "TRIAL") {
-    if (sub.trial_expires_at && new Date(sub.trial_expires_at) < now) {
-      return false;
-    }
+    // Expired trials fall back to Starter; the AI credit RPC enforces the 50-credit cap.
     return true;
   }
 
   if (sub.status === "GRACE_PERIOD") {
-    if (sub.paid_expires_at) {
-      const graceEnd = new Date(sub.paid_expires_at);
-      graceEnd.setDate(graceEnd.getDate() + 7);
-      return graceEnd > now;
-    }
-    return false;
+    // Paid plan access lasts through the seven-day grace period; afterward commerce continues on Starter.
+    return true;
   }
 
   return false;
