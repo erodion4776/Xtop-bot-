@@ -493,6 +493,19 @@ async function handleTenantStoreMessage(
       answer: String(row.answer || "").slice(0, 900),
     }));
 
+    const { data: memoryRows, error: memoryError } = await supabase
+      .from("tenant_ai_memories")
+      .select("memory_value, category")
+      .eq("tenant_id", account.tenantId)
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(50);
+    if (memoryError) safeErrorLog("tenantStore.merchantMemory", memoryError);
+    const merchantMemory = (memoryRows || []).map((row: any) => ({
+      category: String(row.category || "general").slice(0, 40),
+      value: String(row.memory_value || "").slice(0, 1200),
+    }));
+
     const aiIntent = await interpretMerchantMessage({
       message: raw,
       businessName: account.businessName,
@@ -501,6 +514,7 @@ async function handleTenantStoreMessage(
       state,
       customerMemory,
       merchantKnowledge,
+      merchantMemory,
     });
     if (aiIntent?.type === "reply") {
       await send(aiIntent.reply);
