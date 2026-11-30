@@ -113,7 +113,7 @@ export default function Landing() {
             <a className="lp-button lp-button-whatsapp" href={WHATSAPP_DEMO_URL} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Try Sabi on WhatsApp</a>
           </div>
           <div className="lp-reassurance">
-            <span><CheckCircle2 size={16} /> No monthly Sabi subscription</span>
+            <span><CheckCircle2 size={16} /> Free Starter plan available</span>
             <span><CheckCircle2 size={16} /> Your shop, your customers</span>
           </div>
         </div>
