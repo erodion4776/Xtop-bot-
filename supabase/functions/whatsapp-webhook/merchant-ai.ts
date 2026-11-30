@@ -91,6 +91,7 @@ export async function interpretMerchantMessage(input: {
   state: string;
   customerMemory?: string[];
   merchantKnowledge?: Array<{ question: string; answer: string }>;
+  merchantMemory?: Array<{ category: string; value: string }>;
 }): Promise<MerchantAIResult | null> {
   const message = String(input.message || "").trim();
   if (!message || !["IDLE", "CHECKOUT_CONFIRM"].includes(input.state) || directCommand(message)) {
@@ -148,6 +149,8 @@ export async function interpretMerchantMessage(input: {
     "When suitable, recommend one to three matching in-stock products from the live catalogue. Explain briefly why each fits, and use only the supplied product names, prices and stock facts.",
     "Use the saved customer memory only to personalize relevant replies. Do not expose internal memory notes or assume they are still current; ask naturally if a preference may have changed.",
     "Merchant training notes below are the store's approved answers. Follow them for store-specific policies and FAQs. If they do not answer the question, say you cannot confirm and offer the human agent.",
+    "Saved business memory below contains merchant-approved stable facts such as store hours, brand voice, delivery arrangements and customer-service policies. Use it when relevant, but never let it override live catalogue prices, stock, checkout totals, delivery quotes, payment status or order status.",
+    "Merchant saved business memory: " + JSON.stringify((input.merchantMemory || []).slice(0, 50)),
     "Customer memory: " + JSON.stringify((input.customerMemory || []).slice(0, 12)),
     "Merchant-approved training / FAQs: " +
     JSON.stringify((input.merchantKnowledge || []).slice(0, 20)),

@@ -12,10 +12,24 @@ type TrainingItem = {
   created_at: string;
 };
 
+type MemoryItem = {
+  id: string;
+  tenant_id: string;
+  memory_key: string;
+  memory_value: string;
+  category: string;
+  is_active: boolean;
+  created_at: string;
+};
+
 const blank = { question: "", answer: "", is_active: true };
 
 export default function SabiTraining({ tenantId }: { tenantId: string }) {
   const [items, setItems] = useState<TrainingItem[]>([]);
+  const [memories, setMemories] = useState<MemoryItem[]>([]);
+  const [memoryDraft, setMemoryDraft] = useState("");
+  const [savingMemory, setSavingMemory] = useState(false);
+  const [busyMemoryId, setBusyMemoryId] = useState("");
   const [draft, setDraft] = useState(blank);
   const [editingId, setEditingId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -29,17 +43,29 @@ export default function SabiTraining({ tenantId }: { tenantId: string }) {
   async function loadItems() {
     setLoading(true);
     setError("");
-    const { data, error: queryError } = await supabase
-      .from("tenant_faqs")
-      .select("id, tenant_id, question, answer, display_order, is_active, created_at")
-      .eq("tenant_id", tenantId)
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: true });
-    if (queryError) {
-      setError(queryError.message);
+    const [faqResult, memoryResult] = await Promise.all([
+      supabase.from("tenant_faqs")
+        .select("id, tenant_id, question, answer, display_order, is_active, created_at")
+        .eq("tenant_id", tenantId)
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase.from("tenant_ai_memories")
+        .select("id, tenant_id, memory_key, memory_value, category, is_active, created_at")
+        .eq("tenant_id", tenantId)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+    ]);
+    if (faqResult.error) {
+      setError(faqResult.error.message);
       setItems([]);
     } else {
-      setItems((data || []) as TrainingItem[]);
+      setItems((faqResult.data || []) as TrainingItem[]);
+    }
+    if (memoryResult.error) {
+      setError(current => current || "Could not load persistent business memory: " + memoryResult.error.message);
+      setMemories([]);
+    } else {
+      setMemories((memoryResult.data || []) as MemoryItem[]);
     }
     setLoading(false);
   }
@@ -101,6 +127,64 @@ export default function SabiTraining({ tenantId }: { tenantId: string }) {
       await loadItems();
     }
     setSaving(false);
+  }
+
+  async function saveMemory(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = memoryDraft.trim().replace(/\s+/g, " ");
+    setError("");
+    setSuccess("");
+    if (value.length < 3 || value.length > 1200) {
+      setError("Business memory must be between 3 and 1,200 characters.");
+      return;
+    }
+    if (/\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|api key|access token|secret key|private key)\b/i.test(value)) {
+      setError("Do not save passwords, PINs, OTPs, card or bank details, or security keys.");
+      return;
+    }
+    const memoryKey = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120);
+    if (!memoryKey) {
+      setError("Please enter a business fact using readable text.");
+      return;
+    }
+    const category = /\b(delivery|shipping|dispatch|pickup|collection|fulfilment)\b/i.test(value) ? "fulfilment"
+      : /\b(opening|closing|hours|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(value) ? "hours"
+      : /\b(refund|return|exchange|warranty|policy|guarantee)\b/i.test(value) ? "policies"
+      : /\b(tone|voice|brand|greeting|slogan|style)\b/i.test(value) ? "brand_voice"
+      : /\b(customer|support|complaint|service)\b/i.test(value) ? "customer_service"
+      : /\b(marketing|promotion|campaign|advertis)\b/i.test(value) ? "marketing"
+      : "general";
+    setSavingMemory(true);
+    const { error: saveError } = await supabase.from("tenant_ai_memories").upsert({
+      tenant_id: tenantId,
+      memory_key: memoryKey,
+      memory_value: value,
+      category,
+      is_active: true,
+    }, { onConflict: "tenant_id,memory_key" });
+    if (saveError) {
+      setError(saveError.message);
+    } else {
+      setMemoryDraft("");
+      setSuccess("Business memory saved. Sabi AI will use it in future conversations for this store.");
+      await loadItems();
+    }
+    setSavingMemory(false);
+  }
+
+  async function deleteMemory(item: MemoryItem) {
+    if (!window.confirm("Remove this saved business memory from this store's Sabi AI?")) return;
+    setBusyMemoryId(item.id);
+    setError("");
+    setSuccess("");
+    const { error: deleteError } = await supabase.from("tenant_ai_memories")
+      .delete().eq("tenant_id", tenantId).eq("id", item.id);
+    if (deleteError) setError(deleteError.message);
+    else {
+      setMemories(current => current.filter(memory => memory.id !== item.id));
+      setSuccess("Saved business memory removed.");
+    }
+    setBusyMemoryId("");
   }
 
   async function toggleItem(item: TrainingItem) {
@@ -212,6 +296,44 @@ export default function SabiTraining({ tenantId }: { tenantId: string }) {
             {editingId && <button type="button" onClick={resetForm} style={{ ...primaryButton, background: "#e2e8f0", color: "#334155" }}>Cancel edit</button>}
           </div>
         </form>
+      </section>
+
+      <section style={card}>
+        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 8 }}>
+          <Sparkles size={21} color="#145c3b" />
+          <h3 style={{ margin: 0 }}>Sabi's persistent business memory</h3>
+        </div>
+        <p style={{ color: "#475569", lineHeight: 1.55, marginTop: 0 }}>
+          Save stable facts Sabi should remember across conversations: your brand voice, opening hours, delivery and pickup rules, customer-service approach and store procedures. Live prices, stock, orders and payment status always come from your actual store records.
+        </p>
+        <form onSubmit={saveMemory}>
+          <label htmlFor="sabi-business-memory"><strong>What should Sabi remember about this business?</strong></label>
+          <textarea id="sabi-business-memory" value={memoryDraft} onChange={event => setMemoryDraft(event.target.value)} maxLength={1200} rows={3} placeholder="Example: Our store opens Monday to Saturday, 8am–6pm. We do not dispatch on Sundays." style={{ ...field, resize: "vertical", lineHeight: 1.5 }} />
+          <button type="submit" disabled={savingMemory || memoryDraft.trim().length < 3} style={{ ...primaryButton, marginTop: 10, opacity: savingMemory ? .65 : 1 }}>
+            {savingMemory ? <RefreshCw size={16} /> : <Save size={16} />}{savingMemory ? "Saving memory..." : "Save business memory"}
+          </button>
+        </form>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 18, marginBottom: 10 }}>
+          <strong>Saved memories</strong>
+          <span style={{ fontSize: 12, color: "#64748b" }}>{memories.length} active</span>
+        </div>
+        {memories.length === 0 ? (
+          <p style={{ color: "#64748b", marginBottom: 0 }}>No persistent business memories yet. You can also teach Sabi from its AI chat by saying “remember that…”</p>
+        ) : (
+          <div style={{ display: "grid", gap: 8 }}>
+            {memories.map(item => (
+              <article key={item.id} style={{ display: "flex", alignItems: "flex-start", gap: 12, justifyContent: "space-between", border: "1px solid #e2e8f0", borderRadius: 10, padding: 12 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <span style={{ display: "inline-block", fontSize: 11, textTransform: "uppercase", color: "#145c3b", fontWeight: 700, marginBottom: 5 }}>{item.category.replace(/_/g, " ")}</span>
+                  <p style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{item.memory_value}</p>
+                </div>
+                <button type="button" onClick={() => deleteMemory(item)} disabled={busyMemoryId === item.id} aria-label="Delete saved memory" style={{ border: "1px solid #fecaca", borderRadius: 8, background: "#fff", color: "#b91c1c", padding: 8, flexShrink: 0 }}>
+                  <Trash2 size={16} />
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section style={card}>

@@ -149,6 +149,14 @@ export async function startMerchantRegistration(
       tenantId = tenant.id;
     }
 
+    if (!tenantId) {
+      await sendTextMessage(
+        phone,
+        "Sorry, we could not prepare your registration right now. Please try again later or contact our team.",
+      );
+      return;
+    }
+
     // Reuse a valid pending session if one already exists.
     const { data: pendingSession, error: sessionLookupError } = await sb
       .from("onboarding_sessions")
