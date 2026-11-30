@@ -114,7 +114,7 @@ async function initialize(req: Request, body: Record<string, unknown>) {
   const plan = PLANS[planCode];
   const { data: currentSubscription, error: currentError } = await db
     .from("tenant_subscriptions")
-    .select("package_code,status,paid_expires_at,is_active")
+    .select("package_code,status,paid_expires_at,trial_expires_at,is_active")
     .eq("tenant_id", tenantId)
     .eq("is_active", true)
     .order("created_at", { ascending: false })
@@ -123,10 +123,11 @@ async function initialize(req: Request, body: Record<string, unknown>) {
   if (currentError) throw new Error("SUBSCRIPTION_LOOKUP_FAILED");
   const tier: Record<string, number> = { STARTER: 0, GROWTH: 1, BUSINESS_PRO: 2, ENTERPRISE: 3 };
   const currentCode = String(currentSubscription?.package_code || "STARTER").toUpperCase();
-  const currentExpiry = currentSubscription?.paid_expires_at ? new Date(currentSubscription.paid_expires_at).getTime() : 0;
+  const currentExpiryValue = currentSubscription?.paid_expires_at || currentSubscription?.trial_expires_at || null;
+  const currentExpiry = currentExpiryValue ? new Date(currentExpiryValue).getTime() : null;
   const currentStillPaid = currentSubscription?.is_active === true &&
     ["ACTIVE", "GRACE_PERIOD", "TRIAL"].includes(String(currentSubscription.status || "").toUpperCase()) &&
-    currentExpiry > Date.now();
+    (currentExpiry === null || currentExpiry > Date.now());
   if (currentStillPaid && (tier[planCode] ?? 0) < (tier[currentCode] ?? 0)) {
     throw new Error("DOWNGRADE_AT_RENEWAL");
   }
