@@ -149,7 +149,7 @@ export async function interpretMerchantMessage(input: {
   }
 
   const apiKey = Deno.env.get("ARENA_API_KEY") || "";
-  if (!apiKey) return null;
+  if (!apiKey) return { type: "reply", reply: "The shop assistant is temporarily unavailable. Please try again shortly, or type *agent* to contact the shop team." };
   const model = Deno.env.get("ARENA_MODEL") || "gpt-6-luna";
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -215,7 +215,7 @@ export async function interpretMerchantMessage(input: {
     "Use a command when the customer wants to browse/search/add/remove/view cart/checkout/track/contact a human. Use exact product names from the supplied catalogue for add commands. If a product name is uncertain, use search <customer's words> instead.",
     "Current shopping flow state: " + input.state +
     ". If the state is CHECKOUT_CONFIRM, interpret yes/confirm/proceed as confirm cart, requests to change items as edit cart, and requests to restart as new order. Do not treat unrelated text as confirmation.",
-    "For questions about products, answer only from the supplied catalogue facts. Never invent products, prices, stock, discounts, delivery fees, return policies, order status, or payment status.",
+    "For questions about products, answer only from the supplied catalogue facts. Never invent products, prices, stock, discounts, delivery fees, return policies, order status, or payment status.\\nFor general questions such as What is this store about? or What do you sell?, answer as a store representative using the business name, merchant-approved training, saved business memory and live catalogue. If no formal store description is provided, explain that the store offers the products shown in its live catalogue, mention only categories actually present, and invite the customer to ask about an item. Do not treat a general store question as a product search and do not invent the store's history, ownership, location or specialisations.",
     "When suitable, recommend one to three matching in-stock products from the live catalogue. Explain briefly why each fits, and use only the supplied product names, prices and stock facts.",
     "Use the saved customer memory only to personalize relevant replies. Do not expose internal memory notes or assume they are still current; ask naturally if a preference may have changed.",
     "Merchant training notes below are the store's approved answers. Follow them for store-specific policies and FAQs. If they do not answer the question, say you cannot confirm and offer the human agent.",
@@ -241,7 +241,6 @@ export async function interpretMerchantMessage(input: {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.1,
         messages: [
           { role: "system", content: system },
           { role: "user", content: message.slice(0, 1600) },
@@ -255,13 +254,13 @@ export async function interpretMerchantMessage(input: {
         (await response.text()).slice(0, 250),
       );
       await settleCredit(false);
-      return null;
+      return { type: "reply", reply: "I’m having trouble answering that just now. Please try again shortly, or type *agent* to contact the shop team." };
     }
     const result = await response.json();
     const content = result?.choices?.[0]?.message?.content;
     if (typeof content !== "string") {
       await settleCredit(false);
-      return null;
+      return { type: "reply", reply: "I’m having trouble understanding that request just now. Please try again, or type *agent* to contact the shop team." };
     }
     const jsonText = content.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
     let parsed: any;
@@ -269,13 +268,13 @@ export async function interpretMerchantMessage(input: {
       parsed = JSON.parse(jsonText);
     } catch {
       await settleCredit(false);
-      return null;
+      return { type: "reply", reply: "I’m having trouble understanding that request just now. Please try again, or type *agent* to contact the shop team." };
     }
     if (parsed?.type === "command") {
       const command = safeCommand(parsed.command, input.products);
       if (!command) {
         await settleCredit(false);
-        return null;
+        return { type: "reply", reply: "I couldn’t complete that request. Please try again or type *agent* for help." };
       }
       await settleCredit(true);
       return { type: "command", command };
