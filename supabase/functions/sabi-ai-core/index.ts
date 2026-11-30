@@ -427,14 +427,8 @@ Deno.serve(async (req) => {
     }
 
     if (memoryReply) {
-      if (aiCreditRequestId && tenantId) {
-      const { error: settleError } = await admin.rpc("sabi_settle_ai_credit", {
-        p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: true,
-      });
-      if (settleError) {
-        console.error("Sabi AI credit settlement failed:", settleError.message);
-        return json({ error: "Your AI response is ready, but usage could not be recorded. Please contact support before retrying." }, 503, origin);
-      }
+      if (!(await settleAICredit(true))) {
+      return json({ error: "Your AI response is ready, but usage could not be recorded. Please contact support before retrying." }, 503, origin);
     }
 
     const { error: userSaveError } = await admin.from("sabi_ai_messages").insert({
@@ -489,6 +483,23 @@ Deno.serve(async (req) => {
     }
   }
 
+  const settleAICredit = async (success: boolean): Promise<boolean> => {
+    if (!aiCreditRequestId || !tenantId) return true;
+    try {
+      const { error } = await admin.rpc("sabi_settle_ai_credit", {
+        p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: success,
+      });
+      if (error) {
+        console.error("Sabi AI credit settlement failed:", error.message);
+        return false;
+      }
+      return true;
+    } catch (settleError) {
+      console.error("Sabi AI credit settlement threw:", settleError instanceof Error ? settleError.message : "unknown error");
+      return false;
+    }
+  };
+
   const systemPrompt = [
     "You are Sabi AI, the official helpful assistant for Sabi by XTOP, a Nigerian commerce platform.",
     "Be warm, practical, concise, and clear. Use simple Nigerian English; use Nigerian Pidgin when the user does.",
@@ -541,11 +552,7 @@ Deno.serve(async (req) => {
     if (!arenaResponse.ok) {
       const providerText = await arenaResponse.text();
       console.error("Arena AI returned status:", arenaResponse.status, providerText.slice(0, 500));
-      if (aiCreditRequestId && tenantId) {
-        await admin.rpc("sabi_settle_ai_credit", {
-          p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: false,
-        });
-      }
+      await settleAICredit(false);
       return json({ error: arenaResponse.status === 429
         ? "Sabi AI is busy right now. Please wait a moment and try again."
         : "Sabi AI is temporarily unavailable. Please try again shortly." }, 502, origin);
@@ -555,11 +562,7 @@ Deno.serve(async (req) => {
     let reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) {
       console.error("Arena AI returned an empty or unexpected response.");
-      if (aiCreditRequestId && tenantId) {
-        await admin.rpc("sabi_settle_ai_credit", {
-          p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: false,
-        });
-      }
+      await settleAICredit(false);
       return json({ error: "Sabi AI could not produce a response. Please try again." }, 502, origin);
     }
 
@@ -672,11 +675,7 @@ Deno.serve(async (req) => {
       },
     }, 200, origin);
   } catch (error) {
-    if (aiCreditRequestId && tenantId) {
-      await admin.rpc("sabi_settle_ai_credit", {
-        p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: false,
-      });
-    }
+    await settleAICredit(false);
     console.error("Sabi AI request failed:", error instanceof Error ? error.message : "unknown error");
     return json({ error: "Sabi AI is temporarily unavailable. Please try again shortly." }, 502, origin);
   }
