@@ -55,7 +55,11 @@ function deterministicProductSearch(message: string, products: MerchantProduct[]
   ];
   for (const pattern of patterns) {
     const match = value.match(pattern);
-    const query = String(match?.[1] || "").trim();
+    const query = String(match?.[1] || "")
+      .trim()
+      .replace(/^(?:a|an|some|any|the)\s+/i, "")
+      .replace(/\s+(?:available|in stock|cost|price)$/i, "")
+      .trim();
     if (query.length >= 2 && query.length <= 90 &&
       !/^(your|the store|your store|your business|sabi|the subscription|a subscription|delivery policy|refund policy)$/i.test(query)) {
       return query;
