@@ -34,8 +34,18 @@ const dateLabel = (value: string | null) => value
   ? new Date(value).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })
   : "";
 
+function isSubscriptionEntitled(row: SubscriptionRow | null): boolean {
+  if (!row || row.is_active !== true) return false;
+  const status = String(row.status || "").toUpperCase();
+  const now = Date.now();
+  if (status === "TRIAL") return !row.trial_expires_at || new Date(row.trial_expires_at).getTime() > now;
+  if (status === "GRACE_PERIOD") return !row.paid_expires_at || new Date(row.paid_expires_at).getTime() + 7 * 24 * 60 * 60 * 1000 > now;
+  if (status === "ACTIVE") return !row.paid_expires_at || new Date(row.paid_expires_at).getTime() > now;
+  return false;
+}
+
 function matchPlan(row: SubscriptionRow | null) {
-  if (!row) return plans[0];
+  if (!isSubscriptionEntitled(row)) return plans[0];
   const value = `${row.package_code || ""} ${row.package_name || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
   return plans.find((plan) => value.includes(plan.code.toLowerCase().replace(/[^a-z0-9]/g, "")) || value.includes(plan.name.toLowerCase().replace(/[^a-z0-9]/g, ""))) || plans[0];
 }
@@ -125,9 +135,10 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
 
   const currentPlan = useMemo(() => matchPlan(subscription), [subscription]);
   const rawStatus = (subscription?.status || "").toUpperCase();
-  const status = !subscription ? "Free plan" : !subscription.is_active ? "Inactive" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replace(/_/g, " ") : "Active";
-  const expiry = subscription?.trial_expires_at || subscription?.paid_expires_at || null;
-  const paidAmount = Number(subscription?.paid_amount_ngn ?? subscription?.monthly_fee_ngn ?? 0);
+  const subscriptionEntitled = isSubscriptionEntitled(subscription);
+  const status = !subscriptionEntitled ? "Starter plan" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replace(/_/g, " ") : "Active";
+  const expiry = subscriptionEntitled ? subscription?.trial_expires_at || subscription?.paid_expires_at || null : null;
+  const paidAmount = subscriptionEntitled ? Number(subscription?.paid_amount_ngn ?? subscription?.monthly_fee_ngn ?? 0) : 0;
   const paidCycle = subscription?.billing_cycle || "monthly";
 
   if (loading) return <div className="panel sabi-subscription-loading">Loading your subscription...</div>;
