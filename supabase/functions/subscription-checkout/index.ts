@@ -254,7 +254,11 @@ async function activateStarter(req: Request, body: Record<string, unknown>) {
   await authenticateOwner(req, tenantId);
   const { data, error } = await db.rpc("activate_sabi_starter", { p_tenant_id: tenantId });
   if (error || !data?.success) {
-    console.error("Sabi Starter activation failed", error?.message || data);
+    const activationMessage = error?.message || "";
+    console.error("Sabi Starter activation failed", activationMessage || data);
+    if (activationMessage.includes("ACTIVE_PAID_SUBSCRIPTION_EXISTS")) {
+      throw new Error("ACTIVE_PAID_SUBSCRIPTION_EXISTS");
+    }
     throw new Error("SUBSCRIPTION_ACTIVATION_FAILED");
   }
   return respond({ success: true, package_code: "STARTER", package_name: "Starter" });
