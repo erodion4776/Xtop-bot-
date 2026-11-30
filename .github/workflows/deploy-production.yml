@@ -116,6 +116,12 @@ jobs:
             --project-ref "$SUPABASE_PROJECT_ID" \
             --yes
 
+      - name: Deploy Sabi AI Core
+        run: |
+          npx --no-install supabase functions deploy sabi-ai-core \
+            --project-ref "$SUPABASE_PROJECT_ID" \
+            --yes
+
       - name: Deploy Sabi newsletter public signup API
         run: |
           npx --no-install supabase functions deploy sabi-newsletter-public \
