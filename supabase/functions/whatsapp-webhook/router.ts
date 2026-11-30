@@ -998,6 +998,19 @@ async function handleTenantStoreMessage(
     if(!found.length){await send(`No products matched *${raw.slice(7)}*. Try another search or browse categories.`);return;}
     await showShopPage(0,found);return;
   }
+  // Let customers interrupt an in-progress checkout in natural language.
+  // This is deliberately limited to pre-order checkout states: cancelling an
+  // already-created/paid order must go through verified order cancellation.
+  const isCheckoutCancellation =
+    /^(?:(?:please|kindly|can you|could you|i want to|i would like to|i'd like to)\\s+)?(?:cancel|stop|abort)(?:\\s+(?:this|the|my)?\\s*(?:order|checkout|purchase))?(?:\\s+now)?[.!?]*$/i.test(message) ||
+    /^(?:never mind|nevermind|forget it|don't continue|do not continue|stop checkout)[.!?]*$/i.test(message);
+
+  if (state.startsWith("CHECKOUT_") && isCheckoutCancellation) {
+    await save("IDLE", { store_checkout: null });
+    await send("Checkout stopped. No order has been placed and no payment has been taken. Your cart is still saved. Reply *cart* to review it or *checkout* whenever you are ready.");
+    return;
+  }
+
   if (["cancel", "cancel checkout", "stop"].includes(message)) {
     await save("IDLE", { store_checkout: null });
     await send("Checkout cancelled. Your cart is still saved. Reply *cart* to view it or *menu* to shop.");
