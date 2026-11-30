@@ -44,6 +44,15 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
   const [refreshing, setRefreshing] = useState(false);
 
+  function openPlanDetails(planCode: string) {
+    const url = new URL(window.location.href);
+    url.pathname = "/";
+    url.searchParams.set("plan", planCode);
+    window.history.pushState({}, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   async function loadSubscription() {
     if (!tenantId) return;
     setLoading(true);
@@ -146,7 +155,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
           </div>
         )}
         <div className="sabi-subscription-actions">
-          <button className="sabi-upgrade-button" onClick={() => { window.location.assign("/plans?plan=GROWTH"); }}><CreditCard size={17} /> Explore upgrade plans</button>
+          <button className="sabi-upgrade-button" type="button" onClick={() => openPlanDetails("GROWTH")}><CreditCard size={17} /> Explore upgrade plans</button>
           <button className="sabi-refresh-button" onClick={() => { setRefreshing(true); void loadSubscription(); }} disabled={refreshing}><RefreshCw size={16} className={refreshing ? "sabi-spin" : ""} /> Refresh plan</button>
         </div>
       </section>
@@ -171,7 +180,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
                 <div className="sabi-option-price">{money(amount)}{amount > 0 && <small> / {billingCycle === "monthly" ? "month" : "year"}</small>}</div>
                 <div className="sabi-option-credits"><Sparkles size={17} /> <strong>{plan.credits.toLocaleString("en-NG")}</strong> AI credits / month</div>
                 <ul>{plan.features.map((feature) => <li key={feature}><Check size={15} /> {feature}</li>)}</ul>
-                <a className="sabi-plan-contact" href={`/plans?plan=${plan.code}`}>{isCurrent ? "View current plan details" : "Explore this plan"}</a>
+                <button className="sabi-plan-contact" type="button" onClick={() => openPlanDetails(plan.code)}>{isCurrent ? "View current plan details" : "Explore this plan"}</button>
               </article>
             );
           })}
