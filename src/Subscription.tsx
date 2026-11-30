@@ -45,7 +45,7 @@ function isSubscriptionEntitled(row: SubscriptionRow | null): boolean {
 }
 
 function matchPlan(row: SubscriptionRow | null) {
-  if (!isSubscriptionEntitled(row)) return plans[0];
+  if (!row || !isSubscriptionEntitled(row)) return plans[0];
   const value = `${row.package_code || ""} ${row.package_name || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
   return plans.find((plan) => value.includes(plan.code.toLowerCase().replace(/[^a-z0-9]/g, "")) || value.includes(plan.name.toLowerCase().replace(/[^a-z0-9]/g, ""))) || plans[0];
 }
