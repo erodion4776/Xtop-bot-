@@ -163,6 +163,7 @@ export async function getTenantContext(
   }
 
   const tenant = (account as any).tenants;
+  if (tenant?.is_active === false) return null;
   const subscriptions = (account as any).tenant_subscriptions;
   const activeSub = Array.isArray(subscriptions)
     ? subscriptions.find((s: any) => s.is_active)
