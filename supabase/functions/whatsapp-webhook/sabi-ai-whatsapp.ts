@@ -81,7 +81,10 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
     // otherwise the catalogue's literal substring search misses valid listings.
     const cleaned = query
       .replace(/^[\s,!?]*(?:(?:hello|hi|please)\s+)?/i, "")
-      .replace(/^(?:(?:can|could|may)\s+i\s+(?:buy|get|purchase|order)|(?:do|does)\s+(?:you|sabi)\s+have|is\s+there|are\s+there|i(?:'m| am)\s+looking\s+for|i\s+need|i\s+want\s+to\s+buy|i\s+want|i\s+would\s+like\s+to\s+buy|show\s+me|find\s+me|help\s+me\s+find|where\s+can\s+i\s+buy)\s+/i, "")
+      .replace(
+        /^(?:(?:can|could|may)\s+i\s+(?:buy|get|purchase|order)|(?:do|does)\s+(?:you|sabi)\s+have|is\s+there|are\s+there|i(?:'m| am)\s+looking\s+for|i\s+need|i\s+want\s+to\s+buy|i\s+want|i\s+would\s+like\s+to\s+buy|show\s+me|find\s+me|help\s+me\s+find|where\s+can\s+i\s+buy)\s+/i,
+        "",
+      )
       .replace(/[?!.]+$/g, "")
       .trim();
     const budgetMatch = cleaned.match(
@@ -105,13 +108,13 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
       /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i
         .test(searchText) ||
       /^(?:shopping|shop)\s+(?:on|with)\s+sabi(?:\s+discover)?$/i.test(searchText);
-    const searchTerms = generic
-      ? [null]
-      : Array.from(new Set([
-          searchText,
-          searchText.split(/\s+/).filter(Boolean).slice(-2).join(" "),
-          searchText.split(/\s+/).filter(Boolean).slice(-1).join(" "),
-        ].filter((term): term is string => Boolean(term && term.length >= 2))));
+    const searchTerms = generic ? [null] : Array.from(
+      new Set([
+        searchText,
+        searchText.split(/\s+/).filter(Boolean).slice(-2).join(" "),
+        searchText.split(/\s+/).filter(Boolean).slice(-1).join(" "),
+      ].filter((term): term is string => Boolean(term && term.length >= 2))),
+    );
     let products: MarketplaceProduct[] = [];
     let lastError: { message: string } | null = null;
     for (const term of searchTerms) {
@@ -262,8 +265,15 @@ export async function handleSabiWhatsAppAI(
     }
     await storeMessage(contact.id, "OUTBOUND", "text", reply, messageId, SYSTEM_TENANT_ID);
     await logBotActivity(
-      incoming.from, "OUTBOUND", "text", "SABI_AI", reply,
-      contact.name || "WhatsApp customer", "", messageId, SYSTEM_TENANT_ID,
+      incoming.from,
+      "OUTBOUND",
+      "text",
+      "SABI_AI",
+      reply,
+      contact.name || "WhatsApp customer",
+      "",
+      messageId,
+      SYSTEM_TENANT_ID,
     );
     const nextHistory: SabiAIHistoryMessage[] = [
       ...previousHistory,
@@ -284,7 +294,9 @@ export async function handleSabiWhatsAppAI(
       SYSTEM_TENANT_ID,
     );
     if (!updated) {
-      console.error("[SABI_AI_WHATSAPP] Marketplace reply sent but conversation history could not be updated.");
+      console.error(
+        "[SABI_AI_WHATSAPP] Marketplace reply sent but conversation history could not be updated.",
+      );
     }
     return;
   }
