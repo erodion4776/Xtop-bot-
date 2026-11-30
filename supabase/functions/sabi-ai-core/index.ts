@@ -4,7 +4,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recordSabiAIUsage } from "../_shared/ai-usage.ts";
-import { SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
+import { getSabiAIModel, SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
 
 const DEFAULT_ORIGINS = [
   "https://sabibyxtop.com.ng",
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const arenaApiKey = Deno.env.get("ARENA_API_KEY");
-  const arenaModel = Deno.env.get("ARENA_MODEL") ?? "gpt-6-luna";
+  const arenaModel = getSabiAIModel();
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey || !arenaApiKey) {
     return json({ error: "Sabi AI is not configured yet. Please contact the platform administrator." }, 503, origin);
