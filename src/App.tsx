@@ -64,11 +64,18 @@ export default function App() {
   const [tenantId, setTenantId] = useState("");
   const [registrationError, setRegistrationError] = useState("");
   const [registrationRetry, setRegistrationRetry] = useState(0);
+  const [planRouteCode, setPlanRouteCode] = useState(() => new URLSearchParams(window.location.search).get("plan"));
 
   const registeredUser = useRef("");
   const authUserId = useRef("");
 
   const query = new URLSearchParams(window.location.search);
+
+  useEffect(() => {
+    const syncPlanRoute = () => setPlanRouteCode(new URLSearchParams(window.location.search).get("plan"));
+    window.addEventListener("popstate", syncPlanRoute);
+    return () => window.removeEventListener("popstate", syncPlanRoute);
+  }, []);
   const hostname = window.location.hostname.toLowerCase();
   const hostnameParts = hostname.split(".");
   const subdomain = hostname.endsWith(".sabibyxtop.com.ng") ? hostname.slice(0, -".sabibyxtop.com.ng".length) : "";
@@ -76,7 +83,7 @@ export default function App() {
   const isMerchantStoreHost = hostnameParts.length === 3 && Boolean(subdomain) && !reservedStoreSubdomains.has(subdomain);
   const merchantStoreSlug = isMerchantStoreHost ? subdomain : "";
   const isDashboardHost = hostname === "app.sabibyxtop.com.ng";
-  const isPlanDetailsPage = isDashboardHost && (window.location.pathname.replace(/\/+$/, "") === "/plans" || query.has("plan"));
+  const isPlanDetailsPage = isDashboardHost && (window.location.pathname.replace(/\/+$/, "") === "/plans" || Boolean(planRouteCode));
   const isDiscoverPage = hostname === "discover.sabibyxtop.com.ng" || window.location.pathname === "/discover" || query.get("cart") === "1";
   const isMarketplaceCartPage = isDiscoverPage && query.get("cart") === "1";
   const isSuperAdminHost = hostname === "admin.sabibyxtop.com.ng";
@@ -347,7 +354,7 @@ export default function App() {
   }
 
   if (isPlanDetailsPage) {
-    return <PlanDetailsPage tenantId={tenantId} planCode={query.get("plan") || "STARTER"} />;
+    return <PlanDetailsPage tenantId={tenantId} planCode={planRouteCode || query.get("plan") || "STARTER"} />;
   }
 
   return (
