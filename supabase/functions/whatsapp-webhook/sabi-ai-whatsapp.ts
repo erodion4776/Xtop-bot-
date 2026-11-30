@@ -13,6 +13,7 @@ import {
   updateConversation,
 } from "./database.ts";
 import { startMerchantRegistration } from "./modules/onboarding.ts";
+import { SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
 import { IncomingMessage, sendTextMessage } from "./whatsapp.ts";
 
 interface SabiAIHistoryMessage {
@@ -444,7 +445,7 @@ export async function handleSabiWhatsAppAI(
   const requestMessages = [
     {
       role: "system",
-      content: SABI_AI_SYSTEM_PROMPT +
+      content: SABI_AI_SYSTEM_PROMPT + "\n\n" + SABI_INTELLIGENCE_FOUNDATION +
         (liveCatalogueContext ? "\n\n" + liveCatalogueContext : ""),
     },
     ...previousHistory,
