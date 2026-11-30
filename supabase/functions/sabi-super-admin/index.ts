@@ -803,6 +803,22 @@ serve(async (req: Request) => {
           Number(transaction.amount) !== expectedKobo || String(transaction.currency).toUpperCase() !== "NGN") {
         return response({ error: "Paystack transaction verification did not match the pending Sabi subscription payment. No activation was made." }, 409);
       }
+      const { data: currentSubscription, error: currentSubscriptionError } = await sb.from("tenant_subscriptions")
+        .select("package_code,status,paid_expires_at,trial_expires_at,is_active")
+        .eq("tenant_id", payment.tenant_id).eq("is_active", true)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (currentSubscriptionError) return response({ error: "Could not verify the merchant's current subscription. No activation was made." }, 500);
+      const tier: Record<string, number> = { STARTER: 0, GROWTH: 1, BUSINESS_PRO: 2, ENTERPRISE: 3 };
+      const currentExpiryValue = currentSubscription?.paid_expires_at || currentSubscription?.trial_expires_at || null;
+      const currentExpiry = currentExpiryValue ? new Date(currentExpiryValue).getTime() : null;
+      const currentStillActive = currentSubscription?.is_active === true &&
+        ["ACTIVE", "GRACE_PERIOD", "TRIAL"].includes(String(currentSubscription.status || "").toUpperCase()) &&
+        (currentExpiry === null || currentExpiry > Date.now());
+      if (currentStillActive &&
+          (tier[String(payment.package_code).toUpperCase()] ?? -1) < (tier[String(currentSubscription.package_code || "STARTER").toUpperCase()] ?? 0)) {
+        return response({ error: "A newer higher-tier subscription is already active. This older payment will not downgrade the merchant automatically; review it manually." }, 409);
+      }
+
       const planFees: Record<string, number> = { GROWTH: 5000, BUSINESS_PRO: 12000, ENTERPRISE: 30000 };
       const monthlyFee = planFees[String(payment.package_code).toUpperCase()];
       if (!monthlyFee || !["monthly", "annual"].includes(String(payment.billing_cycle))) {
