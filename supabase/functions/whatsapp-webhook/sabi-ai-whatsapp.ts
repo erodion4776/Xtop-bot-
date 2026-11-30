@@ -73,6 +73,37 @@ function formatNaira(value: unknown): string {
     : "Price not available";
 }
 
+function formatSabiWhatsAppReply(value: string): string {
+  const lines = String(value || "")
+    .replace(/\\r\\n?/g, "\\n")
+    .trim()
+    .split("\\n")
+    .map((line) => {
+      const trimmed = line.trim();
+      if (/^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?$/.test(trimmed)) {
+        return "";
+      }
+      if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+        const cells = trimmed.slice(1, -1).split("|").map((cell) => cell.trim()).filter(Boolean);
+        return cells.length ? "• " + cells.join(" — ") : "";
+      }
+      return line
+        .replace(/^\\s{0,3}#{1,6}\\s+(.+?)\\s*#*\\s*$/, "*$1*")
+        .replace(/^\\s*[-+]\\s+/, "• ")
+        .replace(/^\\s*>\\s?/, "");
+    });
+
+  return lines
+    .join("\\n")
+    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g, "$1 — $2")
+    .replace(/\\*\\*(.+?)\\*\\*/gs, "*$1*")
+    .replace(/__(.+?)__/gs, "*$1*")
+    .replace(/[ \\t]+\\n/g, "\\n")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .trim()
+    .slice(0, 3900);
+}
+
 async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> {
   try {
     const db = getSupabaseClient();
@@ -257,7 +288,7 @@ export async function handleSabiWhatsAppAI(
   // Return the actual catalogue result directly and avoid spending an AI turn
   // or allowing a model disclaimer to contradict the marketplace lookup.
   if (SHOPPING_INTENT.test(safeMessage)) {
-    const reply = formatMarketplaceRecommendations(marketplaceProducts).slice(0, 3900);
+    const reply = formatSabiWhatsAppReply(formatMarketplaceRecommendations(marketplaceProducts));
     const messageId = await sendTextMessage(incoming.from, reply);
     if (!messageId) {
       console.error("[SABI_AI_WHATSAPP] Marketplace reply delivery failed.");
@@ -307,6 +338,7 @@ export async function handleSabiWhatsAppAI(
     if (SHOPPING_INTENT.test(safeMessage)) {
       notice += formatMarketplaceRecommendations(marketplaceProducts);
     }
+    notice = formatSabiWhatsAppReply(notice);
     const messageId = await sendTextMessage(incoming.from, notice);
     if (messageId) {
       await storeMessage(contact.id, "OUTBOUND", "text", notice, messageId, SYSTEM_TENANT_ID);
@@ -379,6 +411,7 @@ export async function handleSabiWhatsAppAI(
       "Sorry, Sabi AI is temporarily unavailable. Please try again shortly or type MENU for the Sabi options.";
   }
 
+  reply = formatSabiWhatsAppReply(reply);
   const whatsappMessageId = await sendTextMessage(incoming.from, reply);
   if (!whatsappMessageId) {
     console.error("[SABI_AI_WHATSAPP] WhatsApp delivery failed; reply was not saved as delivered.");
