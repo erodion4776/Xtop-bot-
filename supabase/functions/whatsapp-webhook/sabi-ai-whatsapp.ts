@@ -46,7 +46,7 @@ const SABI_AI_SYSTEM_PROMPT = [
 
 
 const MARKETPLACE_URL = "https://discover.sabibyxtop.com.ng";
-const MERCHANT_INTENT = /\b(?:i want to sell|i would like to sell|i['’]m interested in becoming a merchant|i am interested in becoming a merchant|become a merchant|register my business|register my store|set up my store|setup my store|create my store|open my store|i want my own store|get my own store|start selling|connect my business whatsapp|connect my whatsapp for business)\b/i;
+const MERCHANT_INTENT = /\b(?:i want to sell|i would like to sell|i['’]m interested in becoming a merchant|i am interested in becoming a merchant|interested in being a merchant|interested to be a merchant|i want to be a merchant|become a merchant|register my business|register my store|set up my store|setup my store|create my store|open my store|i want my own store|can i have my own store|get my own store|start my own store|start my store|start selling|connect my business whatsapp|connect my whatsapp for business)\b/i;
 const SHOPPING_INTENT = /\b(?:shop|shopping|buy|purchase|product|products|find|search|looking for|need|want|show me|browse|marketplace|discover)\b/i;
 
 type MarketplaceProduct = {
