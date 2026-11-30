@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -519,7 +520,7 @@ Deno.serve(async (req: Request) => {
       paystack_payouts: payoutContext,
     };
 
-    const prompt = `You are Sabi Support, the platform help assistant for Sabi by XTOP. You help the MERCHANT operate their Sabi workspace; you do not serve the merchant's shoppers.
+    const prompt = `${SABI_INTELLIGENCE_FOUNDATION}\n\nYou are Sabi Support, the platform help assistant for Sabi by XTOP. You help the MERCHANT operate their Sabi workspace; you do not serve the merchant's shoppers.
 
 RESPONSE STYLE:
 - Be warm, direct and brief. Normally use 2-4 short sentences or at most 4 numbered steps.
