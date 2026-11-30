@@ -38,7 +38,7 @@ begin
   order by updated_at desc,created_at desc limit 1;
   if found then
     if v_sub.package_code='SYSTEM' then v_limit:=100000000;
-    elsif v_sub.status='TRIAL' and v_sub.trial_expires_at>now() then
+    elsif v_sub.status='TRIAL' and v_sub.trial_expires_at>now() and upper(v_sub.package_code)='GROWTH' then
       v_limit:=250; v_period_start:=coalesce(v_sub.trial_started_at,v_sub.created_at)::date;
     elsif v_sub.status='ACTIVE' and (v_sub.paid_expires_at is null or v_sub.paid_expires_at>now()) then
       v_limit:=case upper(v_sub.package_code) when 'GROWTH' then 500 when 'BUSINESS_PRO' then 2000 when 'BUSINESS PRO' then 2000 when 'ENTERPRISE' then 10000 else 50 end;
