@@ -48,6 +48,7 @@ export async function resolveTenantFromWebhook(
   }
 
   const tenant = (account as any).tenants;
+  if (tenant?.is_active === false) return null;
   const subscriptions = (account as any).tenant_subscriptions;
   const activeSub = Array.isArray(subscriptions)
     ? subscriptions.find((s: any) => s.is_active)
@@ -118,8 +119,6 @@ function checkSubscriptionActive(sub: any): boolean {
   // No subscription row means the merchant is on the free Starter plan.
   if (!sub) return true;
 
-  const now = new Date();
-
   if (sub.status === "ACTIVE") {
     // Expired paid subscriptions fall back to Starter instead of disabling commerce.
     return true;
@@ -184,7 +183,7 @@ export async function getTenantContext(
     accessToken,
     wabaId: account.waba_id,
     tenantName: tenant?.name || "Unknown",
-    subscriptionStatus: activeSub?.status || "NONE",
+    subscriptionStatus: effectiveSubscriptionStatus(activeSub),
     isSubscriptionActive: checkSubscriptionActive(activeSub),
   };
 }
