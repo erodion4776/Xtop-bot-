@@ -1667,8 +1667,8 @@ export async function routeMessage(
       interactiveId === "sabi_demo" ||
       isSabiDemoRequest(text)
     ) {
-      // The public demo now showcases real Sabi Discover listings, not a
-      // separate hard-coded sample catalogue or simulated checkout.
+      // The public demo now showcases real, active Sabi Discover listings.
+      // Do not use a separate hard-coded sample catalogue or simulated checkout.
       if (!contact.id) {
         await showSabiWelcomeMenu(phone, conversation.id);
         return;
