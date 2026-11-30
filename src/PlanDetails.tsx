@@ -217,7 +217,7 @@ export default function PlanDetailsPage({
             <article><Zap size={21} /><h3>One AI turn = one credit</h3><p>Each completed merchant AI interaction uses one credit from the shared plan allowance.</p></article>
             <article><CalendarDays size={21} /><h3>Monthly allowance</h3><p>Your plan's AI allowance is allocated per billing month. Annual billing still provides the monthly allowance each month.</p></article>
             <article><Building2 size={21} /><h3>Shared business pool</h3><p>AI usage across your merchant workspace draws from the same allowance, rather than giving each staff member a separate pool.</p></article>
-            <article><CircleHelp size={21} /><h3>When credits run out</h3><p>AI responses pause until renewal or an upgrade. Your ordinary product catalogue, customer checkout and order workflows continue.</p></article>
+            <article><CircleHelp size={21} /><h3>Credit tracking status</h3><p>The monthly allowance is part of your plan. Live used-credit tracking and automatic AI pausing at the limit are still being rolled out; your product catalogue and checkout continue to work.</p></article>
           </div>
         </section>
 
