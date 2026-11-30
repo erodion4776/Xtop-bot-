@@ -340,10 +340,11 @@ Deno.serve(async (req) => {
   // Durable merchant memory commands are handled deterministically by the
   // server. The model cannot silently write or delete business memory.
   if (identity.role === "merchant" && tenantId) {
-    const rememberMatch = message.match(/^(?:please\s+)?remember(?:\s+that)?\s+([\s\S]{3,1200})$/i);
-    const forgetAll = /^(?:please\s+)?(?:forget all(?: my)?(?: saved)? business memories|clear all(?: my)? business memories|clear business memory)$/i.test(message);
-    const listMemories = /^(?:please\s+)?(?:show|list|view)(?: my)? saved business memories$/i.test(message);
-    const forgetMatch = message.match(/^(?:please\s+)?forget(?:\s+that)?\s+([\s\S]{3,300})$/i);
+    const memoryCommand = message.replace(/[.!?]+$/g, "").trim();
+    const rememberMatch = memoryCommand.match(/^(?:please\s+)?remember(?:\s+that)?\s+([\s\S]{3,1200})$/i);
+    const forgetAll = /^(?:please\s+)?(?:forget all(?: my)?(?: saved)? business memories|clear all(?: my)? business memories|clear business memory)$/i.test(memoryCommand);
+    const listMemories = /^(?:please\s+)?(?:show|list|view)(?: my)? saved business memories$/i.test(memoryCommand);
+    const forgetMatch = memoryCommand.match(/^(?:please\s+)?forget(?:\s+that)?\s+([\s\S]{3,300})$/i);
     const sensitiveMemory = /\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|api key|access token|secret key|private key)\b/i;
     let memoryReply = "";
 
@@ -387,8 +388,11 @@ Deno.serve(async (req) => {
         : "All saved business memories for this store have been cleared. Your products, customers and orders are unchanged.";
       if (deleteMemoryError) console.error("Sabi AI merchant memory clear failed:", deleteMemoryError.message);
     } else if (listMemories) {
+      const visibleMemories = merchantMemories.slice(0, 15);
       memoryReply = merchantMemories.length
-        ? "Here are this store's saved business memories:\n" + merchantMemories.map((item, index) => (index + 1) + ". " + item.memory_value).join("\n") + "\n\nYou can say 'forget ...' to remove a fact."
+        ? "Here are this store's saved business memories:\n" + visibleMemories.map((item, index) => (index + 1) + ". " + item.memory_value.slice(0, 500)).join("\n") +
+          (merchantMemories.length > 15 ? "\n\nShowing the first 15 of " + merchantMemories.length + " saved items." : "") +
+          "\n\nYou can say 'forget ...' to remove a fact."
         : "There are no saved business memories for this store yet. Say 'remember that ...' followed by a business fact or instruction.";
     } else if (forgetMatch) {
       const target = forgetMatch[1].trim().toLowerCase();
