@@ -313,7 +313,7 @@ Deno.serve(async (req) => {
     if (
       identity.role === "merchant" &&
       tenantId &&
-      /\\b(add|create|list|upload)\\b/i.test(message) &&
+      ["add", "create", "list", "upload"].some((verb) => message.toLowerCase().includes(verb)) &&
       reply.trim().startsWith(draftMarker)
     ) {
       let draft: Record<string, unknown> | null = null;
