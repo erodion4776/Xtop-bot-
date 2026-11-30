@@ -24,8 +24,8 @@ export async function recordSabiAIUsage(admin: any, input: UsageRecordInput): Pr
     const totalTokens = numeric(usage.total_tokens) ??
       (inputTokens !== null && outputTokens !== null ? inputTokens + outputTokens : null);
 
-    let estimatedCostUsd: number | null = null;
-    let pricingStatus = "UNPRICED";
+    let estimatedCostUsd: number | null = numeric(usage.cost);
+    let pricingStatus = estimatedCostUsd !== null ? "PROVIDER_REPORTED" : "UNPRICED";
     const { data: rates, error: rateError } = await admin
       .from("sabi_ai_model_pricing")
       .select("input_usd_per_million,cached_input_usd_per_million,output_usd_per_million")
@@ -37,7 +37,7 @@ export async function recordSabiAIUsage(admin: any, input: UsageRecordInput): Pr
       .limit(1)
       .maybeSingle();
 
-    if (!rateError && rates && inputTokens !== null && outputTokens !== null &&
+    if (estimatedCostUsd === null && !rateError && rates && inputTokens !== null && outputTokens !== null &&
       rates.input_usd_per_million !== null &&
       rates.output_usd_per_million !== null) {
       const cached = Math.min(cachedInputTokens ?? 0, inputTokens);
