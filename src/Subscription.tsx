@@ -24,9 +24,9 @@ type AICreditUsage = { included: number; used: number; remaining: number; period
 
 const plans = [
   { code: "STARTER", name: "Starter", monthly: 0, annual: 0, credits: 50, description: "For getting started with AI-powered commerce", features: ["50 AI credits every month", "WhatsApp product catalogue", "Customer conversations", "Basic order management"] },
-  { code: "GROWTH", name: "Growth", monthly: 5000, annual: 50000, credits: 500, description: "For growing businesses ready to sell more", features: ["500 AI credits every month", "Everything in Starter", "AI product recommendations", "Business insights and reports"] },
-  { code: "BUSINESS_PRO", name: "Business Pro", monthly: 12000, annual: 120000, credits: 2000, description: "For busy businesses that need more automation", features: ["2,000 AI credits every month", "Everything in Growth", "Advanced AI sales assistance", "Priority support"] },
-  { code: "ENTERPRISE", name: "Enterprise", monthly: 30000, annual: 300000, credits: 10000, description: "For larger teams and multi-branch operations", features: ["10,000 AI credits every month", "Everything in Business Pro", "Up to 5 branches", "Up to 10 staff accounts"] }
+  { code: "GROWTH", name: "Growth", monthly: 5000, annual: 50000, credits: 500, description: "For growing businesses ready to sell more", features: ["500 AI credits every month", "Everything in Starter", "Larger shared AI allowance"] },
+  { code: "BUSINESS_PRO", name: "Business Pro", monthly: 12000, annual: 120000, credits: 2000, description: "For busy businesses that need more automation", features: ["2,000 AI credits every month", "Everything in Growth", "Larger shared AI allowance"] },
+  { code: "ENTERPRISE", name: "Enterprise", monthly: 30000, annual: 300000, credits: 10000, description: "For businesses with the highest standard AI usage needs", features: ["10,000 AI credits every month", "Everything in Business Pro", "Largest shared AI allowance"] }
 ];
 
 const money = (amount: number) => amount === 0 ? "Free" : "₦" + amount.toLocaleString("en-NG");
