@@ -8,20 +8,25 @@ type UsageRecordInput = {
 
 function numeric(value: unknown): number | null {
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : null;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function tokenCount(value: unknown): number | null {
+  const parsed = numeric(value);
+  return parsed === null ? null : Math.trunc(parsed);
 }
 
 export async function recordSabiAIUsage(admin: any, input: UsageRecordInput): Promise<void> {
   try {
     const usage = input.usage && typeof input.usage === "object" ? input.usage : {};
-    const inputTokens = numeric(usage.prompt_tokens ?? usage.input_tokens);
-    const outputTokens = numeric(usage.completion_tokens ?? usage.output_tokens);
-    const cachedInputTokens = numeric(
+    const inputTokens = tokenCount(usage.prompt_tokens ?? usage.input_tokens);
+    const outputTokens = tokenCount(usage.completion_tokens ?? usage.output_tokens);
+    const cachedInputTokens = tokenCount(
       usage.prompt_tokens_details?.cached_tokens ??
       usage.input_tokens_details?.cached_tokens ??
       usage.cached_input_tokens
     );
-    const totalTokens = numeric(usage.total_tokens) ??
+    const totalTokens = tokenCount(usage.total_tokens) ??
       (inputTokens !== null && outputTokens !== null ? inputTokens + outputTokens : null);
 
     let estimatedCostUsd: number | null = numeric(usage.cost);
