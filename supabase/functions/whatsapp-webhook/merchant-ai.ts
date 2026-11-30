@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recordSabiAIUsage } from "../_shared/ai-usage.ts";
-import { SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
+import { getSabiAIModel, SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
 
 // Arena intent layer for each isolated Sabi merchant WhatsApp store.
 // The model may interpret language, but all commerce mutations remain in the
@@ -154,7 +154,7 @@ export async function interpretMerchantMessage(input: {
 
   const apiKey = Deno.env.get("ARENA_API_KEY") || "";
   if (!apiKey) return { type: "reply", reply: "The shop assistant is temporarily unavailable. Please try again shortly, or type *agent* to contact the shop team." };
-  const model = Deno.env.get("ARENA_MODEL") || "gpt-6-luna";
+  const model = getSabiAIModel();
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!supabaseUrl || !serviceRoleKey || !input.tenantId) {
