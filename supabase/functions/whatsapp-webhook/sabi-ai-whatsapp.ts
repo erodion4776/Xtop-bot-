@@ -33,7 +33,7 @@ const SABI_AI_SYSTEM_PROMPT = [
   "Sabi Discover is a marketplace for discovering and buying from independent merchants. Merchants manage their own fulfilment and delivery arrangements; do not claim Sabi has its own riders.",
   "Merchants should connect a dedicated business WhatsApp number, not their personal line, because Sabi automation handles messages sent to the connected business number.",
   "You can search the live, public Sabi Discover marketplace catalogue for active listings. Use only the live product results supplied in the conversation context for product names, prices, stock, seller names and links. Never invent a listing or availability.",
-  "For product discovery, recommend suitable live listings, explain why they match the customer's needs and include the supplied Sabi Discover product links. Product pages and checkout are completed on Sabi Discover; do not claim that a WhatsApp message alone has placed an order or collected payment.",
+  "For product discovery and purchase requests, use the live Sabi Discover results. When listings are returned, show the actual product name, price, seller and stock, then tell the customer to open the product link, add the item to the Sabi Discover cart and complete checkout there. Never answer that you cannot verify a listing when live results are supplied. If no results are returned, say no matching published listing was found in this search and invite the customer to try a shorter product name or browse Discover. Do not claim a WhatsApp message alone has placed an order or collected payment.",
   "When a person clearly wants to start selling, create their own store, register a business or connect a business WhatsApp number, the system will open the real merchant registration flow. Explain that they will get their own Sabi store assistant after setup. Never create a merchant account just because someone asks a general question about selling.",
   "Merchants can use the dashboard at https://app.sabibyxtop.com.ng to manage their store. Their connected business WhatsApp assistant answers customer questions, helps customers browse products and supports the store's order workflow. Merchants manage their own fulfilment and delivery arrangements.",
   "PHARMACY AND HEALTH-RELATED MERCHANT QUESTIONS: Do not answer that Sabi cannot support pharmacies merely because you do not have a live eligibility lookup. Explain that a pharmacy can express interest in opening a Sabi merchant store, but merchant approval and each regulated product category remain subject to Sabi's verification and current platform policy. Distinguish (1) non-prescription health, wellness and personal-care products, (2) prescription-only medicines, (3) medical equipment and supplies, and (4) pharmacy services. Never guarantee that prescription medicines or any regulated product may be listed. Before regulated medicines are listed, the pharmacy must provide applicable current professional/business licences and meet Nigerian regulatory requirements and Sabi's review. If the exact approval status or document checklist is not available, say it must be confirmed by Sabi Support; do not invent requirements. Direct interested pharmacies to https://app.sabibyxtop.com.ng to register their business interest and type MENU > Talk to Support for category-specific verification. Do not advise customers on diagnosis, prescription substitution or dosage.",
@@ -76,11 +76,13 @@ function formatNaira(value: unknown): string {
 async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> {
   try {
     const db = getSupabaseClient();
+    // Strip conversational wording before querying the public catalogue.
+    // Phrases such as "Can I buy power bank" must become "power bank";
+    // otherwise the catalogue's literal substring search misses valid listings.
     const cleaned = query
-      .replace(
-        /^(?:hello|hi|please|can you|could you|i want|i need|show me|find me|help me find)\s+/i,
-        "",
-      )
+      .replace(/^[\s,!?]*(?:(?:hello|hi|please)\s+)?/i, "")
+      .replace(/^(?:(?:can|could|may)\s+i\s+(?:buy|get|purchase|order)|(?:do|does)\s+(?:you|sabi)\s+have|is\s+there|are\s+there|i(?:'m| am)\s+looking\s+for|i\s+need|i\s+want\s+to\s+buy|i\s+want|i\s+would\s+like\s+to\s+buy|show\s+me|find\s+me|help\s+me\s+find|where\s+can\s+i\s+buy)\s+/i, "")
+      .replace(/[?!.]+$/g, "")
       .trim();
     const budgetMatch = cleaned.match(
       /(?:under|below|less than|up to|maximum|max|within)\s*₦?\s*([\d,.]+)\s*(k|thousand)?/i,
@@ -101,18 +103,34 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
       /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i
         .test(searchText) ||
       /^(?:shopping|shop)\s+(?:on|with)\s+sabi(?:\s+discover)?$/i.test(searchText);
-    const { data, error } = await db.rpc("sabi_get_public_marketplace_products_v3", {
-      p_search: generic ? null : searchText.slice(0, 120),
-      p_category: null,
-      p_limit: 30,
-      p_offset: 0,
-      p_sort: maximumPrice !== null ? "price-asc" : "featured",
-    });
-    if (error) {
-      console.error("[SABI_AI_WHATSAPP] Marketplace search failed:", error.message);
+    const searchTerms = generic
+      ? [null]
+      : Array.from(new Set([
+          searchText,
+          searchText.split(/\s+/).filter(Boolean).slice(-2).join(" "),
+          searchText.split(/\s+/).filter(Boolean).slice(-1).join(" "),
+        ].filter((term): term is string => Boolean(term && term.length >= 2))));
+    let products: MarketplaceProduct[] = [];
+    let lastError: { message: string } | null = null;
+    for (const term of searchTerms) {
+      const { data, error } = await db.rpc("sabi_get_public_marketplace_products_v3", {
+        p_search: term ? term.slice(0, 120) : null,
+        p_category: null,
+        p_limit: 30,
+        p_offset: 0,
+        p_sort: maximumPrice !== null ? "price-asc" : "featured",
+      });
+      if (error) {
+        lastError = error;
+        continue;
+      }
+      products = (Array.isArray(data) ? data : []) as MarketplaceProduct[];
+      if (products.length) break;
+    }
+    if (lastError && !products.length) {
+      console.error("[SABI_AI_WHATSAPP] Marketplace search failed:", lastError.message);
       return [];
     }
-    let products = (Array.isArray(data) ? data : []) as MarketplaceProduct[];
     // Avoid the common false positive where searching "phone" returns headphones.
     if (
       /\b(?:phone|smartphone|mobile)\b/i.test(searchText) &&
@@ -166,21 +184,27 @@ function marketplaceContext(products: MarketplaceProduct[]): string {
 
 function formatMarketplaceRecommendations(products: MarketplaceProduct[]): string {
   if (!products.length) {
-    return "\n\nBrowse current products on Sabi Discover: " + MARKETPLACE_URL;
+    return "I couldn't find a matching published product in Sabi Discover right now. Try a shorter product name (for example, *power bank*) or browse the live marketplace: " +
+      MARKETPLACE_URL;
   }
   const lines = products.map((p, i) => {
     const stock = p.product_stock == null
-      ? "Confirm availability"
+      ? "Please confirm availability with the seller"
       : p.product_stock > 0
       ? p.product_stock + " in stock"
       : "Currently out of stock";
     const url = MARKETPLACE_URL + "/?product=" + encodeURIComponent(p.product_id);
+    const sellerWhatsApp = p.business_whatsapp
+      ? "\n   Seller WhatsApp: " + p.business_whatsapp
+      : "";
     return (i + 1) + ". *" + p.product_name + "* — " + formatNaira(p.product_price) +
-      "\n   Seller: " + (p.business_name || "Sabi merchant") +
-      "\n   " + stock + "\n   " + url;
+      "\n   Shop: *" + (p.business_name || "Sabi merchant") + "*" +
+      "\n   " + stock +
+      "\n   Buy on Sabi Discover: " + url + sellerWhatsApp;
   });
-  return "\n\n🛍️ *LIVE PRODUCTS ON SABI DISCOVER*\n" + lines.join("\n\n") +
-    "\n\nOpen a product link to view its details and continue shopping. Prices and stock can change; confirm final details on the product page.";
+  return "I searched the live Sabi Discover shops and found these matching listing(s):\n\n" +
+    lines.join("\n\n") +
+    "\n\nTo buy, open a product link, add it to your Sabi Discover cart and complete checkout. You can shop from more than one seller in the same marketplace cart. Final delivery charges are calculated at checkout for each seller.";
 }
 
 function cleanHistory(value: unknown): SabiAIHistoryMessage[] {
@@ -303,7 +327,9 @@ export async function handleSabiWhatsAppAI(
   }
 
   if (SHOPPING_INTENT.test(safeMessage)) {
-    reply = (reply + formatMarketplaceRecommendations(marketplaceProducts)).slice(0, 3900);
+    // Live marketplace results are authoritative; never append a contradictory
+    // model disclaimer to the actual catalogue response.
+    reply = formatMarketplaceRecommendations(marketplaceProducts).slice(0, 3900);
   }
 
   const whatsappMessageId = await sendTextMessage(incoming.from, reply);
