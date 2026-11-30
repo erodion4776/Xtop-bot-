@@ -508,6 +508,7 @@ async function handleTenantStoreMessage(
 
     const aiIntent = await interpretMerchantMessage({
       message: raw,
+      tenantId: account.tenantId,
       businessName: account.businessName,
       products,
       cart,
