@@ -1675,7 +1675,7 @@ export async function routeMessage(
       }
       await handleSabiWhatsAppAI(
         incoming,
-        "Show me current products on Sabi Discover and demonstrate how shopping works.",
+        "Show me products",
         contact,
         { ...conversation, current_module: "SABI_AI" } as Conversation,
       );
