@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, CalendarDays, Check, CreditCard, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, CreditCard, RefreshCw, Sparkles } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type SubscriptionRow = {
@@ -11,6 +11,8 @@ type SubscriptionRow = {
   paid_started_at: string | null;
   paid_expires_at: string | null;
   monthly_fee_ngn: number | string | null;
+  paid_amount_ngn: number | string | null;
+  billing_cycle: "monthly" | "annual" | null;
   messages_included: number | null;
   messages_used: number | null;
   is_active: boolean | null;
@@ -48,7 +50,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
     setError("");
     const { data, error: queryError } = await supabase
       .from("tenant_subscriptions")
-      .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,messages_included,messages_used,is_active,created_at")
+      .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,paid_amount_ngn,billing_cycle,messages_included,messages_used,is_active,created_at")
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -71,7 +73,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
       setLoading(true);
       const { data, error: queryError } = await supabase
         .from("tenant_subscriptions")
-        .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,messages_included,messages_used,is_active,created_at")
+        .select("package_code,package_name,status,trial_started_at,trial_expires_at,paid_started_at,paid_expires_at,monthly_fee_ngn,paid_amount_ngn,billing_cycle,messages_included,messages_used,is_active,created_at")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -94,9 +96,8 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
   const rawStatus = (subscription?.status || "").toUpperCase();
   const status = !subscription ? "Free plan" : !subscription.is_active ? "Inactive" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replace(/_/g, " ") : "Active";
   const expiry = subscription?.trial_expires_at || subscription?.paid_expires_at || null;
-  const paidAmount = Number(subscription?.monthly_fee_ngn || 0);
-  const upgradeMessage = encodeURIComponent("Hello Sabi team, I want to upgrade my merchant subscription. Please help me with the available plans and payment process.");
-  const whatsappUrl = `https://wa.me/2348024988555?text=${upgradeMessage}`;
+  const paidAmount = Number(subscription?.paid_amount_ngn ?? subscription?.monthly_fee_ngn ?? 0);
+  const paidCycle = subscription?.billing_cycle || "monthly";
 
   if (loading) return <div className="panel sabi-subscription-loading">Loading your subscription...</div>;
 
@@ -115,7 +116,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
           </div>
           <div className="sabi-plan-price">
             <strong>{subscription && paidAmount > 0 ? money(paidAmount) : money(currentPlan.monthly)}</strong>
-            <span>{currentPlan.monthly === 0 ? "No subscription fee" : "per month"}</span>
+            <span>{currentPlan.monthly === 0 ? "No subscription fee" : `per ${subscription && paidAmount > 0 ? paidCycle === "annual" ? "year" : "month" : "month"}`}</span>
           </div>
         </div>
         <div className="sabi-plan-metrics">
@@ -132,7 +133,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
           <div className="sabi-plan-metric">
             <span><CreditCard size={16} /> Subscription payment</span>
             <strong>{currentPlan.monthly === 0 ? "₦0" : paidAmount > 0 ? money(paidAmount) : "Awaiting activation"}</strong>
-            <p>{currentPlan.monthly === 0 ? "You are on the free plan" : "Shown from your saved subscription record"}</p>
+            <p>{currentPlan.monthly === 0 ? "You are on the free plan" : paidAmount > 0 ? `Paid ${paidCycle}` : "Shown from your saved subscription record"}</p>
           </div>
         </div>
         <div className="sabi-credit-note">
@@ -145,7 +146,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
           </div>
         )}
         <div className="sabi-subscription-actions">
-          <button className="sabi-upgrade-button" onClick={() => window.open(whatsappUrl, "_blank", "noopener,noreferrer")}><MessageCircle size={17} /> Talk to Sabi about upgrading</button>
+          <button className="sabi-upgrade-button" onClick={() => { window.location.assign("/plans?plan=GROWTH"); }}><CreditCard size={17} /> Explore upgrade plans</button>
           <button className="sabi-refresh-button" onClick={() => { setRefreshing(true); void loadSubscription(); }} disabled={refreshing}><RefreshCw size={16} className={refreshing ? "sabi-spin" : ""} /> Refresh plan</button>
         </div>
       </section>
@@ -170,12 +171,12 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
                 <div className="sabi-option-price">{money(amount)}{amount > 0 && <small> / {billingCycle === "monthly" ? "month" : "year"}</small>}</div>
                 <div className="sabi-option-credits"><Sparkles size={17} /> <strong>{plan.credits.toLocaleString("en-NG")}</strong> AI credits / month</div>
                 <ul>{plan.features.map((feature) => <li key={feature}><Check size={15} /> {feature}</li>)}</ul>
-                {isCurrent ? <button className="sabi-current-button" disabled>Current plan</button> : <a className="sabi-plan-contact" href={whatsappUrl} target="_blank" rel="noreferrer">Enquire about this plan</a>}
+                <a className="sabi-plan-contact" href={`/plans?plan=${plan.code}`}>{isCurrent ? "View current plan details" : "Explore this plan"}</a>
               </article>
             );
           })}
         </div>
-        <p className="sabi-plan-footnote">AI credits are for Sabi AI interactions. WhatsApp / Meta messaging charges are separate. Plan changes and payments are confirmed by Sabi support; this page does not charge your card or change your subscription.</p>
+        <p className="sabi-plan-footnote">AI credits are for Sabi AI interactions. WhatsApp / Meta messaging charges are separate. Choose a plan to review its full features and complete secure checkout. Paid plans activate only after Paystack confirms payment.</p>
       </section>
     </div>
   );

@@ -25,6 +25,7 @@ import Products from "./Products";
 import Orders from "./Orders";
 import SettingsPage from "./Settings";
 import SubscriptionPage from "./Subscription";
+import PlanDetailsPage from "./PlanDetails";
 import Inbox from "./Inbox";
 import Analytics from "./Analytics";
 import Newsletter from "./Newsletter";
@@ -75,6 +76,7 @@ export default function App() {
   const isMerchantStoreHost = hostnameParts.length === 3 && Boolean(subdomain) && !reservedStoreSubdomains.has(subdomain);
   const merchantStoreSlug = isMerchantStoreHost ? subdomain : "";
   const isDashboardHost = hostname === "app.sabibyxtop.com.ng";
+  const isPlanDetailsPage = isDashboardHost && (window.location.pathname.replace(/\/+$/, "") === "/plans" || query.has("plan"));
   const isDiscoverPage = hostname === "discover.sabibyxtop.com.ng" || window.location.pathname === "/discover" || query.get("cart") === "1";
   const isMarketplaceCartPage = isDiscoverPage && query.get("cart") === "1";
   const isSuperAdminHost = hostname === "admin.sabibyxtop.com.ng";
@@ -342,6 +344,10 @@ export default function App() {
         </div>
       </div>
     );
+  }
+
+  if (isPlanDetailsPage) {
+    return <PlanDetailsPage tenantId={tenantId} planCode={query.get("plan") || "STARTER"} />;
   }
 
   return (
