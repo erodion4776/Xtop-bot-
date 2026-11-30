@@ -157,7 +157,7 @@ export default function PlanDetailsPage({
           <img src="https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png" alt="" />
           <span>Sabi <small>by XTOP</small></span>
         </a>
-        <a className="sabi-plan-back" href="/"><ArrowLeft size={16} /> Back to merchant dashboard</a>
+        <a className="sabi-plan-back" href="/?login=1"><ArrowLeft size={16} /> Back to merchant dashboard</a>
       </header>
 
       <div className="sabi-plan-detail-content">
@@ -198,7 +198,7 @@ export default function PlanDetailsPage({
         {error && <div className="sabi-plan-feedback error" role="alert">{error}</div>}
         {success && (
           <div className="sabi-plan-feedback success" role="status">
-            <BadgeCheck size={20} /><div><strong>Subscription updated</strong><p>{success}</p><a href="/">Return to your merchant dashboard</a></div>
+            <BadgeCheck size={20} /><div><strong>Subscription updated</strong><p>{success}</p><a href="/?login=1">Return to your merchant dashboard</a></div>
           </div>
         )}
 
