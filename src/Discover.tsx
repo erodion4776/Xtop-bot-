@@ -502,7 +502,7 @@ export default function Discover() {
             return <article className="sd-merchant-card" key={merchant.merchant_id}>
               <a className="sd-merchant-main" href={`/?store=${encodeURIComponent(merchant.business_slug)}`}>
                 {merchant.business_logo ? <img src={merchant.business_logo} alt="" loading="lazy"/> : <span className="sd-merchant-placeholder"><Store size={23}/></span>}
-                <span className="sd-merchant-details"><strong>{merchant.business_name}</strong><small>{merchant.industry || "Sabi merchant"}</small><span>{merchant.seller_review_count > 0 ? `★ ${rating.toFixed(1)} · ${merchant.seller_review_count} reviews` : "New shop"} · ${Number(merchant.product_count || 0)} products</span></span>
+                <span className="sd-merchant-details"><strong>{merchant.business_name}</strong><small>{merchant.industry || "Sabi merchant"}</small><span>{merchant.seller_review_count > 0 ? `★ ${rating.toFixed(1)} · ${merchant.seller_review_count} reviews` : "New shop"} · {Number(merchant.product_count || 0).toLocaleString("en-NG")} products</span></span>
                 <ArrowRight size={17}/>
               </a>
               {chat ? <a className="sd-merchant-whatsapp" href={chat} target="_blank" rel="noopener noreferrer"><MessageCircle size={14}/> Open WhatsApp bot</a> : <span className="sd-merchant-no-whatsapp">WhatsApp bot not connected</span>}
