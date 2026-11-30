@@ -95,8 +95,6 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
   const status = !subscription ? "Free plan" : !subscription.is_active ? "Inactive" : rawStatus === "TRIAL" ? "Free trial" : rawStatus ? rawStatus.replace(/_/g, " ") : "Active";
   const expiry = subscription?.trial_expires_at || subscription?.paid_expires_at || null;
   const paidAmount = Number(subscription?.monthly_fee_ngn || 0);
-  const upgradeMessage = encodeURIComponent("Hello Sabi team, I want to upgrade my merchant subscription. Please help me with the available plans and payment process.");
-  const whatsappUrl = `https://wa.me/2348024988555?text=${upgradeMessage}`;
 
   if (loading) return <div className="panel sabi-subscription-loading">Loading your subscription...</div>;
 
@@ -145,7 +143,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
           </div>
         )}
         <div className="sabi-subscription-actions">
-          <button className="sabi-upgrade-button" onClick={() => window.open(whatsappUrl, "_blank", "noopener,noreferrer")}><MessageCircle size={17} /> Talk to Sabi about upgrading</button>
+          <button className="sabi-upgrade-button" onClick={() => { window.location.assign("/?plan=GROWTH"); }}><CreditCard size={17} /> Explore upgrade plans</button>
           <button className="sabi-refresh-button" onClick={() => { setRefreshing(true); void loadSubscription(); }} disabled={refreshing}><RefreshCw size={16} className={refreshing ? "sabi-spin" : ""} /> Refresh plan</button>
         </div>
       </section>
@@ -170,12 +168,12 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
                 <div className="sabi-option-price">{money(amount)}{amount > 0 && <small> / {billingCycle === "monthly" ? "month" : "year"}</small>}</div>
                 <div className="sabi-option-credits"><Sparkles size={17} /> <strong>{plan.credits.toLocaleString("en-NG")}</strong> AI credits / month</div>
                 <ul>{plan.features.map((feature) => <li key={feature}><Check size={15} /> {feature}</li>)}</ul>
-                {isCurrent ? <button className="sabi-current-button" disabled>Current plan</button> : <a className="sabi-plan-contact" href={`https://app.sabibyxtop.com.ng/?plan=${plan.code}`}>Explore this plan</a>}
+                <a className="sabi-plan-contact" href={`/plans?plan=${plan.code}`}>{isCurrent ? "View current plan details" : "Explore this plan"}</a>
               </article>
             );
           })}
         </div>
-        <p className="sabi-plan-footnote">AI credits are for Sabi AI interactions. WhatsApp / Meta messaging charges are separate. Plan changes and payments are confirmed by Sabi support; this page does not charge your card or change your subscription.</p>
+        <p className="sabi-plan-footnote">AI credits are for Sabi AI interactions. WhatsApp / Meta messaging charges are separate. Choose a plan to review its full features and complete secure checkout. Paid plans activate only after Paystack confirms payment.</p>
       </section>
     </div>
   );
