@@ -351,7 +351,10 @@ async function handleTenantStoreMessage(
     await sendShopList(body, buttons);
   };
   const showShopProduct = async (p:any) => {
-    await save("IDLE",{store_last_product_id:String(p.id)});
+    const productId = String(p.id);
+    const viewedIds = Array.isArray(context.store_recent_product_ids) ? context.store_recent_product_ids.map((id:any)=>String(id)).filter(Boolean) : [];
+    const recentViewedIds = [...viewedIds.filter((id:string)=>id!==productId), productId].slice(-10);
+    await save("IDLE",{store_last_product_id:productId,store_recent_product_ids:recentViewedIds});
     const price=productPrice(p), stock=productStock(p);
     const body=`🛍️ *${p.name}*\n\n${p.description||"Contact the shop for more information."}\n\nPrice: *${p.price_text||money(price)}*\nAvailability: *${stock===null?"Please confirm with shop":stock>0?stock+" in stock":"Out of stock"}*\n\nWould you like to add this item to your cart?`;
     const image=String(p.image_url||"").trim();
@@ -435,6 +438,34 @@ async function handleTenantStoreMessage(
     .replace(/[.!?]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  // Resolve "add both" and similar references only against products shown in this conversation.
+  const recentViewedIds = Array.isArray(context.store_recent_product_ids) ? context.store_recent_product_ids.map((id:any)=>String(id)).filter(Boolean) : [];
+  const recentViewedProducts = recentViewedIds.map((id:string)=>products.find((p:any)=>String(p.id)===id)).filter((p:any)=>p && p.is_active !== false);
+  const addBothIntent = /^(?:please\s+)?(?:add|put)\s+(?:both|the\s+two|them|those\s+two)(?:\s+items?)?(?:\s+to\s+(?:my\s+)?cart)?$/i.test(catalogueRequest);
+  const addLastIntent = /^(?:please\s+)?(?:add|put)\s+(?:that\s+one|the\s+last\s+one|this\s+one)(?:\s+to\s+(?:my\s+)?cart)?$/i.test(catalogueRequest);
+  if (addBothIntent || addLastIntent) {
+    const selected = addBothIntent ? recentViewedProducts.slice(-2) : recentViewedProducts.slice(-1);
+    if (selected.length !== (addBothIntent ? 2 : 1)) {
+      await send(addBothIntent ? "I need to know which two products you mean. Please open the two products first, or tell me their names." : "Which product would you like me to add? Please tell me its name or open it first.");
+      return;
+    }
+    const nextCart = [...cart];
+    for (const product of selected) {
+      const price = productPrice(product), stock = productStock(product);
+      if (!Number.isFinite(price) || price <= 0 || (stock !== null && stock <= 0)) { await send("I could not add " + product.name + " because it is unavailable or has an invalid price. No items were added."); return; }
+      const existing = nextCart.find((item)=>item.product_id===String(product.id));
+      const requestedQuantity = (existing?.quantity || 0) + 1;
+      if (stock !== null && stock < requestedQuantity) { await send("Only " + stock + " unit(s) of " + product.name + " are available. No items were added."); return; }
+      if (existing) existing.quantity = requestedQuantity;
+      else nextCart.push({product_id:String(product.id),name:String(product.name),price,quantity:1});
+    }
+    await save("IDLE",{store_cart:nextCart});
+    const addedLines = selected.map((product:any)=>"• *"+product.name+"* — "+money(productPrice(product)));
+    const subtotal = nextCart.reduce((sum,item)=>sum+item.price*item.quantity,0);
+    await send("✅ Added " + (selected.length===2?"both products":"the product") + " to your cart:\n\n" + addedLines.join("\n") + "\n\nYour cart now contains " + nextCart.length + " different item(s). Products subtotal: *" + money(subtotal) + "*.");
+    await sendShopButtons("What would you like to do next?",[{id:"store_cart",title:"View Cart"},{id:"store_products",title:"Keep Shopping"},{id:"store_checkout",title:"Checkout"}]);
+    return;
+  }
   // Continue the current result set for natural-language "another product" requests.
   if (/^(?:show me )?(?:another one|another|one more|more like this|something else|a different one)$/i.test(catalogueRequest)) {
     const listingIds = Array.isArray(context.store_listing_product_ids)
@@ -776,14 +807,22 @@ async function handleTenantStoreMessage(
     if(!p){await send("That product is no longer available. Please refresh the catalogue.");return;}
     await showShopProduct(p);return;
   }
-  if(message.startsWith("store_add:")){
-    const p=products.find((x:any)=>String(x.id)===raw.slice(10).trim());
+  if(message.startsWith("store_add:") || message.startsWith("store_add_qty:")){
+    const quantityCommand = message.startsWith("store_add_qty:");
+    const parts = raw.split(":");
+    const productId = quantityCommand ? String(parts[1] || "").trim() : raw.slice(10).trim();
+    const requestedQuantity = quantityCommand ? Number(parts[2] || 1) : 1;
+    const p=products.find((x:any)=>String(x.id)===productId);
     if(!p){await send("That product is no longer available.");return;}
     const price=productPrice(p),stock=productStock(p);
-    if(!Number.isFinite(price)||price<=0||(stock!==null&&stock<=0)){await send("This product cannot currently be added to your cart.");return;}
+    if(!Number.isInteger(requestedQuantity)||requestedQuantity<1||requestedQuantity>100||!Number.isFinite(price)||price<=0||(stock!==null&&stock<requestedQuantity)){
+      await send(stock!==null&&stock<requestedQuantity ? "Only "+stock+" unit(s) of *"+p.name+"* are available." : "This product cannot currently be added in that quantity.");return;
+    }
     const old=cart.find(x=>x.product_id===String(p.id));
-    const next=old?cart.map(x=>x.product_id===String(p.id)?{...x,quantity:x.quantity+1}:x):[...cart,{product_id:String(p.id),name:String(p.name),price,quantity:1}];
-    await save("IDLE",{store_cart:next});await send(`✅ Added *${p.name}* to your cart.`);
+    const totalQuantity=(old?.quantity||0)+requestedQuantity;
+    if(stock!==null&&stock<totalQuantity){await send("Your cart already has "+(old?.quantity||0)+" unit(s) of *"+p.name+"*. Only "+stock+" are available in total.");return;}
+    const next=old?cart.map(x=>x.product_id===String(p.id)?{...x,quantity:totalQuantity}:x):[...cart,{product_id:String(p.id),name:String(p.name),price,quantity:requestedQuantity}];
+    await save("IDLE",{store_cart:next});await send("✅ Added *"+p.name+"* × "+requestedQuantity+" to your cart.");
     await sendShopButtons("What would you like to do next?",[{id:"store_cart",title:"View Cart"},{id:"store_products",title:"Keep Shopping"},{id:"store_checkout",title:"Checkout"}]);return;
   }
   if(message==="store_cart"){
