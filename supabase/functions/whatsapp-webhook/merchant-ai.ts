@@ -150,7 +150,7 @@ export async function interpretMerchantMessage(input: {
     "Merchant training notes below are the store's approved answers. Follow them for store-specific policies and FAQs. If they do not answer the question, say you cannot confirm and offer the human agent.",
     "Customer memory: " + JSON.stringify((input.customerMemory || []).slice(0, 12)),
     "Merchant-approved training / FAQs: " +
-JSON.stringify((input.merchantKnowledge || []).slice(0, 20)),
+    JSON.stringify((input.merchantKnowledge || []).slice(0, 20)),
     "If the requested product is unavailable in the catalogue, use search <terms>. If a business policy or detail is not supplied, say you cannot confirm it and offer the shop's human agent.",
     "Never claim that an order was placed, payment was made, stock reserved, delivery booked, or a refund issued. Commands are merely requests; the Sabi backend will perform and verify them.",
     "Be warm, concise, natural Nigerian English. Reply in the customer's language style when possible. Keep replies under 650 characters.",
