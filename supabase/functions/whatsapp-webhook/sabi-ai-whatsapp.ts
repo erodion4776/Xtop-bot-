@@ -333,8 +333,7 @@ export async function handleSabiWhatsAppAI(
 
   // Subscription details are fixed commercial terms. Answer directly so the
   // public sales assistant always gives accurate prices and billing conditions.
-  const planQuestion = /\b(plan details?|plans|subscription|subscribe|upgrade|starter plan|growth plan|business pro|enterprise plan|ai credits?|trial|annual billing|monthly billing)\b/i.test(safeMessage) &&
-    !SHOPPING_INTENT.test(safeMessage);
+  const planQuestion = /\b(plan details?|plans|subscription|subscribe|upgrade|starter plan|growth plan|business pro|enterprise plan|ai credits?|trial|annual billing|monthly billing|sabi pricing|pricing plans|how much does sabi cost|how much is sabi)\b/i.test(safeMessage);
   if (planQuestion) {
     const reply = formatSabiWhatsAppReply(
       "*SABI BY XTOP — SUBSCRIPTION PLANS*\n\n" +
