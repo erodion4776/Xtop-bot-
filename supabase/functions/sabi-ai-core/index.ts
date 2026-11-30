@@ -350,6 +350,47 @@ Deno.serve(async (req) => {
     activeConversationId = created.id;
   }
 
+  // Merchant AI turns share one atomic monthly credit pool across the dashboard
+  // and WhatsApp assistant. Customer shopping AI is not billed to a merchant.
+  let aiCredit: Record<string, unknown> | null = null;
+  let aiCreditRequestId: string | null = null;
+  if (identity.role === "merchant" && tenantId) {
+    aiCreditRequestId = crypto.randomUUID();
+    const { data: credit, error: creditError } = await admin.rpc("sabi_reserve_ai_credit", {
+      p_tenant_id: tenantId,
+      p_request_id: aiCreditRequestId,
+      p_source: "DASHBOARD",
+    });
+    if (creditError || !credit) {
+      console.error("Sabi AI credit reservation failed:", creditError?.message || "No result");
+      return json({ error: "Sabi AI usage could not be verified. Please try again shortly." }, 503, origin);
+    }
+    aiCredit = credit as Record<string, unknown>;
+    if (aiCredit.allowed !== true) {
+      return json({
+        error: "Your monthly Sabi AI credits have been used up. Upgrade your plan or wait for your next billing-month reset. Your products, orders and normal checkout remain available.",
+        ai_credits: aiCredit,
+      }, 402, origin);
+    }
+  }
+
+  const settleAICredit = async (success: boolean): Promise<boolean> => {
+    if (!aiCreditRequestId || !tenantId) return true;
+    try {
+      const { error } = await admin.rpc("sabi_settle_ai_credit", {
+        p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: success,
+      });
+      if (error) {
+        console.error("Sabi AI credit settlement failed:", error.message);
+        return false;
+      }
+      return true;
+    } catch (settleError) {
+      console.error("Sabi AI credit settlement threw:", settleError instanceof Error ? settleError.message : "unknown error");
+      return false;
+    }
+  };
+
   // Durable merchant memory commands are handled deterministically by the
   // server. The model cannot silently write or delete business memory.
   if (identity.role === "merchant" && tenantId) {
@@ -458,47 +499,6 @@ Deno.serve(async (req) => {
     .order("created_at", { ascending: false })
     .limit(16);
   if (recentError) return json({ error: "Could not load conversation context." }, 500, origin);
-
-  // Merchant AI turns share one atomic monthly credit pool across the dashboard
-  // and WhatsApp assistant. Customer shopping AI is not billed to a merchant.
-  let aiCredit: Record<string, unknown> | null = null;
-  let aiCreditRequestId: string | null = null;
-  if (identity.role === "merchant" && tenantId) {
-    aiCreditRequestId = crypto.randomUUID();
-    const { data: credit, error: creditError } = await admin.rpc("sabi_reserve_ai_credit", {
-      p_tenant_id: tenantId,
-      p_request_id: aiCreditRequestId,
-      p_source: "DASHBOARD",
-    });
-    if (creditError || !credit) {
-      console.error("Sabi AI credit reservation failed:", creditError?.message || "No result");
-      return json({ error: "Sabi AI usage could not be verified. Please try again shortly." }, 503, origin);
-    }
-    aiCredit = credit as Record<string, unknown>;
-    if (aiCredit.allowed !== true) {
-      return json({
-        error: "Your monthly Sabi AI credits have been used up. Upgrade your plan or wait for your next billing-month reset. Your products, orders and normal checkout remain available.",
-        ai_credits: aiCredit,
-      }, 402, origin);
-    }
-  }
-
-  const settleAICredit = async (success: boolean): Promise<boolean> => {
-    if (!aiCreditRequestId || !tenantId) return true;
-    try {
-      const { error } = await admin.rpc("sabi_settle_ai_credit", {
-        p_tenant_id: tenantId, p_request_id: aiCreditRequestId, p_success: success,
-      });
-      if (error) {
-        console.error("Sabi AI credit settlement failed:", error.message);
-        return false;
-      }
-      return true;
-    } catch (settleError) {
-      console.error("Sabi AI credit settlement threw:", settleError instanceof Error ? settleError.message : "unknown error");
-      return false;
-    }
-  };
 
   const systemPrompt = [
     "You are Sabi AI, the official helpful assistant for Sabi by XTOP, a Nigerian commerce platform.",
