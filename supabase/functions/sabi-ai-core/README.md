@@ -32,7 +32,8 @@ Verified merchants can save durable store facts and operating instructions from 
 
 - Chat commands: `remember that ...`, `show my saved business memories`, `forget ...`, and `forget all my business memories`.
 - Memory is stored in `public.tenant_ai_memories`, scoped to one tenant and protected by active tenant-membership RLS.
-- Up to 50 active memory facts are supplied to each merchant AI request.
+- Up to 50 active memory facts are supplied to each merchant AI request and to that same tenant's WhatsApp customer assistant.
+- The WhatsApp customer assistant can use these facts to answer store questions, but customers cannot create, edit or delete merchant business memory.
 - Memory is for stable business knowledge such as brand voice, opening hours, fulfilment rules, policies, customer service and operating procedures.
 - Live catalogue prices, stock, orders, payments and delivery quotes always come from current business records, not memory.
 - Passwords, PINs, OTPs, card/bank details, API keys and other security secrets are rejected.
