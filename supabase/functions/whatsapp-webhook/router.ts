@@ -306,13 +306,48 @@ async function handleTenantStoreMessage(
   const productStock = (p: any) => p.stock_quantity == null ? null : Number(p.stock_quantity);
   const normalizeProductText = (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
   const resolveProductPhrase = (phrase: string) => {
-    const cleaned = normalizeProductText(phrase).replace(/^(?:the|a|an|some|any)\s+/i, "").replace(/\b(?:please|product|item|one)\b/g, "").trim();
+    const cleaned = normalizeProductText(phrase)
+      .replace(/^(?:(?:the|a|an|some|any|please)\\s+)+/i, "")
+      .replace(/\\b(?:please|product|item|one|to|cart)\\b/g, " ")
+      .replace(/\\s+/g, " ").trim();
     if (!cleaned) return [];
-    const exact = products.filter((p: any) => { const name=normalizeProductText(p.name), slug=normalizeProductText(p.slug); return name===cleaned || slug===cleaned || name.includes(cleaned); });
-    if (exact.length) return exact;
-    const words=cleaned.split(" ").filter((word: string)=>word.length>2 && !["and","with","for"].includes(word));
+    const words = cleaned.split(" ").filter((word: string) =>
+      word.length > 1 && !["and", "with", "for", "my"].includes(word)
+    );
     if (!words.length) return [];
-    return products.filter((p: any)=>words.every((word: string)=>normalizeProductText(p.name).includes(word)));
+
+    // Prefer the catalogue result set the customer is currently looking at.
+    // This prevents a short name such as "Vitamin C" matching unrelated products
+    // elsewhere in the merchant's full catalogue.
+    const listingIds = Array.isArray(context.store_listing_product_ids)
+      ? context.store_listing_product_ids.map((id: any) => String(id))
+      : [];
+    const recentIds = Array.isArray(context.store_recent_product_ids)
+      ? context.store_recent_product_ids.map((id: any) => String(id))
+      : [];
+    const scoped = listingIds.map((id: string) => products.find((p: any) => String(p.id) === id)).filter(Boolean);
+    const recent = recentIds.map((id: string) => products.find((p: any) => String(p.id) === id)).filter(Boolean);
+    const pool = scoped.length ? scoped : recent.length ? recent : products;
+
+    const ranked = pool.map((p: any) => {
+      const name = normalizeProductText(p.name);
+      const slug = normalizeProductText(p.slug);
+      const nameWords = name.split(" ");
+      const matched = words.filter((word: string) =>
+        nameWords.some((candidate: string) => candidate === word || candidate.startsWith(word) || word.startsWith(candidate))
+      );
+      const allMatched = matched.length === words.length;
+      const exact = name === cleaned || slug === cleaned;
+      const phraseMatch = name.includes(cleaned) || slug.includes(cleaned);
+      return { product: p, score: exact ? 1000 : phraseMatch ? 900 : allMatched ? 700 + matched.length : matched.length * 10, allMatched };
+    }).filter((entry: any) => entry.score > 0 && entry.allMatched)
+      .sort((a: any, b: any) => b.score - a.score);
+    if (!ranked.length) return [];
+
+    // Return only the best-scoring candidates. A true tie remains ambiguous;
+    // never guess and accidentally put a different product in the cart.
+    const best = ranked[0].score;
+    return ranked.filter((entry: any) => entry.score === best).map((entry: any) => entry.product);
   };
 
   // Automatic, unobtrusive Sabi attribution on every merchant-bot reply.
@@ -526,7 +561,15 @@ async function handleTenantStoreMessage(
       await sendShopButtons("Would you like to review your cart or continue?",[{id:"store_cart",title:"View Cart"},{id:"store_checkout",title:"Checkout"},{id:"store_products",title:"Keep Shopping"}]);
       return;
     }
-    if(ambiguous){await send("I found more than one possible match for one of those items. Please send the product names separately so I select the correct ones.");return;}
+    if(ambiguous){
+      const unresolved = phrases.find((phrase: string) => resolveProductPhrase(phrase).length !== 1) || "that item";
+      const choices = resolveProductPhrase(unresolved).slice(0,5);
+      const choiceText = choices.length
+        ? "\\n\\nDid you mean one of these?\\n" + choices.map((p:any,i:number) => (i+1)+". *"+p.name+"* — "+money(productPrice(p))).join("\\n")
+        : "";
+      await send("I matched the other item, but *"+unresolved+"* needs one quick clarification so I don't add the wrong product."+choiceText+"\\n\\nReply with the exact product name or its number from the list.");
+      return;
+    }
   }
 
   // Continue the current result set for natural-language "another product" requests.
