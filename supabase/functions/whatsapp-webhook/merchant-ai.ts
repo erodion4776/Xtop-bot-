@@ -1,3 +1,5 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
 // Arena intent layer for each isolated Sabi merchant WhatsApp store.
 // The model may interpret language, but all commerce mutations remain in the
 // existing tenant-scoped deterministic store/checkout code in router.ts.
@@ -85,6 +87,7 @@ function safeCommand(value: unknown, products: MerchantProduct[]): string | null
 
 export async function interpretMerchantMessage(input: {
   message: string;
+  tenantId: string;
   businessName: string;
   products: MerchantProduct[];
   cart: CartItem[];
@@ -121,6 +124,38 @@ export async function interpretMerchantMessage(input: {
   const apiKey = Deno.env.get("ARENA_API_KEY") || "";
   if (!apiKey) return null;
   const model = Deno.env.get("ARENA_MODEL") || "gpt-6-luna";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!supabaseUrl || !serviceRoleKey || !input.tenantId) {
+    return { type: "reply", reply: "Sabi AI is temporarily unavailable. Please try again shortly. You can still browse products and place orders." };
+  }
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const creditRequestId = crypto.randomUUID();
+  const { data: credit, error: creditError } = await admin.rpc("sabi_reserve_ai_credit", {
+    p_tenant_id: input.tenantId,
+    p_request_id: creditRequestId,
+    p_source: "WHATSAPP",
+  });
+  if (creditError || !credit) {
+    console.error("[SABI_MERCHANT_AI] Credit reservation failed:", creditError?.message || "No result");
+    return { type: "reply", reply: "Sabi AI is temporarily unavailable. Please try again shortly. You can still browse products and place orders." };
+  }
+  if (credit.allowed !== true) {
+    return {
+      type: "reply",
+      reply: `This shop has used its monthly Sabi AI allowance (${Number(credit.used || 0).toLocaleString("en-NG")} of ${Number(credit.included || 0).toLocaleString("en-NG")} credits). The shop can upgrade its plan or wait for the next billing-month reset. You can still browse products and place orders.`,
+    };
+  }
+  const settleCredit = async (success: boolean) => {
+    const { error } = await admin.rpc("sabi_settle_ai_credit", {
+      p_tenant_id: input.tenantId,
+      p_request_id: creditRequestId,
+      p_success: success,
+    });
+    if (error) console.error("[SABI_MERCHANT_AI] Credit settlement failed:", error.message);
+  };
 
   const productFacts = input.products.slice(0, 60).map((p) => ({
     name: String(p.name || "").slice(0, 100),
@@ -184,23 +219,45 @@ export async function interpretMerchantMessage(input: {
         response.status,
         (await response.text()).slice(0, 250),
       );
+      await settleCredit(false);
       return null;
     }
     const result = await response.json();
     const content = result?.choices?.[0]?.message?.content;
-    if (typeof content !== "string") return null;
+    if (typeof content !== "string") {
+      await settleCredit(false);
+      return null;
+    }
     const jsonText = content.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
-    const parsed = JSON.parse(jsonText);
+    let parsed: any;
+    try {
+      parsed = JSON.parse(jsonText);
+    } catch {
+      await settleCredit(false);
+      return null;
+    }
     if (parsed?.type === "command") {
       const command = safeCommand(parsed.command, input.products);
-      return command ? { type: "command", command } : null;
+      if (!command) {
+        await settleCredit(false);
+        return null;
+      }
+      await settleCredit(true);
+      return { type: "command", command };
     }
     if (parsed?.type === "reply" && typeof parsed.reply === "string") {
       const reply = parsed.reply.trim().slice(0, 850);
-      return reply ? { type: "reply", reply } : null;
+      if (!reply) {
+        await settleCredit(false);
+        return null;
+      }
+      await settleCredit(true);
+      return { type: "reply", reply };
     }
+    await settleCredit(false);
     return null;
   } catch (error) {
+    await settleCredit(false);
     console.error(
       "[SABI_MERCHANT_AI] Intent interpretation failed:",
       error instanceof Error ? error.message : "unknown error",
