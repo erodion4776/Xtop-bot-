@@ -24,7 +24,7 @@ function isSuperAdmin(userId: string) {
 }
 
 
-async function paystackApi(path: string, method = "GET", body?: Record<string, unknown>) {
+async function paystackApiEnvelope(path: string, method = "GET", body?: Record<string, unknown>) {
   const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
   if (!secret) throw new Error("PAYSTACK_NOT_CONFIGURED");
   const response = await fetch("https://api.paystack.co" + path, {
@@ -37,16 +37,12 @@ async function paystackApi(path: string, method = "GET", body?: Record<string, u
     console.error("[Sabi Paystack monitor]", { path, status: response.status, message: payload?.message || null });
     throw new Error("PAYSTACK_API_FAILED");
   }
-  return payload.data;
+  return payload;
 }
 
-function addSubscriptionPeriod(date: Date, cycle: "monthly" | "annual") {
-  const months = cycle === "annual" ? 12 : 1;
-  const targetMonth = date.getUTCMonth() + months;
-  const first = new Date(Date.UTC(date.getUTCFullYear(), targetMonth, 1, date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(), date.getUTCMilliseconds()));
-  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  first.setUTCDate(Math.min(date.getUTCDate(), lastDay));
-  return first;
+async function paystackApi(path: string, method = "GET", body?: Record<string, unknown>) {
+  const payload = await paystackApiEnvelope(path, method, body);
+  return payload.data;
 }
 
 async function readBody(req: Request) {
@@ -732,8 +728,8 @@ serve(async (req: Request) => {
         if (value !== undefined && value !== null && String(value).trim()) params.set(key, String(value).trim());
       }
       if (!params.has("limit")) params.set("limit", "50");
-      const data = await paystackApi("/integration/webhooks/events?" + params.toString());
-      return response({ data: data || [], meta: data?.meta || null });
+      const payload = await paystackApiEnvelope("/integration/webhooks/events?" + params.toString());
+      return response({ data: payload.data || [], meta: payload.meta || null });
     }
 
     if (body.action === "paystack-event-lookup") {
