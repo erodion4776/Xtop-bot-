@@ -76,24 +76,41 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
     const cleaned = query
       .replace(/^(?:hello|hi|please|can you|could you|i want|i need|show me|find me|help me find)\s+/i, "")
       .trim();
+    const budgetMatch = cleaned.match(/(?:under|below|less than|up to|maximum|max|within)\s*₦?\s*([\d,.]+)\s*(k|thousand)?/i);
+    let maximumPrice: number | null = null;
+    if (budgetMatch) {
+      maximumPrice = Number(budgetMatch[1].replace(/,/g, "")) * (/^(?:k|thousand)$/i.test(budgetMatch[2] || "") ? 1000 : 1);
+    }
     const searchText = cleaned
-      .replace(/(?:under|below|less than|up to|maximum|max|within)\\s*₦?\\s*[\\d,.]+\\s*(?:k|thousand)?/gi, "")
-      .replace(/\\b(?:a good|good|cheap|affordable|best|the|some|any)\\b/gi, "")
+      .replace(/(?:under|below|less than|up to|maximum|max|within)\s*₦?\s*[\d,.]+\s*(?:k|thousand)?/gi, "")
+      .replace(/\b(?:a good|good|cheap|affordable|best|the|some|any)\b/gi, "")
       .trim();
-    const generic = !searchText || /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i.test(searchText) ||
-      /^(?:shopping|shop)\\s+(?:on|with)\\s+sabi(?:\\s+discover)?$/i.test(searchText);
+    const generic = !searchText ||
+      /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i.test(searchText) ||
+      /^(?:shopping|shop)\s+(?:on|with)\s+sabi(?:\s+discover)?$/i.test(searchText);
     const { data, error } = await db.rpc("sabi_get_public_marketplace_products_v3", {
       p_search: generic ? null : searchText.slice(0, 120),
       p_category: null,
-      p_limit: 6,
+      p_limit: 30,
       p_offset: 0,
-      p_sort: "featured",
+      p_sort: maximumPrice !== null ? "price-asc" : "featured",
     });
     if (error) {
       console.error("[SABI_AI_WHATSAPP] Marketplace search failed:", error.message);
       return [];
     }
-    return (Array.isArray(data) ? data : []) as MarketplaceProduct[];
+    let products = (Array.isArray(data) ? data : []) as MarketplaceProduct[];
+    // Avoid the common false positive where searching "phone" returns headphones.
+    if (/\b(?:phone|smartphone|mobile)\b/i.test(searchText) && !/headphones|earphones/i.test(searchText)) {
+      products = products.filter((p) =>
+        /smart ?phone|mobile phone|iphone|samsung galaxy|redmi|tecno|infinix|itel|oppo|vivo/i.test(p.product_name) ||
+        /phones?\s*(?:&|and)\s*electronics/i.test(p.product_category || "")
+      );
+    }
+    if (maximumPrice !== null && Number.isFinite(maximumPrice)) {
+      products = products.filter((p) => Number(p.product_price) <= maximumPrice!);
+    }
+    return products.slice(0, 6);
   } catch (error) {
     console.error("[SABI_AI_WHATSAPP] Marketplace lookup failed:", error instanceof Error ? error.message : "unknown error");
     return [];
