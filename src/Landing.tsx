@@ -53,15 +53,15 @@ const benefits = [
 ];
 
 const steps = [
-  ["01", "Create your merchant account", "Set up your Sabi dashboard and business details. There is no monthly Sabi subscription."],
+  ["01", "Create your merchant account", "Set up your Sabi dashboard and business details. Start on the free Starter plan or choose a paid plan for a larger monthly AI allowance."],
   ["02", "Add your products", "Upload product names, photos, prices and stock. You can prepare your shop before WhatsApp is connected."],
   ["03", "Connect your business WhatsApp", "Connect an eligible dedicated business number through Meta. Approval and connection time depend on Meta and number eligibility; we do not promise instant activation."]
 ];
 
 const faqs = [
-  ["What does Sabi charge per transaction?", "There is no monthly Sabi subscription. For supported Paystack checkout, Sabi's sales commission is calculated on the product subtotal, not the delivery fee: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500–₦10,000 = ₦130; above ₦10,000 = ₦250. A ₦50 Sabi service fee and the applicable Paystack processing fee are also included where shown in the checkout summary. Delivery is separate. The full amount is displayed before the customer pays."],
-  ["Are there any WhatsApp or Meta charges?", "Meta/WhatsApp may apply third-party messaging charges under its current pricing and account rules. Those charges are separate from a Sabi monthly subscription. Any applicable payment-provider charges are shown in the checkout summary."],
-  ["Is there a monthly subscription or free trial?", "No. Sabi does not require a monthly subscription or paid trial. Transaction and third-party service charges may still apply as explained above."],
+  ["What does Sabi charge per transaction?", "For supported Paystack checkout, Sabi's sales commission is calculated per seller order on the merchandise subtotal, not delivery: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500 up to ₦10,000 = ₦130; above ₦10,000 = ₦250. A ₦50 Sabi service fee and the applicable Paystack processing fee are included where shown in the checkout summary. Delivery is calculated separately. Customers see the full breakdown before paying."],
+  ["Are there any WhatsApp or Meta charges?", "Meta/WhatsApp may apply third-party messaging charges under its current pricing and account rules. Those charges are separate from Sabi subscription fees and AI credits. Paystack processing fees are also separate and are shown in the checkout summary."],
+  ["What are the Sabi subscription plans?", "Starter is free at ₦0 with 50 AI credits per billing month. Growth is ₦5,000 monthly or ₦50,000 annually with 500 credits. Business Pro is ₦12,000 monthly or ₦120,000 annually with 2,000 credits. Enterprise is ₦30,000 monthly or ₦300,000 annually with 10,000 credits. One AI-generated assistant response uses one credit. Eligible merchants may be manually offered a 14-day Growth trial with 250 credits; it does not start automatically. WhatsApp/Meta and payment-processing charges are separate."],
   ["Why does Sabi ask for a dedicated business WhatsApp number?", "Sabi connects to the WhatsApp Business Platform to automate shop conversations. Use a business number you control and are authorised to connect. Keep your personal WhatsApp separate. Meta must approve the connection, and timing can vary; we cannot guarantee approval within a fixed number of minutes."],
   ["Can I prepare my shop before connecting WhatsApp?", "Yes. Create your merchant account and add products first. You can connect an eligible business WhatsApp number later from Settings."],
   ["Do customers need to download an app?", "No extra shopping app is required for the WhatsApp shopping conversation. Customers can chat with your business and follow the product or payment links provided in the order flow."],
