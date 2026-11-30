@@ -47,11 +47,6 @@ import {
 } from "./modules/onboarding.ts";
 
 import {
-  startSabiShopDemo,
-  handleSabiShopDemo,
-} from "./modules/sabi-shop-demo.ts";
-
-import {
   handleProducts,
   showProductsList,
 } from "./modules/products.ts";
@@ -1672,9 +1667,17 @@ export async function routeMessage(
       interactiveId === "sabi_demo" ||
       isSabiDemoRequest(text)
     ) {
-      await startSabiShopDemo(
-        phone,
-        conversation.id,
+      // The public demo now showcases real Sabi Discover listings, not a
+      // separate hard-coded sample catalogue or simulated checkout.
+      if (!contact.id) {
+        await showSabiWelcomeMenu(phone, conversation.id);
+        return;
+      }
+      await handleSabiWhatsAppAI(
+        incoming,
+        "Show me current products on Sabi Discover and demonstrate how shopping works.",
+        contact,
+        { ...conversation, current_module: "SABI_AI" } as Conversation,
       );
       return;
     }
@@ -1684,18 +1687,17 @@ export async function routeMessage(
     // ===================================================
 
     if (currentModule === "SABI_SHOP_DEMO") {
-      const demoHandled =
-        await handleSabiShopDemo(
-          phone,
-          text || interactiveId,
-          conversation.id,
-          conversation.current_state || "",
-          (
-            conversation.context_json || {}
-          ) as Record<string, unknown>,
-        );
-
-      if (demoHandled) return;
+      // Move existing sample-demo sessions into the live AI + Discover flow.
+      const previousDemoContext = (conversation.context_json || {}) as Record<string, unknown>;
+      await updateConversation(
+        conversation.id,
+        {
+          current_module: "SABI_AI",
+          current_state: "ACTIVE",
+          context_json: { ...previousDemoContext, sabi_shop_demo: false },
+        },
+        tenantId,
+      );
     }
 
     // ===================================================
