@@ -123,6 +123,7 @@ export async function interpretMerchantMessage(input: {
   customerMemory?: string[];
   merchantKnowledge?: Array<{ question: string; answer: string }>;
   merchantMemory?: Array<{ category: string; value: string }>;
+  recentProducts?: Array<{ name: string; price: number; stock: number | null }>;
 }): Promise<MerchantAIResult | null> {
   const message = String(input.message || "").trim();
   if (!message || !["IDLE", "CHECKOUT_CONFIRM"].includes(input.state) || directCommand(message)) {
@@ -230,6 +231,8 @@ export async function interpretMerchantMessage(input: {
     "Be warm, concise, natural Nigerian English. Reply in the customer's language style when possible. Keep replies under 650 characters.",
     "Business: " + input.businessName,
     "Live product catalogue (source of truth): " + JSON.stringify(productFacts),
+    "Recently viewed products in chronological order (oldest first, newest last): " + JSON.stringify((input.recentProducts || []).slice(-10)),
+    "Resolve references such as first one, second one, last one, previous one and that one against the recently viewed products when unambiguous. Convert a single referenced product into add <exact product name> x<quantity>. If the reference is ambiguous, ask which item. Never guess.",
     "Customer's current cart: " + JSON.stringify(cartFacts),
   ].join("\n");
 
