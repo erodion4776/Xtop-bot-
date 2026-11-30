@@ -573,6 +573,11 @@ async function handleTenantStoreMessage(
       customerMemory,
       merchantKnowledge,
       merchantMemory,
+      recentProducts: recentViewedProducts.map((product:any)=>({
+        name:String(product.name||""),
+        price:productPrice(product),
+        stock:productStock(product),
+      })),
     });
     if (aiIntent?.type === "reply") {
       await send(aiIntent.reply);
