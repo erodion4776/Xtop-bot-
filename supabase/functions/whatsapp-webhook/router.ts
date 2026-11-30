@@ -455,11 +455,11 @@ async function handleTenantStoreMessage(
 
     // Customers control durable memory. Only explicit "remember ..." requests
     // are saved; passwords, PINs, OTPs and payment-card details are never stored.
-    const rememberMatch = raw.match(/^(?:please\\s+)?remember(?:\\s+that)?\\s+(.{3,240})$/i);
-    const forgetMemory = /^(?:forget(?:\\s+everything)?\\s+(?:you\\s+)?remember(?:\\s+about\\s+me)?|clear\\s+(?:my\\s+)?memory|forget\\s+me)$/i.test(raw.trim());
+    const rememberMatch = raw.match(/^(?:please\s+)?remember(?:\s+that)?\s+(.{3,240})$/i);
+    const forgetMemory = /^(?:forget(?:\s+everything)?\s+(?:you\s+)?remember(?:\s+about\s+me)?|forget\s+my\s+memory|clear\s+(?:my\s+)?memory|forget\s+me)$/i.test(raw.trim());
     if (rememberMatch || forgetMemory) {
       const note = rememberMatch?.[1]?.trim();
-      const sensitive = note && /\\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|token|api key)\\b/i.test(note);
+      const sensitive = note && /\b(password|passcode|otp|one[- ]time code|pin|cvv|card number|bank account|token|api key)\b/i.test(note);
       if (sensitive) {
         await send("I can't save passwords, PINs, OTPs, card details or other security secrets. You can tell me ordinary shopping preferences instead.");
         return;
