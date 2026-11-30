@@ -76,9 +76,14 @@ async function searchSabiDiscover(query: string): Promise<MarketplaceProduct[]> 
     const cleaned = query
       .replace(/^(?:hello|hi|please|can you|could you|i want|i need|show me|find me|help me find)\s+/i, "")
       .trim();
-    const generic = !cleaned || /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i.test(cleaned);
+    const searchText = cleaned
+      .replace(/(?:under|below|less than|up to|maximum|max|within)\\s*₦?\\s*[\\d,.]+\\s*(?:k|thousand)?/gi, "")
+      .replace(/\\b(?:a good|good|cheap|affordable|best|the|some|any)\\b/gi, "")
+      .trim();
+    const generic = !searchText || /^(?:sabi|sabi discover|shopping|shop|browse|marketplace|products|product|what can i buy|what do you sell)$/i.test(searchText) ||
+      /^(?:shopping|shop)\\s+(?:on|with)\\s+sabi(?:\\s+discover)?$/i.test(searchText);
     const { data, error } = await db.rpc("sabi_get_public_marketplace_products_v3", {
-      p_search: generic ? null : cleaned.slice(0, 120),
+      p_search: generic ? null : searchText.slice(0, 120),
       p_category: null,
       p_limit: 6,
       p_offset: 0,
@@ -156,27 +161,6 @@ export async function handleSabiWhatsAppAI(
   const apiKey = Deno.env.get("ARENA_API_KEY") || "";
   const model = Deno.env.get("ARENA_MODEL") || "gpt-6-luna";
 
-  if (!apiKey) {
-    const notice =
-      "Sabi AI is not available at the moment. Please type MENU to use the Sabi options or try again shortly.";
-    const messageId = await sendTextMessage(incoming.from, notice);
-    if (messageId) {
-      await storeMessage(contact.id, "OUTBOUND", "text", notice, messageId, SYSTEM_TENANT_ID);
-      await logBotActivity(
-        incoming.from,
-        "OUTBOUND",
-        "text",
-        "SABI_AI",
-        notice,
-        contact.name || "WhatsApp customer",
-        "",
-        messageId,
-        SYSTEM_TENANT_ID,
-      );
-    }
-    return;
-  }
-
   const existingContext = (conversation.context_json || {}) as Record<string, unknown>;
   const previousHistory = cleanHistory(existingContext.sabi_ai_history);
   const safeMessage = String(message || "").trim().slice(0, 3000);
@@ -192,6 +176,20 @@ export async function handleSabiWhatsAppAI(
   const marketplaceProducts = SHOPPING_INTENT.test(safeMessage)
     ? await searchSabiDiscover(safeMessage)
     : [];
+  if (!apiKey) {
+    let notice = SHOPPING_INTENT.test(safeMessage)
+      ? "I can help you explore products on Sabi Discover. Here are the current listings I found:"
+      : "Sabi AI is not available at the moment. Please type MENU to use the Sabi options or try again shortly.";
+    if (SHOPPING_INTENT.test(safeMessage)) {
+      notice += formatMarketplaceRecommendations(marketplaceProducts);
+    }
+    const messageId = await sendTextMessage(incoming.from, notice);
+    if (messageId) {
+      await storeMessage(contact.id, "OUTBOUND", "text", notice, messageId, SYSTEM_TENANT_ID);
+      await logBotActivity(incoming.from, "OUTBOUND", "text", "SABI_AI", notice, contact.name || "WhatsApp customer", "", messageId, SYSTEM_TENANT_ID);
+    }
+    return;
+  }
   const liveCatalogueContext = marketplaceProducts.length || SHOPPING_INTENT.test(safeMessage)
     ? marketplaceContext(marketplaceProducts)
     : "";
