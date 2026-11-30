@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
         .eq("tenant_id", tenantId)
         .gte("created_at", since)
         .order("created_at", { ascending: false })
-        .limit(1000),
+        .limit(500),
       admin.from("products")
         .select("id, name, stock_quantity")
         .eq("tenant_id", tenantId)
@@ -211,7 +211,10 @@ Deno.serve(async (req) => {
     if (inventoryError) console.error("Sabi AI inventory analytics load failed:", inventoryError.message);
 
     const recentOrders = orderRows ?? [];
-    const paidOrders = recentOrders.filter((item) => String(item.payment_status || "").toUpperCase() === "PAID");
+    const paidOrders = recentOrders.filter((item) =>
+      String(item.payment_status || "").toUpperCase() === "PAID" &&
+      String(item.status || "").toUpperCase() !== "CANCELLED"
+    );
     const completedOrders = recentOrders.filter((item) => String(item.status || "").toUpperCase() === "COMPLETED");
     const cancelledOrders = recentOrders.filter((item) => String(item.status || "").toUpperCase() === "CANCELLED");
     const pendingOrders = recentOrders.filter((item) => String(item.status || "").toUpperCase() === "PENDING");
@@ -258,7 +261,7 @@ Deno.serve(async (req) => {
       low_stock_threshold_units: 5,
       low_stock_products: lowStock.slice(0, 12).map((item) => ({ name: item.name, stock: item.stock_quantity })),
       out_of_stock_products: outOfStock.slice(0, 12).map((item) => ({ name: item.name, stock: item.stock_quantity })),
-      order_sample_capped_at_1000: recentOrders.length === 1000,
+      order_sample_capped_at_500: recentOrders.length === 500,
     };
   }
 
