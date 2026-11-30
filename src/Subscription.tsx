@@ -182,7 +182,7 @@ export default function SubscriptionPage({ tenantId }: { tenantId: string }) {
           <Sparkles size={17} />
           <div>
             <strong>AI credits: {aiUsage ? `${Number(aiUsage.remaining).toLocaleString("en-NG")} remaining of ${Number(aiUsage.included).toLocaleString("en-NG")}` : `${currentPlan.credits.toLocaleString("en-NG")} credits per billing month`}</strong>
-            <p>{aiUsage ? `${Number(aiUsage.used).toLocaleString("en-NG")} used this period · Resets from ${dateLabel(aiUsage.period_start)}.` : aiUsageError || "Loading your live AI credit balance."} WhatsApp / Meta messaging is billed separately.</p>
+            <p>{aiUsage ? `${Number(aiUsage.used).toLocaleString("en-NG")} used this period · Billing period started ${dateLabel(aiUsage.period_start)}.` : aiUsageError || "Loading your live AI credit balance."} WhatsApp / Meta messaging is billed separately.</p>
             {aiUsage && <div className="sabi-ai-credit-progress" role="progressbar" aria-label="AI credits used" aria-valuemin={0} aria-valuemax={Math.max(1, Number(aiUsage.included))} aria-valuenow={Number(aiUsage.used)}><span style={{ width: `${Math.min(100, Math.max(0, Number(aiUsage.used) / Math.max(1, Number(aiUsage.included)) * 100))}%` }} /></div>}
           </div>
         </div>
