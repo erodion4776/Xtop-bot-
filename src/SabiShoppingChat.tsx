@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Package, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Store, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { addToMarketplaceCart, getMarketplaceCart, getSafeProductImageUrl, type SabiMarketplaceCartItem } from "./marketplaceCart";
@@ -70,7 +70,7 @@ function renderInline(text: string, keyPrefix: string) {
     if (/^https?:\/\//i.test(part)) {
       const url = part.replace(/[.,!?;:]+$/, "");
       const trailing = part.slice(url.length);
-      return <React.Fragment key={key}><a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{trailing}</React.Fragment>;
+      return <Fragment key={key}><a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{trailing}</Fragment>;
     }
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={key}>{part.slice(1, -1)}</em>;
@@ -81,7 +81,7 @@ function renderInline(text: string, keyPrefix: string) {
 
 function FormattedMessage({ content }: { content: string }) {
   const lines = content.replace(/\r/g, "").split("\n");
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let list: { type: "ul" | "ol"; items: string[] } | null = null;
   const flushList = () => {
     if (!list) return;
@@ -298,7 +298,7 @@ export default function SabiShoppingChat({
     textareaRef.current?.focus();
   }
 
-  async function sendMessage(event?: React.FormEvent<HTMLFormElement>, overrideText?: string) {
+  async function sendMessage(event?: FormEvent<HTMLFormElement>, overrideText?: string) {
     event?.preventDefault();
     const text = (overrideText ?? draft).trim();
     if (!text || loading) return;
