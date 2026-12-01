@@ -80,7 +80,7 @@ export default function App() {
   const hostname = window.location.hostname.toLowerCase();
   const hostnameParts = hostname.split(".");
   const subdomain = hostname.endsWith(".sabibyxtop.com.ng") ? hostname.slice(0, -".sabibyxtop.com.ng".length) : "";
-  const reservedStoreSubdomains = new Set(["www", "app", "discover", "admin", "connect", "engr", "r", "mail", "api", "status", "help", "support", "auth", "assets"]);
+  const reservedStoreSubdomains = new Set(["www", "app", "discover", "ai", "admin", "connect", "engr", "r", "mail", "api", "status", "help", "support", "auth", "assets"]);
   const isMerchantStoreHost = hostnameParts.length === 3 && Boolean(subdomain) && !reservedStoreSubdomains.has(subdomain);
   const merchantStoreSlug = isMerchantStoreHost ? subdomain : "";
   const isDashboardHost = hostname === "app.sabibyxtop.com.ng";
@@ -101,7 +101,7 @@ export default function App() {
     isSuperAdminHost ||
     window.location.pathname.replace(/\/+$/, "") === "/super-admin";
   const isPasswordRecovery = query.get("recovery") === "1";
-  const isSabiAIPage = query.get("ai") === "1";
+  const isSabiAIPage = hostname === "ai.sabibyxtop.com.ng" || query.get("ai") === "1";
   const isMarketingPage =
     !isDashboardHost &&
     !isMerchantStoreHost &&
