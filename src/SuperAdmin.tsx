@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertCircle, BadgeCheck, MessageCircle, Send,
+  Activity, AlertCircle, BadgeCheck, MessageCircle, Send, BrainCircuit,
   CheckCircle2, ChevronRight, CircleDollarSign, CreditCard, LayoutDashboard,
   LogOut, Menu, MessageSquare, Package, RefreshCw, Search, ShieldCheck,
   ShoppingBag, Store, Users, Wallet, X, Ban, PlayCircle, Mail
@@ -9,7 +9,7 @@ import { supabase } from "./lib/supabase";
 import "./SuperAdmin.css";
 import DropshippingAdmin from "./DropshippingAdmin";
 
-type Page = "Overview" | "Merchants" | "Orders & Payments" | "Paystack Webhooks" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping";
+type Page = "Overview" | "Merchants" | "Orders & Payments" | "Paystack Webhooks" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping" | "AI Training Centre";
 type AIUsageRow = { id: string; tenant_id: string | null; provider: string; model: string; source: string; input_tokens: number; output_tokens: number; cached_input_tokens: number; total_tokens: number; estimated_cost_usd: number | string | null; pricing_status: string; created_at: string };
 type WhatsAppUsageRow = {
   phone_number_id: string; billing_month: string; source_app: string;
@@ -56,6 +56,7 @@ const pages: { label: Page; icon: any }[] = [
   { label: "Activity Log", icon: Activity },
   { label: "WhatsApp Usage", icon: MessageSquare },
   { label: "Platform Controls", icon: ShieldCheck },
+  { label: "AI Training Centre", icon: BrainCircuit },
   { label: "Platform Email", icon: Mail },
   { label: "Delivery Model", icon: Package },
   { label: "Dropshipping", icon: Package },
@@ -97,6 +98,9 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
   const [emailSubject, setEmailSubject] = useState("");
   const [emailContent, setEmailContent] = useState("");
   const [emailCounts, setEmailCounts] = useState({ merchant_count: 0, customer_count: 0 });
+  const [trainingInstructions, setTrainingInstructions] = useState("");
+  const [trainingKnowledge, setTrainingKnowledge] = useState("");
+  const [trainingHistory, setTrainingHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -158,6 +162,11 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
       } else if (target === "Platform Controls") {
         const result = await callAdmin("overview");
         setStats(result.data);
+      } else if (target === "AI Training Centre") {
+        const result = await callAdmin("ai-training-get");
+        setTrainingInstructions(String(result.data?.instructions || ""));
+        setTrainingKnowledge(String(result.data?.knowledge || ""));
+        setTrainingHistory(Array.isArray(result.data?.history) ? result.data.history : []);
       } else if (target === "Platform Email") {
         const result = await callAdmin("email-campaign-data");
         setEmailCampaigns(result.data?.campaigns || []);
@@ -282,6 +291,21 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
   }
 
 
+
+  async function saveAITraining() {
+    if (trainingInstructions.length > 20000 || trainingKnowledge.length > 30000) {
+      setError("Training instructions are limited to 20,000 characters and knowledge notes to 30,000 characters.");
+      return;
+    }
+    if (!window.confirm("Publish these Sabi-wide AI training changes? They will apply to future Sabi AI responses across the platform, while live prices, stock, payments and order records will still come from verified database data.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await callAdmin("ai-training-save", { instructions: trainingInstructions, knowledge: trainingKnowledge });
+      setTrainingHistory(Array.isArray(result.data?.history) ? result.data.history : trainingHistory);
+      setNotice("Sabi AI training published. New AI requests will use the updated global guidance.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not publish Sabi AI training."); }
+    finally { setBusy(false); }
+  }
 
   async function sendPlatformEmail() {
     if (!emailSubject.trim() || emailContent.trim().length < 10) {
@@ -601,6 +625,23 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
                     {emailCampaigns.map((campaign:any)=><tr key={campaign.id}><td><strong>{campaign.subject}</strong></td><td>{campaign.audience}</td><td>{campaign.recipient_count}</td><td>{campaign.sent_count}</td><td>{campaign.failed_count}</td><td><span className={campaign.status==="SENT"?"sa-pill good":campaign.status==="FAILED"?"sa-pill danger":"sa-pill neutral"}>{campaign.status}</span></td><td>{dateLabel(campaign.created_at)}</td></tr>)}
                     {emailCampaigns.length===0 && <tr><td colSpan={7} className="sa-empty">No platform email campaigns have been sent yet.</td></tr>}
                   </tbody></table></div>
+                </div>
+              )}
+              {page === "AI Training Centre" && (
+                <div className="sa-panel">
+                  <div className="sa-panel-head"><div><h2>Train Sabi AI across the platform</h2><p>Owner-managed global instructions and verified platform knowledge. Merchant-specific training remains separate.</p></div><span>Owner only · Global</span></div>
+                  <div className="sa-control-warning"><AlertCircle size={18}/><span>Write stable rules, tone, customer-service behaviour, shopping guidance and platform facts. Do not put changing product prices, stock, payment status, delivery quotes or order details here; Sabi reads those from live records. Training is context for the AI model, not a model-weight fine-tune.</span></div>
+                  <div className="sa-email-form">
+                    <label>Global instructions — how Sabi should behave</label>
+                    <textarea value={trainingInstructions} onChange={(e)=>setTrainingInstructions(e.target.value)} rows={12} maxLength={20000} placeholder={"Example:\nWhen customers ask for a product, understand their needs, compare suitable products from the live catalogue and explain the best value.\n\nUse simple Nigerian English and Nigerian Pidgin when appropriate. Never invent product details or claim an action succeeded unless the system confirms it."}/>
+                    <small>{trainingInstructions.length.toLocaleString("en-NG")} / 20,000 characters</small>
+                    <label>Global knowledge — Sabi policies, processes and approved facts</label>
+                    <textarea value={trainingKnowledge} onChange={(e)=>setTrainingKnowledge(e.target.value)} rows={12} maxLength={30000} placeholder={"Add approved Sabi information, support procedures, onboarding steps, platform policies, checkout explanations and FAQs. Use clear headings and short facts."}/>
+                    <small>{trainingKnowledge.length.toLocaleString("en-NG")} / 30,000 characters</small>
+                    <div className="sa-email-foot"><span>Published guidance applies platform-wide to new AI requests.</span><button className="sa-action good" disabled={busy} onClick={()=>void saveAITraining()}><CheckCircle2 size={15}/> Publish training</button></div>
+                  </div>
+                  <div className="sa-panel-head" style={{marginTop:28}}><div><h2>Recent training versions</h2><p>Previous published snapshots are retained for audit and recovery.</p></div><span>{trainingHistory.length} versions</span></div>
+                  <div className="sa-activity-list">{trainingHistory.map((version:any,index:number)=><div className="sa-activity-row" key={String(version.published_at || index)}><div className="sa-activity-icon"><BrainCircuit size={17}/></div><div className="sa-activity-body"><strong>Version {version.version || trainingHistory.length-index}</strong><span>{version.published_by || "Super Admin"} · {version.published_at ? dateLabel(version.published_at) : "Date unavailable"}</span><p>{String(version.instructions || "").slice(0,220) || "Knowledge-only update"}</p></div></div>)}{trainingHistory.length===0 && <div className="sa-empty">No published training changes yet.</div>}</div>
                 </div>
               )}
               {page === "Platform Controls" && stats && (
