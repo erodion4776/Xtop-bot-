@@ -366,7 +366,7 @@ export default function PublicProduct() {
       )}`
     : "";
   const shopAssistantLink = product?.business_slug
-    ? `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(product.business_slug)}`
+    ? `https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(product.business_slug)}`
     : "";
 
   const unitPrice = Number(product?.product_price || 0);
