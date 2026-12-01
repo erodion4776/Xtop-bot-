@@ -773,7 +773,7 @@ function Dashboard({
                 </div>
 
                 <div className="stat-card">
-                  <span>WhatsApp status</span>
+                  <span>WhatsApp status (optional)</span>
                   <strong className="status-text">
                     {statsLoading
                       ? "Checking..."
@@ -783,8 +783,8 @@ function Dashboard({
                   </strong>
                   <small>
                     {overviewStats.whatsappConnected
-                      ? "Business number connected"
-                      : "Connect your business number"}
+                      ? "Connected; not required for Sabi sales"
+                      : "Your AI shop assistant works without it"}
                   </small>
                 </div>
               </div>
@@ -802,19 +802,19 @@ function Dashboard({
                     <div className="setup-item">
                       <span className="setup-number">1</span>
                       <div>
-                        <strong>Connect WhatsApp</strong>
-                        <p>Link your business WhatsApp number.</p>
+                        <strong>Add and publish your products</strong>
+                        <p>Use accurate descriptions, prices and stock. Your AI shop assistant learns from this catalogue.</p>
                       </div>
-                      <span className="setup-state">{overviewStats.whatsappConnected ? "Connected" : "Pending"}</span>
+                      <span className="setup-state">{overviewStats.products > 0 ? "Started" : "Pending"}</span>
                     </div>
 
                     <div className="setup-item">
                       <span className="setup-number">2</span>
                       <div>
-                        <strong>Add your products</strong>
-                        <p>Build your WhatsApp product catalogue.</p>
+                        <strong>Introduce customers to your AI shop assistant</strong>
+                        <p>Let customers ask questions, understand products and get recommendations before ordering.</p>
                       </div>
-                      <span className="setup-state">{overviewStats.products > 0 ? "Started" : "Pending"}</span>
+                      <span className="setup-state">{overviewStats.products > 0 ? "Ready" : "After products"}</span>
                     </div>
 
                     <div className="setup-item">
@@ -841,6 +841,9 @@ function Dashboard({
                     <ShoppingCart size={18} />
                     View orders
                   </button>
+                  {merchantStoreSlug && <a href={`https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(merchantStoreSlug)}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", marginTop: 8, borderRadius: 10, background: "#edf5e9", color: "#245d39", fontWeight: 700, textDecoration: "none" }}>
+                    <Bot size={18} /> Preview my AI shop assistant
+                  </a>}
                   <a href="https://discover.sabibyxtop.com.ng" target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", marginTop: 8, borderRadius: 10, background: "#e8f4ee", color: "#145c3b", fontWeight: 700, textDecoration: "none" }}>
                     <Store size={18} /> Open Sabi Discover <span style={{ marginLeft: "auto" }}>↗</span>
                   </a>
