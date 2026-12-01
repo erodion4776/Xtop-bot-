@@ -94,7 +94,7 @@ function buildSabiCatalogueReply(
   searchTerms: string[],
   products: Array<Record<string, unknown>>,
 ): SabiCatalogueReply | null {
-  const broadStockQuestion = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(message);
+  const broadStockQuestion = /\b(what products|which products|products do you have|what do you have|what do you sell|what do you stock|what can i buy|show (me )?(your |all )?products|list (your |all )?products|browse products|your catalogue|your catalog|in stock|available products)\b/i.test(message);
   const explicitProductSearch = /\b(laptops?|computers?|desktops?|workstations?|phones?|smartphones?|tablets?|printers?|generators?|speakers?|earbuds?|headphones?|watches?|kettles?|microphones?|gimbals?|power banks?|products?|gifts?|cameras?|chargers?|buy|want to buy|price of|how much is|wooden watches?)\b/i.test(message);
   const productIntent = broadStockQuestion || explicitProductSearch ||
     (searchTerms.length > 0 && products.length > 0) ||
@@ -594,7 +594,7 @@ Deno.serve(async (req) => {
           seller_review_count: item.seller_review_count,
           sold_quantity: item.sold_quantity,
         }));
-        const shopStopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything","tell","about","details","detail","features","feature","benefits","benefit","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","naira"]);
+        const shopStopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything","tell","about","details","detail","features","feature","benefits","benefit","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","naira","sell","selling","your","catalogue","catalog","store"]);
         const terms = [...new Set(shoppingQuery.toLowerCase().split(/[^a-z0-9]+/)
           .filter(term => term.length > 2 && !shopStopWords.has(term) && !/^\d+$/.test(term))
           .map(term => term.endsWith("ies") ? term.slice(0, -3) + "y" : term.endsWith("ches") || term.endsWith("shes") || term.endsWith("sses") || term.endsWith("xes") ? term.slice(0, -2) : term.endsWith("s") && !term.endsWith("ss") ? term.slice(0, -1) : term))].slice(0, 5);
@@ -658,12 +658,12 @@ Deno.serve(async (req) => {
       // requests such as "laptop under 500k for engineering" still match.
       if (!shoppingImageRequest) {
       const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything"]);
-      const contextualStopWords = new Set(["tell","about","details","detail","features","feature","benefits","benefit","difference","differences","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","budget","naira","k"]);
+      const contextualStopWords = new Set(["tell","about","details","detail","features","feature","benefits","benefit","difference","differences","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","budget","naira","k","sell","selling","catalogue","catalog","store"]);
       const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/)
         .filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !contextualStopWords.has(term) && !/^\d+$/.test(term))
         .map(term => term.endsWith("ies") ? term.slice(0, -3) + "y" : term.endsWith("ches") || term.endsWith("shes") || term.endsWith("sses") || term.endsWith("xes") ? term.slice(0, -2) : term.endsWith("s") && !term.endsWith("ss") ? term.slice(0, -1) : term))].slice(0, 5);
       shoppingSearchTerms = searchTerms;
-      const broadCatalogueRequest = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(shoppingQuery) && searchTerms.length === 0;
+      const broadCatalogueRequest = /\b(what products|which products|products do you have|what do you have|what do you sell|what do you stock|what can i buy|show (me )?(your |all )?products|list (your |all )?products|browse products|your catalogue|your catalog|in stock|available products)\b/i.test(shoppingQuery) && searchTerms.length === 0;
       const foundProducts = new Map<string, Record<string, unknown>>();
       if (broadCatalogueRequest) {
         const { data: rows, error: catalogueError } = await admin.rpc("sabi_get_public_marketplace_products_v3", { p_search: null, p_category: null, p_limit: 10, p_offset: 0, p_sort: "featured" });
