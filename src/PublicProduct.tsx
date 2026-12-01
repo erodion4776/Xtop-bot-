@@ -364,6 +364,9 @@ export default function PublicProduct() {
         whatsappMessage
       )}`
     : "";
+  const shopAssistantLink = product?.business_slug
+    ? `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(product.business_slug)}`
+    : "";
 
   const unitPrice = Number(product?.product_price || 0);
   const subtotal = unitPrice * quantity;
@@ -592,7 +595,7 @@ export default function PublicProduct() {
               <button type="button" onClick={() => setCheckoutOpen(true)} style={{...styles.buyNowButton, background: brandColor}}>
                 <CreditCard size={18} /> Buy now
               </button>
-              {whatsappNumber && <a href={whatsappLink} target="_blank" rel="noopener noreferrer" style={styles.whatsappButton}><MessageCircle size={18} aria-hidden="true" /> <span>Chat with seller on WhatsApp</span></a>}
+              {shopAssistantLink && <a href={shopAssistantLink} target="_blank" rel="noopener noreferrer" style={styles.whatsappButton}><Bot size={18} aria-hidden="true" /> <span>Ask this shop’s AI assistant</span></a>}{whatsappNumber && <a href={whatsappLink} target="_blank" rel="noopener noreferrer" style={{...styles.whatsappButton, background:"#fff", color:"#176b4b", border:"1px solid #dceade"}}><MessageCircle size={16} aria-hidden="true" /> <span>Optional WhatsApp contact</span></a>}
               {cartAdded && <a href="/?cart=1" style={styles.viewCartLink}>View cart and checkout</a>}
             </div>
           )}
