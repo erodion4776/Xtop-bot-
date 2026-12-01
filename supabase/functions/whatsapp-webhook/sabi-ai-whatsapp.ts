@@ -294,18 +294,18 @@ export async function handleSabiWhatsAppAI(
     const reply = formatSabiWhatsAppReply(
       "*SABI BY XTOP — CHECKOUT CHARGES*\n\n" +
       "*1. Sabi order commission*\n" +
-      "Calculated on each seller's product subtotal (delivery is excluded):\n" +
+      "For online marketplace orders, calculated separately for each seller on that seller's product subtotal plus actual delivery. For pay-on-delivery orders, the commission basis is the delivery fee only:\n" +
       "• Below ₦1,000: ₦20\n" +
-      "• ₦1,000–₦2,500: ₦70\n" +
-      "• Above ₦2,500–₦10,000: ₦130\n" +
-      "• Above ₦10,000: ₦250\n\n" +
-      "For a cart with multiple sellers, the commission is calculated separately for each seller's order.\n\n" +
+      "• ₦1,000–₦2,500 inclusive: ₦70\n" +
+      "• Above ₦2,500 and below ₦10,000: ₦130\n" +
+      "• ₦10,000 and above: ₦250\n\n" +
+      "For a cart with multiple sellers, the commission is calculated separately for each seller's order. It is a merchant charge deducted from merchant payout, not an extra amount added to the customer's payable total.\n\n" +
       "*2. Customer service fee*\n" +
       "The current checkout calculation includes ₦50.\n\n" +
       "*3. Paystack processing fee*\n" +
       "Calculated automatically using the current Paystack processing formula. The exact amount is displayed in checkout (maximum ₦2,000).\n\n" +
       "*4. Delivery fee*\n" +
-      "Shown separately and calculated from the seller's delivery arrangements. It is not part of the commission.\n\n" +
+      "Shown separately. The actual delivery amount is included in the commission basis for online marketplace orders; for pay-on-delivery orders, commission is based on the delivery fee only.\n\n" +
       "*5. WhatsApp/Meta charges*\n" +
       "Separate usage-based charges; they are not part of marketplace checkout.\n\n" +
       "*6. Merchant subscription*\n" +
