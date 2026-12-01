@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Bot, MessageCircle, Send, ShoppingBag, Sparkles, Store } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUp, Bot, Check, ChevronDown, Compass, Menu, MessageSquare, Plus, Search, Send, ShoppingBag, Sparkles, Store, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import "./SabiShoppingChat.css";
 
@@ -23,6 +23,14 @@ type ShoppingMessage = {
   products?: ShoppingProduct[];
 };
 
+type Conversation = {
+  id: string;
+  title?: string;
+  first_message?: string;
+  updated_at?: string;
+  created_at?: string;
+};
+
 const money = (value: number) => `₦${value.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 
 export default function SabiShoppingChat({
@@ -37,63 +45,79 @@ export default function SabiShoppingChat({
   const [messages, setMessages] = useState<ShoppingMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [conversationId, setConversationId] = useState("");
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, loading]);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function restoreConversation() {
-      if (!signedIn || shopSlug) {
-        setMessages([]);
-        setConversationId("");
-        setLoadingHistory(false);
-        return;
-      }
-      setLoadingHistory(true);
-      const { data, error: historyError } = await supabase.functions.invoke("sabi-ai-core", {
-        body: { action: "history", surface: "discover" },
-      });
-      if (cancelled) return;
-      if (historyError || data?.error) {
-        setError(data?.error || "Your shopping chat history could not be loaded.");
-        setLoadingHistory(false);
-        return;
-      }
-      const latest = (data?.conversations || [])[0];
-      if (latest?.id) {
-        const { data: detail, error: detailError } = await supabase.functions.invoke("sabi-ai-core", {
-          body: { action: "history", surface: "discover", conversation_id: latest.id },
-        });
-        if (!cancelled && !detailError && !detail?.error) {
-          setConversationId(latest.id);
-          setMessages((detail?.messages || []).map((item: { role: "user" | "assistant"; content: string }) => ({
-            role: item.role,
-            content: item.content,
-          })));
-        }
-      }
-      if (!cancelled) setLoadingHistory(false);
+  const loadHistory = useCallback(async (selectLatest = true) => {
+    if (!signedIn || shopSlug) return;
+    setLoadingHistory(true);
+    const { data, error: historyError } = await supabase.functions.invoke("sabi-ai-core", {
+      body: { action: "history", surface: "discover" },
+    });
+    if (historyError || data?.error) {
+      setError(data?.error || "Your chat history could not be loaded.");
+      setLoadingHistory(false);
+      return;
     }
-    restoreConversation();
-    return () => { cancelled = true; };
+    const list: Conversation[] = Array.isArray(data?.conversations) ? data.conversations : [];
+    setConversations(list);
+    if (selectLatest && list[0]?.id) await openConversation(list[0].id);
+    setLoadingHistory(false);
   }, [signedIn, shopSlug]);
+
+  const openConversation = useCallback(async (id: string) => {
+    setLoadingHistory(true);
+    setError("");
+    const { data, error: detailError } = await supabase.functions.invoke("sabi-ai-core", {
+      body: { action: "history", surface: "discover", conversation_id: id },
+    });
+    if (detailError || data?.error) {
+      setError(data?.error || "This conversation could not be opened.");
+    } else {
+      setConversationId(id);
+      setMessages((data?.messages || []).map((item: { role: "user" | "assistant"; content: string }) => ({
+        role: item.role,
+        content: item.content,
+      })));
+      setSidebarOpen(false);
+    }
+    setLoadingHistory(false);
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn || shopSlug) {
+      setMessages([]);
+      setConversationId("");
+      setConversations([]);
+      setLoadingHistory(false);
+      return;
+    }
+    void loadHistory(true);
+  }, [signedIn, shopSlug, loadHistory]);
 
   function startNewChat() {
     setConversationId("");
     setMessages([]);
     setDraft("");
     setError("");
+    setSidebarOpen(false);
+    textareaRef.current?.focus();
   }
 
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = draft.trim();
+  async function sendMessage(event?: React.FormEvent<HTMLFormElement>, overrideText?: string) {
+    event?.preventDefault();
+    const text = (overrideText ?? draft).trim();
     if (!text || loading) return;
     if (!signedIn) {
       onSignIn();
@@ -101,7 +125,7 @@ export default function SabiShoppingChat({
     }
     setDraft("");
     setError("");
-    setMessages(current => [...current, { role: "user", content: text }]);
+    if (overrideText === undefined) setMessages(current => [...current, { role: "user", content: text }]);
     setLoading(true);
     const { data, error: invokeError } = await supabase.functions.invoke("sabi-ai-core", {
       body: {
@@ -113,75 +137,115 @@ export default function SabiShoppingChat({
       },
     });
     if (invokeError || data?.error) {
-      setError(data?.error || invokeError?.message || "Sabi could not complete that shopping search. Please try again.");
+      setError(data?.error || invokeError?.message || "Sabi could not complete that request. Please try again.");
     } else {
-      setConversationId(data.conversation_id || "");
+      const nextId = data.conversation_id || conversationId;
+      setConversationId(nextId);
       setMessages(current => [...current, {
         role: "assistant",
         content: String(data.reply || "I couldn't prepare a response. Please try again."),
         products: Array.isArray(data.products) ? data.products as ShoppingProduct[] : [],
       }]);
+      if (!shopSlug) void loadHistory(false);
     }
     setLoading(false);
   }
 
+  async function copyMessage(content: string, index: number) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedIndex(index);
+      window.setTimeout(() => setCopiedIndex(null), 1600);
+    } catch {
+      setError("Copy is not available in this browser.");
+    }
+  }
+
+  const filteredConversations = conversations.filter(item =>
+    (item.title || item.first_message || "New conversation").toLowerCase().includes(historySearch.toLowerCase())
+  );
+
   return (
-    <section className="sabi-shopping" id="sabi-shopping-assistant" aria-label="Sabi AI shopping assistant">
-      <div className="sabi-shopping-heading">
-        <div className="sabi-shopping-heading-icon"><Sparkles size={22}/></div>
-        <div>
-          <span className="sabi-shopping-eyebrow">SHOPPING, MADE CONVERSATIONAL</span>
-          <h2>{shopSlug ? "Ask this shop’s AI assistant" : "What are you looking for?"}</h2>
-          <p>{shopSlug ? "Ask questions about this merchant’s published products, prices and availability." : "Tell Sabi what you need. It will find products, explain the details and help you compare shops."}</p>
+    <section className={`sabi-chatgpt-shell ${shopSlug ? "merchant-chat" : ""}`} aria-label="Sabi AI assistant">
+      <aside className={`sabi-chatgpt-sidebar ${sidebarOpen ? "is-open" : ""}`}>
+        <div className="sabi-chatgpt-side-brand">
+          <a href="https://ai.sabibyxtop.com.ng" className="sabi-chatgpt-brand">
+            <span className="sabi-chatgpt-brand-mark"><Sparkles size={19}/></span>
+            <span><strong>Sabi AI</strong><small>by XTOP</small></span>
+          </a>
+          <button type="button" className="sabi-chatgpt-icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu"><X size={19}/></button>
         </div>
-        <div className="sabi-shopping-actions"><a className="sabi-shopping-new" href="https://discover.sabibyxtop.com.ng">Browse Discover ↗</a><button type="button" className="sabi-shopping-new" onClick={startNewChat}>New chat</button></div>
-      </div>
-
-      <div className="sabi-shopping-panel">
-        <div className="sabi-shopping-panel-top">
-          <div><span className="sabi-shopping-bot-icon"><Bot size={17}/></span><span><strong>{shopSlug ? "Merchant Shop Assistant" : "Sabi Shopping Assistant"}</strong><small>{shopSlug ? "Product help for this shop" : "AI product guide · Sabi Discover"}</small></span></div>
-          <span className="sabi-shopping-status"><i/> Ready to help</span>
-        </div>
-
-        {!signedIn ? (
-          <div className="sabi-shopping-signin">
-            <div className="sabi-shopping-welcome-icon"><MessageCircle size={24}/></div>
-            <h3>Meet your personal shopping assistant</h3>
-            <p>Ask for recommendations, compare products and get answers based on merchants’ published catalogues. Sign in to start and save your conversations.</p>
-            <button type="button" onClick={onSignIn}>Sign in or create a customer account</button>
+        <button type="button" className="sabi-chatgpt-new-chat" onClick={startNewChat}><Plus size={17}/> New chat</button>
+        <a className="sabi-chatgpt-discover" href="https://discover.sabibyxtop.com.ng"><Compass size={17}/> Explore Sabi Discover <span>↗</span></a>
+        {!shopSlug && (
+          <div className="sabi-chatgpt-history">
+            <div className="sabi-chatgpt-history-heading">Your conversations</div>
+            <label className="sabi-chatgpt-search"><Search size={15}/><input value={historySearch} onChange={event => setHistorySearch(event.target.value)} placeholder="Search chats"/></label>
+            <div className="sabi-chatgpt-history-list">
+              {filteredConversations.map(item => (
+                <button type="button" key={item.id} className={conversationId === item.id ? "active" : ""} onClick={() => void openConversation(item.id)}>
+                  <MessageSquare size={15}/><span>{item.title || item.first_message || "New conversation"}</span>
+                </button>
+              ))}
+              {!loadingHistory && filteredConversations.length === 0 && <p>{historySearch ? "No matching chats" : "Your saved chats will appear here."}</p>}
+            </div>
           </div>
-        ) : (
-          <>
-            <div className="sabi-shopping-messages">
-              {loadingHistory && <p className="sabi-shopping-muted">Restoring your recent shopping chat…</p>}
-              {!loadingHistory && messages.length === 0 && (
-                <div className="sabi-shopping-welcome">
-                  <div className="sabi-shopping-welcome-icon"><ShoppingBag size={23}/></div>
-                  <h3>{shopSlug ? "Welcome! Ask me about this shop’s products." : "Hi! What can I help you find?"}</h3>
-                  <p>{shopSlug ? "I can explain product details, compare items in this shop and check the published prices and stock." : "Describe what you need in your own words. You can include your budget, preferred brand, size or intended use."}</p>
-                  <div className="sabi-shopping-suggestions">
-                    {(shopSlug ? [
-                      "What products do you have?",
-                      "Which product would you recommend for everyday use?",
-                      "Explain the features of your best-selling products.",
-                      "What is currently in stock?",
-                    ] : [
-                      "I need a laptop for engineering work under ₦500,000.",
-                      "Show me affordable shoes for everyday use.",
-                      "I need a gift for a child aged 8.",
-                      "Compare products from different shops.",
-                    ]).map(item => <button type="button" key={item} onClick={() => setDraft(item)}>{item}</button>)}
-                  </div>
-                </div>
-              )}
+        )}
+        <div className="sabi-chatgpt-sidebar-bottom">
+          <a href="https://sabibyxtop.com.ng"><Store size={16}/> About Sabi by XTOP</a>
+          <span>AI that helps you think, learn and shop.</span>
+        </div>
+      </aside>
+
+      {sidebarOpen && <button className="sabi-chatgpt-overlay" type="button" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}/>}
+
+      <div className="sabi-chatgpt-main">
+        <header className="sabi-chatgpt-topbar">
+          <div className="sabi-chatgpt-top-left">
+            <button type="button" className="sabi-chatgpt-icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu size={20}/></button>
+            <button type="button" className="sabi-chatgpt-model" onClick={() => setSidebarOpen(value => !value)}>
+              {shopSlug ? "Shop assistant" : "Sabi AI"} <ChevronDown size={15}/>
+            </button>
+          </div>
+          <a href="https://discover.sabibyxtop.com.ng" className="sabi-chatgpt-top-discover"><ShoppingBag size={16}/> Discover</a>
+        </header>
+
+        <div className="sabi-chatgpt-conversation">
+          {loadingHistory && messages.length === 0 ? (
+            <div className="sabi-chatgpt-loading">Loading your conversations…</div>
+          ) : messages.length === 0 ? (
+            <div className="sabi-chatgpt-welcome">
+              <div className="sabi-chatgpt-welcome-mark"><Sparkles size={27}/></div>
+              <h1>{shopSlug ? "How can I help you shop here?" : "What can I help you with?"}</h1>
+              <p>{shopSlug ? "Ask me about this shop’s products, prices, features and availability." : "Ask anything. Learn something new, solve a problem, create something or discover what to buy."}</p>
+              <div className="sabi-chatgpt-prompt-grid">
+                {(shopSlug ? [
+                  ["Find a product", "What products do you have in stock?"],
+                  ["Compare items", "Compare your best products and explain the differences."],
+                  ["Product advice", "Help me choose the right product for my needs."],
+                  ["Product details", "Explain the features and benefits of your products."],
+                ] : [
+                  ["Learn something", "Explain a difficult topic to me in simple terms."],
+                  ["Write something", "Help me write a clear and professional message."],
+                  ["Solve a problem", "Help me think through a problem step by step."],
+                  ["Shop smarter", "Help me find and compare products on Sabi Discover."],
+                ]).map(([label, prompt]) => (
+                  <button type="button" key={label} onClick={() => setDraft(prompt)}>
+                    <strong>{label}</strong><span>{prompt}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="sabi-chatgpt-messages">
               {messages.map((item, index) => (
-                <div className={`sabi-shopping-message ${item.role}`} key={index}>
-                  {item.role === "assistant" && <span className="sabi-shopping-avatar"><Bot size={15}/></span>}
-                  <div className="sabi-shopping-message-content">
-                    <div className="sabi-shopping-bubble">{item.content}</div>
+                <article className={`sabi-chatgpt-message ${item.role}`} key={index}>
+                  {item.role === "assistant" && <div className="sabi-chatgpt-assistant-mark"><Sparkles size={16}/></div>}
+                  <div className="sabi-chatgpt-message-body">
+                    <div className="sabi-chatgpt-message-text">{item.content}</div>
                     {item.products && item.products.length > 0 && (
-                      <div className="sabi-shopping-recommendations">
-                        <strong className="sabi-shopping-recommendation-title">Products to consider</strong>
+                      <div className="sabi-chatgpt-products">
+                        <div className="sabi-chatgpt-products-heading">Products from Sabi Discover</div>
                         {item.products.map(product => {
                           const price = Number(product.product_price || 0);
                           const stock = Number(product.product_stock || 0);
@@ -189,35 +253,39 @@ export default function SabiShoppingChat({
                             ? `https://${product.business_slug}.sabibyxtop.com.ng/?product=${encodeURIComponent(product.product_id)}`
                             : `https://discover.sabibyxtop.com.ng/?product=${encodeURIComponent(product.product_id)}`;
                           return (
-                            <article className="sabi-shopping-product" key={product.product_id}>
-                              {product.product_image_url ? <img src={product.product_image_url} alt={product.product_name} loading="lazy"/> : <span className="sabi-shopping-product-placeholder"><ShoppingBag size={22}/></span>}
-                              <div className="sabi-shopping-product-info">
+                            <article className="sabi-chatgpt-product" key={product.product_id}>
+                              {product.product_image_url ? <img src={product.product_image_url} alt={product.product_name} loading="lazy"/> : <span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/></span>}
+                              <div className="sabi-chatgpt-product-info">
                                 <strong>{product.product_name}</strong>
-                                <span className="sabi-shopping-product-price">{money(price)}</span>
+                                <b>{money(price)}</b>
                                 <small><Store size={12}/> {product.business_name}</small>
                                 <small className={stock > 0 ? "in-stock" : "out-stock"}>{stock > 0 ? `${stock.toLocaleString("en-NG")} in stock` : "Currently out of stock"}</small>
                                 {product.product_description && <p>{product.product_description}</p>}
-                                <a href={href} target="_blank" rel="noopener noreferrer">View product <ArrowUpRight size={13}/></a>
+                                <a href={href} target="_blank" rel="noopener noreferrer">View product ↗</a>
                               </div>
                             </article>
                           );
                         })}
                       </div>
                     )}
+                    {item.role === "assistant" && <div className="sabi-chatgpt-message-tools"><button type="button" onClick={() => void copyMessage(item.content, index)}>{copiedIndex === index ? <Check size={14}/> : <span>▢</span>}{copiedIndex === index ? "Copied" : "Copy"}</button></div>}
                   </div>
-                </div>
+                </article>
               ))}
-              {loading && <div className="sabi-shopping-typing"><span/><span/><span/> Sabi is checking the marketplace…</div>}
+              {loading && <div className="sabi-chatgpt-thinking"><span/><span/><span/> Sabi is thinking…</div>}
               <div ref={bottomRef}/>
             </div>
-            {error && <div className="sabi-shopping-error" role="alert">{error}</div>}
-            <form className="sabi-shopping-composer" onSubmit={sendMessage}>
-              <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder="Ask Sabi to find or compare a product…" rows={2} maxLength={4000}/>
-              <button type="submit" disabled={!draft.trim() || loading} aria-label="Send message"><Send size={18}/></button>
-              <small>Prices and stock are checked against published Sabi listings. Confirm final details before paying.</small>
-            </form>
-          </>
-        )}
+          )}
+        </div>
+
+        {error && <div className="sabi-chatgpt-error" role="alert">{error}</div>}
+        <div className="sabi-chatgpt-composer-wrap">
+          <form className="sabi-chatgpt-composer" onSubmit={event => void sendMessage(event)}>
+            <textarea ref={textareaRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder="Message Sabi AI" rows={1} maxLength={4000}/>
+            <button type="submit" disabled={!draft.trim() || loading} aria-label="Send message">{loading ? <span className="sabi-chatgpt-send-loading"/> : <ArrowUp size={19}/>}</button>
+          </form>
+          <p>Sabi AI can make mistakes. Check important information and confirm product details before purchasing.</p>
+        </div>
       </div>
     </section>
   );
