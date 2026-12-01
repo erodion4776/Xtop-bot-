@@ -139,7 +139,7 @@ export default function SabiAIPortal() {
   }
 
   const title = mode === "signup" ? "Create your Sabi AI account" : mode === "reset" ? "Reset your password" : mode === "recovery" ? "Choose a new password" : "Welcome back";
-  const subtitle = mode === "signup" ? "Create an account to start chatting and save your conversations." : mode === "reset" ? "We’ll send a secure password reset link to your email." : mode === "recovery" ? "Choose a new password for your Sabi AI account." : "Sign in to continue your private Sabi AI conversations.";
+  const subtitle = mode === "signup" ? "Create a Sabi AI account to chat and save your conversations. To open a merchant workspace, use Register your business above." : mode === "reset" ? "We’ll send a secure password reset link to your email." : mode === "recovery" ? "Choose a new password for your Sabi AI account." : "Sign in to continue your private Sabi AI conversations. Merchant registration is separate; use Register your business above.";
 
   return (
     <main className="sabi-ai-auth-page">
