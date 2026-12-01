@@ -51,7 +51,7 @@ const PRIMARY_PRODUCT_TERMS = new Set([
   "watch", "kettle", "microphone", "gimbal", "power", "bank", "camera",
   "charger", "tv", "pc", "ac", "iphone",
 ]);
-const ACCESSORY_PRODUCT_PATTERN = /\\b(keyboard|mouse|mice|stand|case|bag|backpack|charger|cable|adapter|hub|sleeve|protector|screen guard|monitor|dock|cover)\\b/i;
+const ACCESSORY_PRODUCT_PATTERN = /\b(keyboard|mouse|mice|stand|case|bag|backpack|charger|cable|adapter|hub|sleeve|protector|screen guard|monitor|dock|cover)\b/i;
 const ACCESSORY_SEARCH_TERMS = new Set([
   "keyboard", "mouse", "mice", "stand", "case", "bag", "backpack",
   "charger", "cable", "adapter", "hub", "sleeve", "protector",
