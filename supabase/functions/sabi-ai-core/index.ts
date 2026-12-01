@@ -55,7 +55,7 @@ const ACCESSORY_PRODUCT_PATTERN = /\b(keyboard|mouse|mice|stand|case|bag|backpac
 const ACCESSORY_SEARCH_TERMS = new Set([
   "keyboard", "mouse", "mice", "stand", "case", "bag", "backpack",
   "charger", "cable", "adapter", "hub", "sleeve", "protector",
-  "monitor", "dock", "cover",
+  "monitor", "dock", "cover", "accessory", "accessories",
 ]);
 
 function matchesSabiCatalogueSearch(item: Record<string, unknown>, terms: string[]): boolean {
@@ -71,8 +71,8 @@ function matchesSabiCatalogueSearch(item: Record<string, unknown>, terms: string
   return terms.every((term) => {
     if (!PRIMARY_PRODUCT_TERMS.has(term)) return allText.includes(term);
     if (term === "laptop") {
-      return (name.includes("laptop") || (category.includes("computer") && description.includes("laptop") && !isAccessory)) &&
-        (!isAccessory || asksForAccessory);
+      return name.includes("laptop") ||
+        (category.includes("computer") && description.includes("laptop") && (!isAccessory || asksForAccessory));
     }
     if (term === "desktop" || term === "workstation") {
       return (name.includes(term) || (category.includes("computer") && description.includes(term) && !isAccessory)) &&
