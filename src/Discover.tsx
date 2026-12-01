@@ -422,7 +422,7 @@ export default function Discover() {
 
   return (
     <main className="sabi-discover">
-      <div className="sd-top-strip"><span>Discover trusted Nigerian merchants</span><span><Bot size={13} /> Every shop has its own AI product assistant</span><span><ShieldCheck size={13} /> Verified payment records</span></div>
+      <div className="sd-top-strip"><span>Discover trusted Nigerian merchants</span><span><Bot size={13} /> Ask each shop’s AI assistant about its products</span><span><ShieldCheck size={13} /> Verified payment records</span></div>
       <header className="sd-header">
         <a href="/" className="sd-brand"><img src={LOGO_URL} alt="Sabi by XTOP" /><span><strong>Sabi</strong><small>DISCOVER</small></span></a>
         <form className="sd-search" onSubmit={submitSearch}>
