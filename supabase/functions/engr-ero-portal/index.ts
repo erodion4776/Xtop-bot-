@@ -349,8 +349,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "web_verify_cbt_payment") {
-      const lessonSession = await requireSession(body);
-      if (lessonSession.purpose !== "LESSON") return response({ error: "Your lesson session is not valid for payment verification." }, 403);
+      const lessonToken = String(body.session_token || "");
+      const deviceId = String(body.device_id || "");
+      if (lessonToken.length < 30 || deviceId.length < 12) return response({ error: "Your payment return session is not valid." }, 403);
+      const [lessonHash, deviceHash] = await Promise.all([hash(lessonToken), hash(deviceId)]);
+      const { data: lessonSession, error: lessonSessionError } = await sb.from("engr_ero_portal_sessions").select("*")
+        .eq("session_token_hash", lessonHash).eq("device_hash", deviceHash).maybeSingle();
+      if (lessonSessionError || !lessonSession || lessonSession.purpose !== "LESSON") {
+        return response({ error: "Your payment return session could not be verified. Contact the Learning Centre before paying again." }, 403);
+      }
       const reference = String(body.reference || "").trim();
       if (!reference) return response({ error: "The Paystack transaction reference is missing." }, 400);
       const { data: payment, error: paymentError } = await sb.from("payment_transactions").select("*")
@@ -372,6 +379,9 @@ Deno.serve(async (req: Request) => {
         const { error: updateError } = await sb.from("payment_transactions").update({ status: "SUCCESSFUL", updated_at: new Date().toISOString() })
           .eq("id", payment.id).eq("status", "PENDING");
         if (updateError) throw updateError;
+      }
+      if (new Date(lessonSession.expires_at).getTime() <= Date.now()) {
+        return response({ success: true, access_expired: true, message: "Your ₦1,000 payment has been verified and recorded. Your 48-hour classroom access has ended, so the examination remains locked. Contact the Learning Centre for assistance." });
       }
       const { data: questions, error: questionError } = await sb.from("course_questions")
         .select("id,question,option_a,option_b,option_c,option_d,correct_answer,marks")
