@@ -336,7 +336,7 @@ Deno.serve(async (req) => {
       // Search several meaningful words independently so natural-language
       // requests such as "laptop under 500k for engineering" still match.
       const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products"]);
-      const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => term.length > 2 && !stopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
+      const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
       const foundProducts = new Map<string, Record<string, unknown>>();
       for (const term of searchTerms) {
         const { data: rows, error: searchError } = await admin.rpc(
