@@ -59,6 +59,19 @@ const navigation = [
 const LOGO_URL =
   "https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png";
 
+async function readEdgeFunctionErrorPayload(error: unknown): Promise<Record<string, unknown> | null> {
+  const context = (error as { context?: unknown } | null)?.context as
+    | { json?: () => Promise<unknown> }
+    | undefined;
+  if (!context || typeof context.json !== "function") return null;
+  try {
+    const body = await context.json();
+    return body && typeof body === "object" ? body as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -205,13 +218,13 @@ export default function App() {
 
       if (cancelled) return;
 
-      if (error || !data?.success || !data?.tenant_id) {
+      const errorPayload = error ? await readEdgeFunctionErrorPayload(error) : null;
+      const responseData = data || errorPayload;
+      if (error || !responseData?.success || !responseData?.tenant_id) {
         registeredUser.current = "";
 
         setRegistrationError(
-          data?.error ||
-            error?.message ||
-            "Unable to load your merchant workspace."
+          String(responseData?.error || error?.message || "Unable to load your merchant workspace.")
         );
 
         setRegistering(false);
@@ -299,12 +312,14 @@ export default function App() {
         },
       });
       if (authUserId.current !== currentUserId) return;
-      if (error || !data?.success || !data?.tenant_id) {
-        setRegistrationError(data?.error || error?.message || "We could not finish creating your merchant workspace. Please try again.");
+      const errorPayload = error ? await readEdgeFunctionErrorPayload(error) : null;
+      const responseData = data || errorPayload;
+      if (error || !responseData?.success || !responseData?.tenant_id) {
+        setRegistrationError(String(responseData?.error || error?.message || "We could not finish creating your merchant workspace. Please try again."));
         return;
       }
       registeredUser.current = currentUserId;
-      setTenantId(data.tenant_id);
+      setTenantId(String(responseData.tenant_id));
       setRegistrationError("");
       setRegistering(false);
       const nextUrl = new URL(window.location.href);
