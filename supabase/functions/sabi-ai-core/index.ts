@@ -157,6 +157,7 @@ function buildSabiCatalogueReply(
   }
 
   const money = (value: unknown) => {
+    if (value === null || value === undefined || value === "") return "Price not provided in the catalogue";
     const amount = Number(value);
     return Number.isFinite(amount) && amount >= 0
       ? "₦" + amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })
