@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   LayoutDashboard,
@@ -65,6 +66,10 @@ export default function App() {
   const [tenantId, setTenantId] = useState("");
   const [registrationError, setRegistrationError] = useState("");
   const [registrationRetry, setRegistrationRetry] = useState(0);
+  const [registrationOwnerName, setRegistrationOwnerName] = useState("");
+  const [registrationBusinessName, setRegistrationBusinessName] = useState("");
+  const [registrationPersonalWhatsApp, setRegistrationPersonalWhatsApp] = useState("");
+  const [submittingMerchantDetails, setSubmittingMerchantDetails] = useState(false);
   const [planRouteCode, setPlanRouteCode] = useState(() => new URLSearchParams(window.location.search).get("plan"));
 
   const registeredUser = useRef("");
@@ -235,6 +240,14 @@ export default function App() {
     isSabiAIPage
   ]);
 
+  useEffect(() => {
+    if (!session?.user?.id || !/registration details are incomplete|owner name and business name/i.test(registrationError)) return;
+    const metadata = session.user.user_metadata || {};
+    setRegistrationOwnerName((current) =>
+      current || String(metadata.owner_name || metadata.full_name || metadata.name || "")
+    );
+  }, [session?.user?.id, registrationError]);
+
   async function refreshSession() {
     const { data } = await supabase.auth.getSession();
     setSession(data.session);
@@ -245,7 +258,58 @@ export default function App() {
     setSession(null);
     setTenantId("");
     setRegistrationError("");
+    setRegistrationOwnerName("");
+    setRegistrationBusinessName("");
+    setRegistrationPersonalWhatsApp("");
     registeredUser.current = "";
+  }
+
+  async function completeMerchantRegistration(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session?.user?.id) {
+      setRegistrationError("Sign in before completing your merchant registration.");
+      return;
+    }
+    const ownerName = registrationOwnerName.trim();
+    const businessName = registrationBusinessName.trim();
+    const personalWhatsApp = registrationPersonalWhatsApp.replace(/\\D/g, "");
+    if (!ownerName || !businessName) {
+      setRegistrationError("Enter the owner's full name and business name.");
+      return;
+    }
+    if (personalWhatsApp && personalWhatsApp.length < 10) {
+      setRegistrationError("Enter a valid personal WhatsApp number or leave it blank.");
+      return;
+    }
+
+    setSubmittingMerchantDetails(true);
+    setRegistrationError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("merchant-register", {
+        body: {
+          session_token: registrationToken || null,
+          owner_name: ownerName,
+          business_name: businessName,
+          personal_whatsapp: personalWhatsApp || null,
+        },
+      });
+      if (error || !data?.success || !data?.tenant_id) {
+        setRegistrationError(data?.error || error?.message || "We could not finish creating your merchant workspace. Please try again.");
+        return;
+      }
+      registeredUser.current = session.user.id;
+      setTenantId(data.tenant_id);
+      setRegistrationError("");
+      setRegistering(false);
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete("signup");
+      nextUrl.searchParams.delete("session_token");
+      window.history.replaceState({}, document.title, nextUrl.pathname + nextUrl.search + nextUrl.hash);
+    } catch (cause) {
+      setRegistrationError(cause instanceof Error ? cause.message : "We could not finish creating your merchant workspace.");
+    } finally {
+      setSubmittingMerchantDetails(false);
+    }
   }
 
   if (isSabiAIPage) {
@@ -326,28 +390,71 @@ export default function App() {
   }
 
   if (registrationError) {
+    const missingBusinessDetails = /registration details are incomplete|owner name and business name/i.test(registrationError);
+    const showMerchantDetailsForm = missingBusinessDetails ||
+      Boolean(registrationOwnerName.trim() && registrationBusinessName.trim());
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <h2>Workspace setup issue</h2>
-
-          <div className="auth-message" role="alert">
-            {registrationError}
-          </div>
-
-          <button
-            className="auth-submit"
-            onClick={() => {
-              registeredUser.current = "";
-              setRegistrationError("");
-              setTenantId("");
-              setRegistering(true);
-              setRegistrationRetry((value) => value + 1);
-            }}
-          >
-            Try again
-          </button>
-
+          {showMerchantDetailsForm ? (
+            <>
+              <h2>Complete your merchant registration</h2>
+              <div className="auth-notice">
+                <strong>Use your existing Sabi login.</strong>
+                <p>Your Sabi AI account can also have a merchant workspace. Enter your business details below; you do not need a second email account.</p>
+              </div>
+              <form onSubmit={completeMerchantRegistration}>
+                <label>Owner's full name *</label>
+                <input
+                  value={registrationOwnerName}
+                  onChange={(event) => setRegistrationOwnerName(event.target.value)}
+                  placeholder="Your full name"
+                  autoComplete="name"
+                  maxLength={120}
+                  required
+                />
+                <label>Business name *</label>
+                <input
+                  value={registrationBusinessName}
+                  onChange={(event) => setRegistrationBusinessName(event.target.value)}
+                  placeholder="Your business name"
+                  maxLength={160}
+                  required
+                />
+                <label>Personal WhatsApp number (optional)</label>
+                <input
+                  type="tel"
+                  value={registrationPersonalWhatsApp}
+                  onChange={(event) => setRegistrationPersonalWhatsApp(event.target.value)}
+                  placeholder="e.g. 08012345678"
+                  autoComplete="tel"
+                />
+                {!missingBusinessDetails && registrationError && (
+                  <div className="auth-message" role="alert">{registrationError}</div>
+                )}
+                <button className="auth-submit" type="submit" disabled={submittingMerchantDetails}>
+                  {submittingMerchantDetails ? "Creating your workspace…" : "Complete merchant registration"}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h2>Workspace setup issue</h2>
+              <div className="auth-message" role="alert">{registrationError}</div>
+              <button
+                className="auth-submit"
+                onClick={() => {
+                  registeredUser.current = "";
+                  setRegistrationError("");
+                  setTenantId("");
+                  setRegistering(true);
+                  setRegistrationRetry((value) => value + 1);
+                }}
+              >
+                Try again
+              </button>
+            </>
+          )}
           <button className="forgot-password" onClick={logout}>
             Log out
           </button>
