@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Bot, Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { supabase } from "./lib/supabase";
-import SabiAI from "./SabiAI";
 import SabiShoppingChat from "./SabiShoppingChat";
 
 const LOGO_URL = "https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png";
@@ -115,12 +114,12 @@ export default function SabiAIPortal() {
       <main className="sabi-ai-portal">
         <header className="sabi-ai-portal-header">
           <a href="/" className="sabi-ai-portal-brand"><img src={LOGO_URL} alt="Sabi by XTOP" /><span>Sabi <small>by XTOP</small></span></a>
-          <div className="sabi-ai-portal-user"><span>{session.user.email}</span><button type="button" onClick={logout}>Sign out</button></div>
+          <div className="sabi-ai-portal-user"><a href="https://discover.sabibyxtop.com.ng" className="sabi-ai-discover-link">Explore Discover</a><span>{session.user.email}</span><button type="button" onClick={logout}>Sign out</button></div>
         </header>
         <div className="sabi-ai-portal-content">
-          {shopSlug ? <SabiShoppingChat signedIn={true} onSignIn={() => {}} shopSlug={shopSlug} /> : <SabiAI tenantId="" />}
+          <SabiShoppingChat signedIn={true} onSignIn={() => {}} shopSlug={shopSlug || undefined} />
         </div>
-        <footer className="sabi-ai-portal-footer">Sabi AI · Powered by Arena · XTOP Retail Technologies</footer>
+        <footer className="sabi-ai-portal-footer"><a href="https://discover.sabibyxtop.com.ng">Browse all shops and products on Sabi Discover ↗</a><span>Sabi AI · Powered by Arena · XTOP Retail Technologies</span></footer>
       </main>
     );
   }
@@ -130,7 +129,7 @@ export default function SabiAIPortal() {
 
   return (
     <main className="sabi-ai-auth-page">
-      <a href="/" className="sabi-ai-back-home"><ArrowLeft size={16} /> Back to Sabi by XTOP</a>
+      <div className="sabi-ai-auth-nav"><a href="/" className="sabi-ai-back-home"><ArrowLeft size={16} /> Sabi AI</a><a href="https://discover.sabibyxtop.com.ng" className="sabi-ai-discover-link">Explore Sabi Discover ↗</a></div>
       <section className="sabi-ai-auth-card">
         <div className="sabi-ai-auth-brand"><img src={LOGO_URL} alt="Sabi by XTOP" /><span><strong>Sabi AI</strong><small>Your intelligent business and shopping assistant</small></span></div>
         <div className="sabi-ai-auth-icon"><Bot size={24} /></div>
@@ -150,7 +149,7 @@ export default function SabiAIPortal() {
         {mode !== "recovery" && mode !== "reset" && <p className="sabi-ai-auth-switch">{mode === "login" ? "New to Sabi AI?" : "Already have an account?"} <button type="button" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "Create account" : "Sign in"}</button></p>}
         <p className="sabi-ai-auth-legal">By continuing, you agree to use Sabi AI responsibly. Never share passwords, OTPs or payment PINs in chat.</p>
       </section>
-      <p className="sabi-ai-auth-footer">XTOP Retail Technologies · Sabi by XTOP</p>
+      <p className="sabi-ai-auth-footer"><a href="https://discover.sabibyxtop.com.ng">Explore products and shops on Sabi Discover ↗</a><br/>XTOP Retail Technologies · Sabi by XTOP</p>
     </main>
   );
 }
