@@ -1,59 +1,102 @@
-.sabi-shopping{max-width:1190px;margin:18px auto 0;padding:0 0 4px;color:#20372a;font-family:Inter,Arial,sans-serif}
-.sabi-shopping-heading{display:flex;align-items:center;gap:13px;margin-bottom:12px}
-.sabi-shopping-heading-icon{width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;background:#e8f4e8;color:#176b4b}
-.sabi-shopping-heading h2{margin:3px 0 4px;color:#173b2c;font-size:23px;letter-spacing:-.5px}
-.sabi-shopping-heading p{margin:0;color:#718077;font-size:11px;line-height:1.5}
-.sabi-shopping-eyebrow{color:#6b8652;font-size:9px;font-weight:900;letter-spacing:1.4px}
-.sabi-shopping-new{margin-left:auto;padding:9px 13px;border:1px solid #d5e4d8;border-radius:6px;background:#fff;color:#176b4b;font-size:10px;font-weight:800}
-.sabi-shopping-panel{overflow:hidden;border:1px solid #dce8df;border-radius:11px;background:#fff;box-shadow:0 10px 30px #173f2e0c}
-.sabi-shopping-panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid #edf1ed;background:#fbfdfb}
-.sabi-shopping-panel-top>div{display:flex;align-items:center;gap:9px}
-.sabi-shopping-bot-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#173f2e;color:#fff}
-.sabi-shopping-panel-top strong,.sabi-shopping-panel-top small{display:block}
-.sabi-shopping-panel-top strong{font-size:11px;color:#234533}
-.sabi-shopping-panel-top small{margin-top:3px;color:#849188;font-size:9px}
-.sabi-shopping-status{display:flex;align-items:center;gap:6px;color:#54815c;font-size:9px;font-weight:750}
-.sabi-shopping-status i{width:7px;height:7px;border-radius:50%;background:#3da66a}
-.sabi-shopping-messages{max-height:560px;min-height:280px;overflow-y:auto;padding:17px;background:linear-gradient(180deg,#fff,#fbfdfb)}
-.sabi-shopping-welcome,.sabi-shopping-signin{max-width:620px;margin:13px auto 18px;text-align:center}
-.sabi-shopping-welcome-icon{width:48px;height:48px;margin:0 auto 11px;display:grid;place-items:center;border-radius:15px;background:#eff7ed;color:#176b4b}
-.sabi-shopping-welcome h3,.sabi-shopping-signin h3{margin:0 0 7px;color:#1d3b2b;font-size:17px}
-.sabi-shopping-welcome p,.sabi-shopping-signin p{margin:0 auto;color:#77847b;font-size:11px;line-height:1.6}
-.sabi-shopping-suggestions{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:16px}
-.sabi-shopping-suggestions button{max-width:280px;padding:9px 11px;border:1px solid #dce9de;border-radius:18px;background:#fff;color:#42664e;font-size:10px;text-align:left}
-.sabi-shopping-message{display:flex;align-items:flex-start;gap:8px;margin:13px 0}
-.sabi-shopping-message.user{justify-content:flex-end}
-.sabi-shopping-avatar{width:27px;height:27px;flex:0 0 auto;display:grid;place-items:center;border-radius:9px;background:#eaf4e9;color:#176b4b}
-.sabi-shopping-message-content{max-width:min(760px,88%);min-width:0}
-.sabi-shopping-bubble{padding:11px 13px;border-radius:12px;background:#f1f6f1;color:#304337;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
-.sabi-shopping-message.user .sabi-shopping-bubble{background:#173f2e;color:#fff;border-bottom-right-radius:4px}
-.sabi-shopping-message.assistant .sabi-shopping-bubble{border-bottom-left-radius:4px}
-.sabi-shopping-recommendations{display:grid;gap:8px;margin-top:10px}
-.sabi-shopping-recommendation-title{color:#34583f;font-size:10px}
-.sabi-shopping-product{display:flex;gap:10px;padding:9px;border:1px solid #e5ece5;border-radius:8px;background:#fff}
-.sabi-shopping-product>img,.sabi-shopping-product-placeholder{width:82px;height:82px;flex:0 0 auto;object-fit:cover;border-radius:6px;background:#f1f5f1}
-.sabi-shopping-product-placeholder{display:grid;place-items:center;color:#8aa18e}
-.sabi-shopping-product-info{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:4px}
-.sabi-shopping-product-info>strong{color:#263d2e;font-size:11px}
-.sabi-shopping-product-price{color:#176b4b;font-size:12px;font-weight:900}
-.sabi-shopping-product-info small{display:flex;align-items:center;gap:4px;color:#78877c;font-size:9px}
-.sabi-shopping-product-info small.in-stock{color:#39804b}.sabi-shopping-product-info small.out-stock{color:#b15b36}
-.sabi-shopping-product-info p{margin:2px 0;color:#748178;font-size:9px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sabi-shopping-product-info a{display:inline-flex;align-items:center;gap:4px;margin-top:2px;color:#176b4b;font-size:9px;font-weight:850}
-.sabi-shopping-typing{display:flex;align-items:center;gap:5px;margin:12px 0 4px 35px;color:#829087;font-size:10px}
-.sabi-shopping-typing span{width:5px;height:5px;border-radius:50%;background:#6c9b75;animation:sabiShoppingPulse 1s infinite alternate}
-.sabi-shopping-typing span:nth-child(2){animation-delay:.2s}.sabi-shopping-typing span:nth-child(3){animation-delay:.4s}
-@keyframes sabiShoppingPulse{to{opacity:.25;transform:translateY(-3px)}}
-.sabi-shopping-composer{position:relative;display:grid;grid-template-columns:1fr 42px;gap:8px;padding:12px 14px;border-top:1px solid #edf1ed;background:#fff}
-.sabi-shopping-composer textarea{width:100%;resize:vertical;min-height:48px;max-height:130px;padding:11px 12px;border:1px solid #d9e4db;border-radius:8px;outline:none;color:#263d2e;font:inherit;font-size:11px;line-height:1.5}
-.sabi-shopping-composer textarea:focus{border-color:#83ad8c;box-shadow:0 0 0 3px #e9f4e9}
-.sabi-shopping-composer>button{width:42px;height:42px;align-self:start;display:grid;place-items:center;border:0;border-radius:8px;background:#176b4b;color:#fff}
-.sabi-shopping-composer>button:disabled{opacity:.45;cursor:not-allowed}
-.sabi-shopping-composer>small{grid-column:1/-1;color:#8b968e;font-size:8px}
-.sabi-shopping-error{margin:0 14px 10px;padding:9px 11px;border-radius:6px;background:#fff2ee;color:#a54a32;font-size:10px}
-.sabi-shopping-muted{color:#87938a;font-size:10px;text-align:center}
-.sabi-shopping-signin{padding:27px 18px}
-.sabi-shopping-signin>button{margin-top:15px;padding:11px 16px;border:0;border-radius:6px;background:#176b4b;color:#fff;font-size:10px;font-weight:850}
-@media(max-width:760px){.sabi-shopping{margin:12px 10px 0}.sabi-shopping-heading{align-items:flex-start;gap:9px}.sabi-shopping-heading-icon{width:36px;height:36px;border-radius:10px}.sabi-shopping-heading h2{font-size:18px}.sabi-shopping-heading p{font-size:10px}.sabi-shopping-new{padding:7px 9px;font-size:9px}.sabi-shopping-panel-top{padding:10px 11px}.sabi-shopping-messages{min-height:240px;max-height:490px;padding:11px}.sabi-shopping-message-content{max-width:90%}.sabi-shopping-product>img,.sabi-shopping-product-placeholder{width:68px;height:68px}.sabi-shopping-product{gap:8px;padding:7px}.sabi-shopping-composer{padding:9px;grid-template-columns:1fr 38px}.sabi-shopping-composer>button{width:38px;height:38px}.sabi-shopping-suggestions{justify-content:flex-start}.sabi-shopping-suggestions button{max-width:100%;font-size:9px}}
-
-.sabi-shopping-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sabi-shopping-actions a{text-decoration:none;display:inline-flex;align-items:center}
+/* ChatGPT-inspired Sabi AI workspace */
+.sabi-chatgpt-shell{display:flex;width:100%;height:min(790px,calc(100vh - 150px));min-height:560px;overflow:hidden;border:1px solid #e5e7eb;border-radius:16px;background:#fff;color:#262626;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 12px 38px rgba(0,0,0,.06)}
+.sabi-chatgpt-sidebar{position:relative;z-index:3;display:flex;flex:0 0 258px;flex-direction:column;min-width:0;padding:15px 12px;background:#f7f7f8;color:#242424}
+.sabi-chatgpt-side-brand{display:flex;align-items:center;justify-content:space-between;margin:0 2px 18px}
+.sabi-chatgpt-brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.sabi-chatgpt-brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#145c3b;color:#fff}
+.sabi-chatgpt-brand strong,.sabi-chatgpt-brand small{display:block}.sabi-chatgpt-brand strong{font-size:15px;font-weight:750;letter-spacing:-.3px}.sabi-chatgpt-brand small{margin-top:1px;color:#777;font-size:10px}
+.sabi-chatgpt-icon-button{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:#555;cursor:pointer}.sabi-chatgpt-icon-button:hover{background:#e9e9eb}
+.sabi-chatgpt-new-chat,.sabi-chatgpt-discover{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 11px;border:1px solid #e2e2e5;border-radius:10px;background:#fff;color:#292929;text-align:left;text-decoration:none;font-size:12px;font-weight:650;cursor:pointer}
+.sabi-chatgpt-new-chat:hover,.sabi-chatgpt-discover:hover{background:#f0f2f0}
+.sabi-chatgpt-discover{margin-top:8px;border-color:transparent;background:transparent;color:#4c6656}.sabi-chatgpt-discover span{margin-left:auto}
+.sabi-chatgpt-history{display:flex;flex:1;min-height:0;flex-direction:column;margin-top:24px}
+.sabi-chatgpt-history-heading{margin:0 8px 9px;color:#777;font-size:10px;font-weight:750;letter-spacing:.35px}
+.sabi-chatgpt-search{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid #e5e5e7;border-radius:8px;background:#fff;color:#888}
+.sabi-chatgpt-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#333;font:inherit;font-size:11px}
+.sabi-chatgpt-history-list{display:flex;flex:1;flex-direction:column;gap:3px;overflow:auto;margin-top:8px}
+.sabi-chatgpt-history-list button{display:flex;align-items:center;gap:9px;min-height:37px;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:#555;text-align:left;font-size:11px;cursor:pointer}
+.sabi-chatgpt-history-list button:hover,.sabi-chatgpt-history-list button.active{background:#e9e9eb;color:#222}
+.sabi-chatgpt-history-list button svg{flex:0 0 auto;color:#888}
+.sabi-chatgpt-history-list button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sabi-chatgpt-history-list p{padding:0 8px;color:#888;font-size:11px;line-height:1.5}
+.sabi-chatgpt-sidebar-bottom{display:flex;flex-direction:column;gap:10px;padding:12px 5px 2px;border-top:1px solid #e5e5e7}
+.sabi-chatgpt-sidebar-bottom a{display:flex;align-items:center;gap:8px;color:#555;text-decoration:none;font-size:11px;font-weight:650}
+.sabi-chatgpt-sidebar-bottom span{color:#999;font-size:9px}
+.sabi-chatgpt-main{position:relative;display:flex;flex:1;min-width:0;flex-direction:column;background:#fff}
+.sabi-chatgpt-topbar{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 21px;border-bottom:1px solid #f0f0f0}
+.sabi-chatgpt-top-left{display:flex;align-items:center;gap:8px}
+.sabi-chatgpt-model{display:flex;align-items:center;gap:7px;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:#333;font-size:13px;font-weight:700;cursor:pointer}
+.sabi-chatgpt-model:hover{background:#f6f6f6}
+.sabi-chatgpt-top-discover{display:flex;align-items:center;gap:7px;color:#356447;text-decoration:none;font-size:11px;font-weight:700}
+.sabi-chatgpt-conversation{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.sabi-chatgpt-welcome{display:flex;max-width:760px;min-height:100%;flex-direction:column;align-items:center;justify-content:center;margin:auto;padding:40px 24px 28px;text-align:center}
+.sabi-chatgpt-welcome-mark{width:52px;height:52px;display:grid;place-items:center;margin-bottom:18px;border:1px solid #e7eee8;border-radius:17px;background:#f4f8f4;color:#176b4b}
+.sabi-chatgpt-welcome h1{margin:0 0 9px;color:#262626;font-size:clamp(23px,3vw,30px);font-weight:650;letter-spacing:-1px}
+.sabi-chatgpt-welcome>p{max-width:530px;margin:0;color:#777;font-size:13px;line-height:1.65}
+.sabi-chatgpt-prompt-grid{display:grid;width:min(100%,590px);grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:31px}
+.sabi-chatgpt-prompt-grid button{display:flex;min-height:77px;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:12px 14px;border:1px solid #e8e8e8;border-radius:12px;background:#fff;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.sabi-chatgpt-prompt-grid button:hover{border-color:#cbd9ce;background:#f9fbf9}
+.sabi-chatgpt-prompt-grid strong{color:#333;font-size:11px;font-weight:700}.sabi-chatgpt-prompt-grid span{color:#888;font-size:10px;line-height:1.45}
+.sabi-chatgpt-messages{width:min(100%,820px);margin:0 auto;padding:24px 25px 30px}
+.sabi-chatgpt-message{display:flex;align-items:flex-start;gap:12px;margin:0 0 25px}
+.sabi-chatgpt-message.user{justify-content:flex-end}
+.sabi-chatgpt-assistant-mark{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;margin-top:1px;border:1px solid #e3ece5;border-radius:9px;background:#f0f6f1;color:#176b4b}
+.sabi-chatgpt-message-body{max-width:min(690px,88%);min-width:0}
+.sabi-chatgpt-message.user .sabi-chatgpt-message-body{max-width:min(590px,85%)}
+.sabi-chatgpt-message-text{color:#303030;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.sabi-chatgpt-message.user .sabi-chatgpt-message-text{padding:10px 15px;border-radius:18px;background:#f4f4f4;color:#262626}
+.sabi-chatgpt-message-tools{display:flex;gap:8px;margin-top:8px}
+.sabi-chatgpt-message-tools button{display:flex;align-items:center;gap:5px;padding:4px 6px;border:0;border-radius:6px;background:transparent;color:#888;font-size:10px;cursor:pointer}
+.sabi-chatgpt-message-tools button:hover{background:#f2f2f2;color:#444}
+.sabi-chatgpt-products{display:grid;gap:9px;margin-top:15px}
+.sabi-chatgpt-products-heading{color:#555;font-size:11px;font-weight:750}
+.sabi-chatgpt-product{display:flex;gap:12px;padding:11px;border:1px solid #e8e8e8;border-radius:12px;background:#fff}
+.sabi-chatgpt-product>img,.sabi-chatgpt-product-placeholder{width:88px;height:88px;flex:0 0 auto;object-fit:cover;border-radius:8px;background:#f3f5f3}
+.sabi-chatgpt-product-placeholder{display:grid;place-items:center;color:#91a396}
+.sabi-chatgpt-product-info{display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;gap:5px}
+.sabi-chatgpt-product-info strong{color:#292929;font-size:12px}.sabi-chatgpt-product-info b{color:#176b4b;font-size:13px}
+.sabi-chatgpt-product-info small{display:flex;align-items:center;gap:4px;color:#888;font-size:10px}.sabi-chatgpt-product-info small.in-stock{color:#31804a}.sabi-chatgpt-product-info small.out-stock{color:#b15b36}
+.sabi-chatgpt-product-info p{margin:1px 0;color:#777;font-size:10px;line-height:1.45}
+.sabi-chatgpt-product-info a{margin-top:2px;color:#176b4b;text-decoration:none;font-size:10px;font-weight:750}
+.sabi-chatgpt-thinking{display:flex;align-items:center;gap:5px;margin:5px 0 16px 40px;color:#888;font-size:11px}
+.sabi-chatgpt-thinking span{width:6px;height:6px;border-radius:50%;background:#629071;animation:sabiChatThinking .8s infinite alternate}
+.sabi-chatgpt-thinking span:nth-child(2){animation-delay:.2s}.sabi-chatgpt-thinking span:nth-child(3){animation-delay:.4s}
+@keyframes sabiChatThinking{to{opacity:.25;transform:translateY(-3px)}}
+.sabi-chatgpt-composer-wrap{width:min(100%,820px);margin:0 auto;padding:12px 22px 13px}
+.sabi-chatgpt-composer{display:flex;align-items:flex-end;gap:9px;padding:9px 10px 9px 16px;border:1px solid #dedede;border-radius:25px;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.06)}
+.sabi-chatgpt-composer:focus-within{border-color:#b6c9bb;box-shadow:0 0 0 3px rgba(23,107,75,.07)}
+.sabi-chatgpt-composer textarea{width:100%;min-width:0;max-height:150px;min-height:28px;resize:vertical;padding:5px 0;border:0;outline:0;background:transparent;color:#292929;font:inherit;font-size:13px;line-height:1.5}
+.sabi-chatgpt-composer textarea::placeholder{color:#999}
+.sabi-chatgpt-composer>button{width:35px;height:35px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;background:#176b4b;color:#fff;cursor:pointer}
+.sabi-chatgpt-composer>button:disabled{background:#e6e6e6;color:#999;cursor:not-allowed}
+.sabi-chatgpt-send-loading{width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sabiChatSpin .7s linear infinite}
+@keyframes sabiChatSpin{to{transform:rotate(360deg)}}
+.sabi-chatgpt-composer-wrap>p{margin:8px 5px 0;color:#999;text-align:center;font-size:9px;line-height:1.4}
+.sabi-chatgpt-error{width:min(100% - 40px,780px);margin:0 auto 6px;padding:9px 12px;border-radius:8px;background:#fff2ee;color:#a54a32;font-size:11px}
+.sabi-chatgpt-loading{padding:40px;text-align:center;color:#888;font-size:12px}
+.sabi-chatgpt-overlay,.sidebar-close{display:none}
+@media(max-width:760px){
+ .sabi-chatgpt-shell{height:calc(100dvh - 128px);min-height:480px;border:0;border-radius:0;box-shadow:none}
+ .sabi-chatgpt-sidebar{position:absolute;inset:0 auto 0 0;width:min(290px,85vw);height:100%;transform:translateX(-105%);transition:transform .2s ease;box-shadow:none}
+ .sabi-chatgpt-sidebar.is-open{transform:translateX(0);box-shadow:12px 0 35px rgba(0,0,0,.16)}
+ .sabi-chatgpt-overlay{position:fixed;z-index:2;inset:0;display:block;border:0;background:rgba(0,0,0,.28)}
+ .sidebar-close{display:grid}
+ .sabi-chatgpt-topbar{min-height:48px;padding:0 12px}
+ .mobile-menu{display:grid}
+ .sabi-chatgpt-welcome{padding:30px 17px 22px}
+ .sabi-chatgpt-welcome h1{font-size:23px}
+ .sabi-chatgpt-welcome>p{font-size:12px}
+ .sabi-chatgpt-prompt-grid{gap:8px;margin-top:23px}
+ .sabi-chatgpt-prompt-grid button{min-height:75px;padding:10px}
+ .sabi-chatgpt-prompt-grid strong{font-size:10px}.sabi-chatgpt-prompt-grid span{font-size:9px}
+ .sabi-chatgpt-messages{padding:20px 14px}
+ .sabi-chatgpt-message{gap:8px;margin-bottom:20px}
+ .sabi-chatgpt-message-body{max-width:91%}
+ .sabi-chatgpt-message-text{font-size:12px}
+ .sabi-chatgpt-composer-wrap{padding:8px 10px 10px}
+ .sabi-chatgpt-composer{padding:7px 8px 7px 13px}
+ .sabi-chatgpt-composer textarea{font-size:12px}
+ .sabi-chatgpt-product>img,.sabi-chatgpt-product-placeholder{width:68px;height:68px}
+ .sabi-chatgpt-product{gap:9px;padding:8px}
+}
+@media(max-width:390px){.sabi-chatgpt-prompt-grid{grid-template-columns:1fr}.sabi-chatgpt-prompt-grid button{min-height:60px}}
