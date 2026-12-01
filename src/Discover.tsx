@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Search, ShoppingBag, Store, ArrowRight, RefreshCw, ShieldCheck,
+  Search, ShoppingBag, Store, ArrowRight, RefreshCw, ShieldCheck, Bot,
   Star, UserRound, LogOut, X, Heart, Zap, Truck, CircleUserRound, MessageCircle
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
@@ -462,10 +462,7 @@ export default function Discover() {
         <div className="sd-section-heading"><div><span className="sd-eyebrow"><Store size={13}/> MERCHANT DIRECTORY</span><h2>Explore trusted Sabi merchants</h2><p>Visit a shop, compare its reviews and explore published products.</p></div><span className="sd-live-label">{merchants.length} {merchants.length === 1 ? "shop" : "shops"}</span></div>
         <div className="sd-merchant-grid">
           {merchants.map(merchant => {
-            const raw = String(merchant.business_whatsapp || "").replace(/\D/g, "");
-            const number = raw.startsWith("0") ? `234${raw.slice(1)}` : raw.startsWith("234") ? raw : raw.length === 10 ? `234${raw}` : raw;
-            const message = `Hello ${merchant.business_name}, I found your shop on Sabi Discover. I would like to ask about your products.`;
-            const chat = number.length >= 12 && number.length <= 15 ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : "";
+            const chat = `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(merchant.business_slug)}`;
             const rating = Number(merchant.seller_rating || 0);
             return <article className="sd-merchant-card" key={merchant.merchant_id}>
               <a className="sd-merchant-main" href={`/?store=${encodeURIComponent(merchant.business_slug)}`}>
@@ -473,7 +470,7 @@ export default function Discover() {
                 <span className="sd-merchant-details"><strong>{merchant.business_name}</strong><small>{merchant.industry || "Sabi merchant"}</small><span>{merchant.seller_review_count > 0 ? `★ ${rating.toFixed(1)} · ${merchant.seller_review_count} reviews` : "New shop"} · {Number(merchant.product_count || 0).toLocaleString("en-NG")} products</span></span>
                 <ArrowRight size={17}/>
               </a>
-              {chat ? <a className="sd-merchant-whatsapp" href={chat} target="_blank" rel="noopener noreferrer"><MessageCircle size={14}/> Open WhatsApp bot</a> : <span className="sd-merchant-no-whatsapp">WhatsApp bot not connected</span>}
+              <a className="sd-merchant-whatsapp" href={chat}><Bot size={14}/> Ask this shop’s AI assistant</a>
             </article>;
           })}
         </div>
