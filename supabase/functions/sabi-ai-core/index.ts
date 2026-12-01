@@ -338,7 +338,7 @@ Deno.serve(async (req) => {
     } else if (shoppingQuery) {
       // If a customer asks to see a photo, recover products mentioned earlier
       // in this conversation instead of searching the catalogue for the word "image".
-      const wantsProductImage = /\\b(image|photo|picture|see the product|show me the product)\\b/i.test(shoppingQuery);
+      const wantsProductImage = /\b(image|photo|picture|see the product|show me the product)\b/i.test(shoppingQuery);
       if (wantsProductImage) {
         const { data: priorAssistantMessages } = await admin.from("sabi_ai_messages")
           .select("content")
@@ -347,7 +347,7 @@ Deno.serve(async (req) => {
           .order("created_at", { ascending: false })
           .limit(8);
         const mentionedNames = [...new Set((priorAssistantMessages ?? []).flatMap((item) =>
-          [...String(item.content || "").matchAll(/\\*\\*([^*]{4,120})\\*\\*/g)].map((match) => match[1].trim())
+          [...String(item.content || "").matchAll(/\*\*([^*]{4,120})\*\*/g)].map((match) => match[1].trim())
         ))].slice(0, 5);
         for (const productName of mentionedNames) {
           const { data: rows, error: imageSearchError } = await admin.rpc(
