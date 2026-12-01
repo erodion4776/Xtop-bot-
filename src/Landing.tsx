@@ -45,8 +45,8 @@ function getVideoEmbed(url: string) {
 }
 
 const benefits = [
-  { icon: MessageCircle, title: "WhatsApp-first customer service", body: "Let customers browse products, ask questions and place orders through a guided business conversation." },
-  { icon: ShoppingBag, title: "A product catalogue customers can browse", body: "Show clear product photos, prices and availability, and share product links from WhatsApp or social media." },
+  { icon: Bot, title: "An AI sales assistant for every shop", body: "Every merchant gets an AI assistant that understands its published products, answers customer questions and recommends suitable items." },
+  { icon: ShoppingBag, title: "A product catalogue customers can browse", body: "Show clear product photos, prices and availability, and let customers ask the shop’s AI assistant for product details." },
   { icon: CreditCard, title: "Payments and orders in one workspace", body: "Accept supported online payments, review order records and offer pay-on-delivery when your business has enabled it." },
   { icon: BarChart3, title: "A dashboard that keeps you organised", body: "Manage products, follow customer orders and keep important business details easier to find."
   }
@@ -62,9 +62,9 @@ const faqs = [
   ["What does Sabi charge per transaction?", "For supported Paystack checkout, Sabi's sales commission is calculated per seller order on the merchandise subtotal, not delivery: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500 up to ₦10,000 = ₦130; above ₦10,000 = ₦250. A ₦50 Sabi service fee and the applicable Paystack processing fee are included where shown in the checkout summary. Delivery is calculated separately. Customers see the full breakdown before paying."],
   ["Are there any WhatsApp or Meta charges?", "Meta/WhatsApp may apply third-party messaging charges under its current pricing and account rules. Those charges are separate from Sabi subscription fees and AI credits. Paystack processing fees are also separate and are shown in the checkout summary."],
   ["What are the Sabi subscription plans?", "Starter is free at ₦0 with 50 AI credits per billing month. Growth is ₦5,000 monthly or ₦50,000 annually with 500 credits. Business Pro is ₦12,000 monthly or ₦120,000 annually with 2,000 credits. Enterprise is ₦30,000 monthly or ₦300,000 annually with 10,000 credits. One AI-generated assistant response uses one credit. Eligible merchants may be manually offered a 14-day Growth trial with 250 credits; it does not start automatically. WhatsApp/Meta and payment-processing charges are separate."],
-  ["Why does Sabi ask for a dedicated business WhatsApp number?", "Sabi connects to the WhatsApp Business Platform to automate shop conversations. Use a business number you control and are authorised to connect. Keep your personal WhatsApp separate. Meta must approve the connection, and timing can vary; we cannot guarantee approval within a fixed number of minutes."],
-  ["Can I prepare my shop before connecting WhatsApp?", "Yes. Create your merchant account and add products first. You can connect an eligible business WhatsApp number later from Settings."],
-  ["Do customers need to download an app?", "No extra shopping app is required for the WhatsApp shopping conversation. Customers can chat with your business and follow the product or payment links provided in the order flow."],
+  ["Is WhatsApp required to sell on Sabi?", "No. Customers can discover products, chat with each merchant’s AI shop assistant and place orders through Sabi Discover. WhatsApp is optional. Merchants who choose to connect it can use the additional messaging integration, subject to Meta’s charges and approval."],
+  ["How does my shop get its AI assistant?", "Sabi creates a shop-specific assistant that uses your published product catalogue. Keep product names, descriptions, prices and stock accurate so the assistant can answer customers correctly."],
+  ["Do customers need WhatsApp to shop?", "No. Customers can use Sabi Discover in their web browser to chat with Sabi, ask a merchant’s AI assistant questions, browse products and complete checkout. WhatsApp is optional."],
   ["Can customers pay on delivery?", "Pay-on-delivery can be offered when the merchant has enabled the option and configured delivery settings. Availability depends on the merchant's setup."],
   ["Does Sabi support bank transfers?", "Sabi's supported checkout and payment methods are shown to the customer at the time of order. Do not treat a transfer screenshot as confirmation; rely on the verified payment status recorded by Sabi."],
   ["Can I promote products on Facebook?", "Yes. The merchant Products area includes Facebook sharing and copy-ready advert captions for active products, alongside WhatsApp sharing."]
