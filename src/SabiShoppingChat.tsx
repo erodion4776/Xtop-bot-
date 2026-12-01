@@ -512,7 +512,7 @@ export default function SabiShoppingChat({
                             <article className="sabi-chatgpt-product" key={product.product_id}>
                               <div className="sabi-chatgpt-product-media">
                                 {product.product_image_url
-                                  ? <a href={product.product_image_url} target="_blank" rel="noopener noreferrer" aria-label={"View photo of " + product.product_name}><img src={product.product_image_url} alt={product.product_name} loading="eager" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Photo unavailable</small></span></a>
+                                  ? <a className="sabi-chatgpt-product-image-link" href={product.product_image_url} target="_blank" rel="noopener noreferrer" aria-label={"View photo of " + product.product_name}><img src={product.product_image_url} alt={product.product_name} loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Image unavailable</small></span></a>
                                   : <span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Photo not uploaded</small></span>}
                               </div>
                               <div className="sabi-chatgpt-product-info">
