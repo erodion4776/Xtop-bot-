@@ -100,3 +100,16 @@
  .sabi-chatgpt-product{gap:9px;padding:8px}
 }
 @media(max-width:390px){.sabi-chatgpt-prompt-grid{grid-template-columns:1fr}.sabi-chatgpt-prompt-grid button{min-height:60px}}
+
+/* Readable, ChatGPT-like rich formatting for assistant answers */
+.sabi-formatted-message{display:flex;flex-direction:column;gap:9px}
+.sabi-formatted-message p{margin:0;line-height:1.8}
+.sabi-formatted-message h3,.sabi-formatted-message h4{margin:9px 0 0;color:#242424;font-weight:750;line-height:1.4}
+.sabi-formatted-message h3{font-size:15px}.sabi-formatted-message h4{font-size:13px}
+.sabi-formatted-message strong{color:#242424;font-weight:750}
+.sabi-formatted-message ul,.sabi-formatted-message ol{display:flex;flex-direction:column;gap:6px;margin:0;padding-left:23px}
+.sabi-formatted-message li{padding-left:3px;line-height:1.7}
+.sabi-formatted-message code{padding:2px 5px;border-radius:5px;background:#f1f2f3;color:#454545;font-size:.92em}
+.sabi-chatgpt-message-text{white-space:normal}
+.sabi-chatgpt-message.user .sabi-formatted-message{gap:0}
+.sabi-chatgpt-message.user .sabi-formatted-message p{line-height:1.6}
