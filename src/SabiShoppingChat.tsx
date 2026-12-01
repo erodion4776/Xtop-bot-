@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Store, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Package, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Store, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { addToMarketplaceCart, getMarketplaceCart, type SabiMarketplaceCartItem } from "./marketplaceCart";
 import SabiChatCheckout from "./SabiChatCheckout";
@@ -19,10 +19,31 @@ type ShoppingProduct = {
   seller_review_count: number | string | null;
 };
 
+type ShoppingOrder = {
+  reference: string;
+  status: string;
+  payment_status: string;
+  item_subtotal: number | string;
+  delivery_total: number | string;
+  total: number | string;
+  created_at: string;
+  paid_at: string | null;
+  sellers: Array<{
+    merchant_name: string;
+    order_number: string;
+    status: string;
+    payment_status: string;
+    shipping_required: boolean;
+    shipping_payment_status: string;
+    items: Array<{ product_name: string; quantity: number; unit_price: number | string; line_total: number | string }>;
+  }>;
+};
+
 type ShoppingMessage = {
   role: "user" | "assistant";
   content: string;
   products?: ShoppingProduct[];
+  orders?: ShoppingOrder[];
 };
 
 type Conversation = {
@@ -167,6 +188,28 @@ export default function SabiShoppingChat({
     setCheckoutOpen(true);
   }
 
+  async function loadMyOrders(userText?: string) {
+    if (!signedIn) { onSignIn(); return; }
+    if (userText) setMessages(current => [...current, { role: "user", content: userText }]);
+    setLoading(true);
+    setError("");
+    const { data, error: ordersError } = await supabase.functions.invoke("sabi-ai-core", {
+      body: { action: "customer_orders", surface: "discover" }
+    });
+    if (ordersError || data?.error) {
+      setMessages(current => [...current, { role: "assistant", content: data?.error || ordersError?.message || "I couldn't load your order history. Please try again." }]);
+    } else if (!Array.isArray(data?.orders) || data.orders.length === 0) {
+      setMessages(current => [...current, { role: "assistant", content: "I couldn't find any marketplace orders linked to your signed-in email address yet. Orders placed with another email won't appear here." }]);
+    } else {
+      setMessages(current => [...current, {
+        role: "assistant",
+        content: "Here are your recent Sabi Discover orders. You can check the payment and fulfilment status for each seller below.",
+        orders: data.orders as ShoppingOrder[]
+      }]);
+    }
+    setLoading(false);
+  }
+
   const loadHistory = useCallback(async (selectLatest = true) => {
     if (!signedIn || shopSlug) return;
     setLoadingHistory(true);
@@ -232,6 +275,11 @@ export default function SabiShoppingChat({
       return;
     }
 
+    if (/\b(my orders|order history|track (my )?order|order status|where is my order)\b/i.test(text)) {
+      setDraft("");
+      await loadMyOrders(text);
+      return;
+    }
     if (/\b(checkout|check out|pay now|place (my )?order|complete (my )?purchase)\b/i.test(text)) {
       setDraft("");
       setMessages(current => [...current, { role: "user", content: text }]);
@@ -364,6 +412,7 @@ export default function SabiShoppingChat({
             </button>
           </div>
           <div className="sabi-chatgpt-top-actions">
+            <button type="button" className="sabi-chatgpt-orders-button" onClick={() => void loadMyOrders()}><Package size={15}/> My Orders</button>
             <button type="button" className="sabi-chatgpt-cart-button" onClick={openCheckout}><ShoppingCart size={16}/> Cart <span>{cartCount}</span></button>
             <a href="https://discover.sabibyxtop.com.ng" className="sabi-chatgpt-top-discover"><ShoppingBag size={16}/> Discover</a>
           </div>
@@ -433,6 +482,24 @@ export default function SabiShoppingChat({
                             </article>
                           );
                         })}
+                      </div>
+                    )}
+                    {item.orders && item.orders.length > 0 && (
+                      <div className="sabi-chatgpt-order-list">
+                        {item.orders.map(order => (
+                          <section className="sabi-chatgpt-order-card" key={order.reference}>
+                            <div className="sabi-chatgpt-order-head"><div><small>ORDER REFERENCE</small><strong>{order.reference}</strong></div><span className={"sabi-chatgpt-order-status " + String(order.payment_status || order.status).toLowerCase()}>{String(order.payment_status || order.status).replace(/_/g," ")}</span></div>
+                            <div className="sabi-chatgpt-order-total"><span>Total paid / payable</span><strong>{money(Number(order.total || 0))}</strong></div>
+                            <small className="sabi-chatgpt-order-date">Placed {new Date(order.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})}</small>
+                            {order.sellers.map(seller => (
+                              <div className="sabi-chatgpt-seller-order" key={seller.order_number || seller.merchant_name}>
+                                <div><strong>{seller.merchant_name}</strong><span>{seller.order_number ? "Order " + seller.order_number : "Seller order"}</span></div>
+                                <small>Fulfilment: {String(seller.status).replace(/_/g," ")} · Payment: {String(seller.payment_status).replace(/_/g," ")}</small>
+                                {seller.items.map((orderedItem,index)=><p key={index}>{orderedItem.quantity} × {orderedItem.product_name} — {money(Number(orderedItem.line_total || 0))}</p>)}
+                              </div>
+                            ))}
+                          </section>
+                        ))}
                       </div>
                     )}
                     {item.role === "assistant" && <div className="sabi-chatgpt-message-tools"><button type="button" onClick={() => void copyMessage(item.content, index)}>{copiedIndex === index ? <Check size={14}/> : <span>▢</span>}{copiedIndex === index ? "Copied" : "Copy"}</button></div>}
