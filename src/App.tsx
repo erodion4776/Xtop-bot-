@@ -157,6 +157,9 @@ export default function App() {
         authUserId.current = nextUserId;
         setTenantId("");
         setRegistrationError("");
+        setRegistrationOwnerName("");
+        setRegistrationBusinessName("");
+        setRegistrationPersonalWhatsApp("");
         setRegistering(false);
         registeredUser.current = "";
       }
@@ -261,6 +264,7 @@ export default function App() {
     setRegistrationOwnerName("");
     setRegistrationBusinessName("");
     setRegistrationPersonalWhatsApp("");
+    authUserId.current = "";
     registeredUser.current = "";
   }
 
