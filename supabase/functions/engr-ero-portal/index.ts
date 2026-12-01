@@ -232,6 +232,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "web_register") {
+      return response({ error: "Registration is now closed. No additional students are being accepted for this class. Please contact the Learning Centre if you believe you should already be registered." }, 403);
       const name = String(body.name || "").trim().replace(/\\s+/g, " ").slice(0, 120);
       const matric = String(body.matric_number || "").trim().toUpperCase().replace(/\\s+/g, "");
       let phone = normalPhone(body.phone);
