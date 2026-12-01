@@ -401,7 +401,7 @@ export default function App() {
               <h2>Complete your merchant registration</h2>
               <div className="auth-notice">
                 <strong>Use your existing Sabi login.</strong>
-                <p>Your Sabi AI account can also have a merchant workspace. Enter your business details below; you do not need a second email account.</p>
+                <p>Your Sabi AI account can also have a merchant workspace. You are signed in as <strong>{session.user.email}</strong>. Enter your business details below; you do not need a second email account.</p>
               </div>
               <form onSubmit={completeMerchantRegistration}>
                 <label>Owner's full name *</label>
