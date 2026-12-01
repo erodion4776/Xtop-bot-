@@ -242,8 +242,8 @@ async function resolveBotAccount(
     return null;
   }
 
-  // Sabi does not require subscriptions or trials.
-  // Merchant access depends on an active tenant and WhatsApp account.
+  // Starter is free; paid Sabi subscriptions are optional plan upgrades.
+  // WhatsApp access still depends on an active tenant and a connected business number.
 
   // Decrypt this tenant's own WhatsApp access token.
   let accessToken: string;
