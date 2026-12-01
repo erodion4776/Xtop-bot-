@@ -58,6 +58,10 @@
     ];
     const fields = ["studentName","matricNumber","studentPhone","studentDepartment","studentLevel"];
     const chatLog = document.getElementById("chatLog");
+    registrationForm.querySelectorAll(".chat-step").forEach((step, index) => {
+      const control = step.querySelector("input,select");
+      if (control) control.disabled = index !== 0;
+    });
     function addChatMessage(message, fromStudent = false) {
       const bubble = document.createElement("div");
       bubble.className = "chat-bubble" + (fromStudent ? " student" : "");
@@ -74,7 +78,11 @@
       addChatMessage(answer, true);
       if (registrationStep < fields.length - 1) {
         registrationStep += 1;
-        registrationForm.querySelectorAll(".chat-step").forEach((step, index) => step.classList.toggle("hidden", index !== registrationStep));
+        registrationForm.querySelectorAll(".chat-step").forEach((step, index) => {
+          step.classList.toggle("hidden", index !== registrationStep);
+          const control = step.querySelector("input,select");
+          if (control) control.disabled = index !== registrationStep;
+        });
         addChatMessage(prompts[registrationStep]);
         document.getElementById(fields[registrationStep]).focus();
         document.getElementById("chatContinue").textContent = registrationStep === fields.length - 1 ? "Open my classroom" : "Continue";
