@@ -388,7 +388,7 @@ export default function Discover() {
     const rating = Number(product.seller_rating || 0);
     const reviews = Number(product.seller_review_count || 0);
     const sold = Number(product.sold_quantity || 0);
-    const shopAssistantLink = product.business_slug ? `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(product.business_slug)}` : "";
+    const shopAssistantLink = product.business_slug ? `https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(product.business_slug)}` : "";
     return (
       <a className="sd-product-card" href={`/?product=${encodeURIComponent(product.product_id)}`} key={product.product_id}>
         <div className="sd-product-image">
@@ -451,7 +451,7 @@ export default function Discover() {
         <div className="sd-section-heading"><div><span className="sd-eyebrow"><Store size={13}/> MERCHANT DIRECTORY</span><h2>Explore trusted Sabi merchants</h2><p>Visit a shop, compare its reviews and explore published products.</p></div><span className="sd-live-label">{merchants.length} {merchants.length === 1 ? "shop" : "shops"}</span></div>
         <div className="sd-merchant-grid">
           {merchants.map(merchant => {
-            const chat = `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(merchant.business_slug)}`;
+            const chat = `https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(merchant.business_slug)}`;
             const rating = Number(merchant.seller_rating || 0);
             return <article className="sd-merchant-card" key={merchant.merchant_id}>
               <a className="sd-merchant-main" href={`/?store=${encodeURIComponent(merchant.business_slug)}`}>
