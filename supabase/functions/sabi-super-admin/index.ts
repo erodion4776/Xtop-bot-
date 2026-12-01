@@ -149,6 +149,31 @@ serve(async (req: Request) => {
       return response({ success: true, data });
     }
 
+    if (body.action === "ai-training-get") {
+      const { data, error } = await sb.from("system_settings").select("value").eq("key", "sabi_global_ai_training").maybeSingle();
+      if (error) return response({ error: "Could not load Sabi AI training." }, 500);
+      const value = data?.value && typeof data.value === "object" ? data.value as Record<string, unknown> : {};
+      return response({ data: { instructions: String(value.instructions || ""), knowledge: String(value.knowledge || ""), history: Array.isArray(value.history) ? value.history.slice(0, 20) : [] } });
+    }
+
+    if (body.action === "ai-training-save") {
+      const instructions = typeof body.instructions === "string" ? body.instructions.trim() : "";
+      const knowledge = typeof body.knowledge === "string" ? body.knowledge.trim() : "";
+      if (instructions.length > 20000 || knowledge.length > 30000) return response({ error: "Training content exceeds the allowed size." }, 400);
+      const { data: previousRow, error: previousError } = await sb.from("system_settings").select("value").eq("key", "sabi_global_ai_training").maybeSingle();
+      if (previousError) return response({ error: "Could not verify the previous training version." }, 500);
+      const previous = previousRow?.value && typeof previousRow.value === "object" ? previousRow.value as Record<string, unknown> : {};
+      const oldHistory = Array.isArray(previous.history) ? previous.history : [];
+      const publishedAt = new Date().toISOString();
+      const snapshot = { version: Number(previous.version || 0) + 1, instructions: String(previous.instructions || ""), knowledge: String(previous.knowledge || ""), published_by: authData.user.email || authData.user.id, published_at: publishedAt };
+      const history = (String(previous.instructions || "") || String(previous.knowledge || "")) ? [snapshot, ...oldHistory].slice(0, 20) : oldHistory.slice(0, 20);
+      const value = { version: snapshot.version, instructions, knowledge, history, published_by: authData.user.email || authData.user.id, published_at: publishedAt };
+      const { error: saveError } = await sb.from("system_settings").upsert({ key: "sabi_global_ai_training", value, updated_at: publishedAt }, { onConflict: "key" });
+      if (saveError) { console.error("[Sabi AI training save]", saveError.message); return response({ error: "Could not publish Sabi AI training." }, 500); }
+      await sb.from("audit_logs").insert({ admin_user: authData.user.email || authData.user.id, action: "SABI_AI_GLOBAL_TRAINING_PUBLISHED", entity: "sabi_ai_training", entity_id: null, metadata: { version: snapshot.version, instruction_characters: instructions.length, knowledge_characters: knowledge.length } });
+      return response({ success: true, data: { version: snapshot.version, history } });
+    }
+
     if (body.action === "overview") {
       const merchantQuery = () => sb.from("tenants").select("id", { count: "exact", head: true }).eq("is_system", false);
       const results = await Promise.all([
