@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#102b23">
-<title>Engr. Ero Learning Centre | Online Classroom &amp; CBT</title>
+<title>Enter Class | Engr. Ero Learning Centre</title>
 <link rel="icon" type="image/png" href="https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png">
 <link rel="apple-touch-icon" href="https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png">
 <style>
@@ -28,14 +28,21 @@
 <main class="wrap">
 <div id="status" class="status hidden" role="status"></div>
 <section id="verify" class="panel">
-<h2>Secure student verification</h2>
-<p class="muted">This personal link is protected. Request a one-time code and we will send it to the WhatsApp number registered with the Learning Centre.</p>
-<button id="requestCode">Send code to my WhatsApp</button>
-<div id="codeArea" class="hidden"><label for="code">Six-digit verification code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button id="verifyCode">Verify and open classroom</button></div>
+<h2>Welcome to your virtual classroom</h2>
+<p class="muted">Enter your student details to continue. Your phone number is used as a student identity and contact reference; no WhatsApp verification is required.</p>
+<form id="studentRegistration">
+<label for="studentName">Full name</label><input id="studentName" name="name" autocomplete="name" required minlength="3" placeholder="Enter your full name" style="letter-spacing:0">
+<label for="matricNumber">Matriculation number</label><input id="matricNumber" name="matric_number" required minlength="4" placeholder="e.g. ENG/2022/0001" style="letter-spacing:0;text-transform:uppercase">
+<label for="studentPhone">Phone number</label><input id="studentPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required minlength="10" placeholder="e.g. 08012345678" style="letter-spacing:0">
+<label for="studentDepartment">Department</label><input id="studentDepartment" name="department" value="Production Engineering" required style="letter-spacing:0">
+<label for="studentLevel">Academic level</label><select id="studentLevel" name="level" required style="width:100%;font-size:17px;padding:14px;border:1px solid #cbd8d0;border-radius:12px;margin:8px 0 12px;background:#fff"><option value="300">300 Level</option><option value="400">400 Level</option></select>
+<button type="submit">Enter my classroom</button>
+</form>
+<p class="muted">Your first lecture starts the 48-hour access period. Keep your matriculation number and phone number accurate.</p>
 </section>
 <section id="content" class="hidden"></section>
 <div class="footer"><img src="https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png" alt="">Engr. Ero Learning Centre · Powered by Sabi by XTOP · Secure student portal</div>
 </main>
-<script src="/engr-ero-portal.js?v=20261122-video3" defer></script>
+<script src="/engr-ero-portal.js?v=20261201-webchat1" defer></script>
 </body>
 </html>
