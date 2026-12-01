@@ -266,7 +266,8 @@ export default function App() {
 
   async function completeMerchantRegistration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session?.user?.id) {
+    const currentUserId = session?.user?.id || "";
+    if (!currentUserId) {
       setRegistrationError("Sign in before completing your merchant registration.");
       return;
     }
@@ -293,11 +294,12 @@ export default function App() {
           personal_whatsapp: personalWhatsApp || null,
         },
       });
+      if (authUserId.current !== currentUserId) return;
       if (error || !data?.success || !data?.tenant_id) {
         setRegistrationError(data?.error || error?.message || "We could not finish creating your merchant workspace. Please try again.");
         return;
       }
-      registeredUser.current = session.user.id;
+      registeredUser.current = currentUserId;
       setTenantId(data.tenant_id);
       setRegistrationError("");
       setRegistering(false);
