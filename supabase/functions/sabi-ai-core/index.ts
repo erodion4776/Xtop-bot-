@@ -928,6 +928,30 @@ Deno.serve(async (req) => {
           .slice(0, 4);
       }
 
+      // Broad stock/catalogue questions must be answered from database records,
+      // not free-form model prose. This prevents plausible but non-existent
+      // products, prices or stock counts from being presented as live inventory.
+      const broadStockQuestion = /\\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\\b/i.test(message);
+      if (broadStockQuestion) {
+        const availableProducts = shoppingProducts
+          .filter((item) => Number(item.product_stock || 0) > 0)
+          .slice(0, 4);
+        shoppingRecommendations = availableProducts;
+        if (!availableProducts.length) {
+          reply = "I checked the live Sabi Discover catalogue, but I couldn't confirm any products currently in stock. Please try another category or check again shortly.";
+        } else {
+          const formatNaira = (value: unknown) => "₦" + Number(value || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
+          reply = "Here are the products currently listed in stock on Sabi Discover:\\n\\n" +
+            availableProducts.map((item, index) => {
+              const description = String(item.product_description || "").trim();
+              return (index + 1) + ". **" + String(item.product_name || "Product") + "** — " +
+                formatNaira(item.product_price) + " (" + Number(item.product_stock || 0).toLocaleString("en-NG") + " in stock)" +
+                (description ? "\\n" + description : "");
+            }).join("\\n\\n") +
+            "\\n\\nThese prices and quantities come from the live catalogue. Tell me what you need and I can help you compare suitable options.";
+        }
+      }
+
       // Product images are rendered by the chat UI from product_image_url.
       // Never invent or generate an image URL when the catalogue has none.
     }
