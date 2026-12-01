@@ -513,7 +513,7 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
                     Sabi does not operate a rider fleet, book couriers or choose a delivery company. Merchants configure their pickup address, base charge, per-kilometre rate, minimum fee and maximum delivery distance in their own Settings.
                   </div>
                   <div className="sa-delivery-note">
-                    At checkout, Geoapify calculates the road distance from each seller to the customer's address. If route calculation is unavailable, Sabi uses that merchant's existing flat delivery fee when configured. Delivery fees remain excluded from Sabi's sales commission.
+                    At checkout, Geoapify calculates the road distance from each seller to the customer's address. If route calculation is unavailable, Sabi uses that merchant's existing flat delivery fee when configured. For online marketplace orders, the actual delivery amount is included in the seller's commission basis; for pay-on-delivery orders, commission is based on the delivery fee only.
                   </div>
                   <div className="sa-delivery-note">
                     No courier-partner API or booking is enabled in this delivery model.
