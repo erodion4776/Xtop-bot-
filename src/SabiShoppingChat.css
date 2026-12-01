@@ -51,8 +51,12 @@
 .sabi-chatgpt-products{display:grid;gap:9px;margin-top:15px}
 .sabi-chatgpt-products-heading{color:#555;font-size:11px;font-weight:750}
 .sabi-chatgpt-product{display:flex;gap:12px;padding:11px;border:1px solid #e8e8e8;border-radius:12px;background:#fff}
-.sabi-chatgpt-product>img,.sabi-chatgpt-product-placeholder{width:88px;height:88px;flex:0 0 auto;object-fit:cover;border-radius:8px;background:#f3f5f3}
-.sabi-chatgpt-product-placeholder{display:grid;place-items:center;color:#91a396}
+.sabi-chatgpt-product-media{width:112px;height:112px;flex:0 0 112px;overflow:hidden;border-radius:9px;background:#f3f5f3}
+.sabi-chatgpt-product-image-link{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:9px}
+.sabi-chatgpt-product-media img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+.sabi-chatgpt-product-placeholder{display:none;width:100%;height:100%;place-items:center;gap:5px;color:#91a396;background:#f3f5f3;text-align:center}
+.sabi-chatgpt-product-placeholder small{font-size:9px}
+.sabi-chatgpt-product-image-link.image-unavailable .sabi-chatgpt-product-placeholder,.sabi-chatgpt-product-media>:not(a).sabi-chatgpt-product-placeholder{display:grid}
 .sabi-chatgpt-product-info{display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;gap:5px}
 .sabi-chatgpt-product-info strong{color:#292929;font-size:12px}.sabi-chatgpt-product-info b{color:#176b4b;font-size:13px}
 .sabi-chatgpt-product-info small{display:flex;align-items:center;gap:4px;color:#888;font-size:10px}.sabi-chatgpt-product-info small.in-stock{color:#31804a}.sabi-chatgpt-product-info small.out-stock{color:#b15b36}
@@ -96,7 +100,7 @@
  .sabi-chatgpt-composer-wrap{padding:8px 10px 10px}
  .sabi-chatgpt-composer{padding:7px 8px 7px 13px}
  .sabi-chatgpt-composer textarea{font-size:12px}
- .sabi-chatgpt-product>img,.sabi-chatgpt-product-placeholder{width:68px;height:68px}
+ .sabi-chatgpt-product-media{width:76px;height:76px;flex-basis:76px}
  .sabi-chatgpt-product{gap:9px;padding:8px}
 }
 @media(max-width:390px){.sabi-chatgpt-prompt-grid{grid-template-columns:1fr}.sabi-chatgpt-prompt-grid button{min-height:60px}}
