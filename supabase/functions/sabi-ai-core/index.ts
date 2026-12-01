@@ -692,6 +692,22 @@ Deno.serve(async (req) => {
           : [];
         reply = (reply.slice(0, markerIndex) + (lineEnd >= 0 ? reply.slice(lineEnd + 1) : "")).trim();
       }
+
+      // Some model replies mention a catalogue item but omit the structured
+      // recommendation marker. Recover only products whose names are actually
+      // present in the reply so the chat can still render their real photos.
+      if (shoppingRecommendations.length === 0 && shoppingProducts.length > 0) {
+        const normalizedReply = reply.toLowerCase();
+        shoppingRecommendations = shoppingProducts
+          .filter((item) => {
+            const name = String(item.product_name || "").trim().toLowerCase();
+            return name.length >= 4 && normalizedReply.includes(name);
+          })
+          .slice(0, 4);
+      }
+
+      // Product images are rendered by the chat UI from product_image_url.
+      // Never invent or generate an image URL when the catalogue has none.
     }
 
     // Merchant AI can create an unpublished product draft only. The model
