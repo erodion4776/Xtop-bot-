@@ -30,11 +30,16 @@ type ShoppingOrder = {
   paid_at: string | null;
   sellers: Array<{
     merchant_name: string;
+    order_id: string;
     order_number: string;
     status: string;
     payment_status: string;
     shipping_required: boolean;
     shipping_payment_status: string;
+    tracking_number?: string | null;
+    tracking_url?: string | null;
+    delivery_status?: string | null;
+    requests?: Array<{ request_type: string; status: string; reason: string; created_at: string }>;
     items: Array<{ product_name: string; quantity: number; unit_price: number | string; line_total: number | string }>;
   }>;
 };
@@ -210,6 +215,26 @@ export default function SabiShoppingChat({
     setLoading(false);
   }
 
+  async function submitOrderRequest(orderId: string, requestType: "CANCELLATION" | "RETURN" | "REFUND" | "SUPPORT") {
+    if (!signedIn) { onSignIn(); return; }
+    const labels: Record<string, string> = { CANCELLATION: "cancellation", RETURN: "return", REFUND: "refund", SUPPORT: "support" };
+    const reason = window.prompt("Please explain your " + labels[requestType] + " request (at least 5 characters):");
+    if (reason === null) return;
+    if (reason.trim().length < 5) { setError("Please enter at least five characters explaining your request."); return; }
+    setLoading(true);
+    setError("");
+    const { data, error: requestError } = await supabase.functions.invoke("sabi-ai-core", {
+      body: { action: "customer_order_request", surface: "discover", order_id: orderId, request_type: requestType, reason: reason.trim() }
+    });
+    if (requestError || data?.error) {
+      setMessages(current => [...current, { role: "assistant", content: data?.error || requestError?.message || "Your request could not be submitted. Please try again." }]);
+    } else {
+      setMessages(current => [...current, { role: "assistant", content: "Request submitted successfully. " + String(data.message || "Our team will review it.") }]);
+      await loadMyOrders();
+    }
+    setLoading(false);
+  }
+
   const loadHistory = useCallback(async (selectLatest = true) => {
     if (!signedIn || shopSlug) return;
     setLoadingHistory(true);
@@ -275,6 +300,11 @@ export default function SabiShoppingChat({
       return;
     }
 
+    if (/\b(cancel|cancellation|return|refund)\b.*\b(order|purchase)\b|\b(order|purchase)\b.*\b(cancel|cancellation|return|refund)\b/i.test(text)) {
+      setDraft("");
+      await loadMyOrders(text);
+      return;
+    }
     if (/\b(my orders|order history|track (my )?order|order status|where is my order)\b/i.test(text)) {
       setDraft("");
       await loadMyOrders(text);
@@ -495,7 +525,15 @@ export default function SabiShoppingChat({
                               <div className="sabi-chatgpt-seller-order" key={seller.order_number || seller.merchant_name}>
                                 <div><strong>{seller.merchant_name}</strong><span>{seller.order_number ? "Order " + seller.order_number : "Seller order"}</span></div>
                                 <small>Fulfilment: {String(seller.status).replace(/_/g," ")} · Payment: {String(seller.payment_status).replace(/_/g," ")}</small>
+                                {seller.tracking_url ? <a className="sabi-chatgpt-tracking-link" href={seller.tracking_url} target="_blank" rel="noopener noreferrer">Track delivery ↗</a> : <small className="sabi-chatgpt-tracking-pending">{seller.tracking_number ? "Tracking: " + seller.tracking_number : "Tracking details will appear when the seller or delivery partner adds them."}</small>}
                                 {seller.items.map((orderedItem,index)=><p key={index}>{orderedItem.quantity} × {orderedItem.product_name} — {money(Number(orderedItem.line_total || 0))}</p>)}
+                                {seller.requests?.length ? <div className="sabi-chatgpt-request-history">{seller.requests.map((request,index)=><small key={index}>{request.request_type.replace(/_/g," ")}: {request.status.replace(/_/g," ")} · {new Date(request.created_at).toLocaleDateString("en-NG")}</small>)}</div> : null}
+                                <div className="sabi-chatgpt-order-actions">
+                                  {!["CANCELLED","COMPLETED","DISPATCHED"].includes(String(seller.status).toUpperCase()) && <button type="button" onClick={() => void submitOrderRequest(seller.order_id,"CANCELLATION")}>Request cancellation</button>}
+                                  {String(seller.payment_status).toUpperCase() === "PAID" && <button type="button" onClick={() => void submitOrderRequest(seller.order_id,"REFUND")}>Request refund</button>}
+                                  {String(seller.payment_status).toUpperCase() === "PAID" && String(seller.status).toUpperCase() === "COMPLETED" && <button type="button" onClick={() => void submitOrderRequest(seller.order_id,"RETURN")}>Request return</button>}
+                                  <button type="button" onClick={() => void submitOrderRequest(seller.order_id,"SUPPORT")}>Get help</button>
+                                </div>
                               </div>
                             ))}
                           </section>
