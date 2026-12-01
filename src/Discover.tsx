@@ -7,6 +7,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import "./Discover.css";
 import { addToMarketplaceCart, getMarketplaceCart } from "./marketplaceCart";
+import SabiShoppingChat from "./SabiShoppingChat";
 
 type ReviewableOrder = { order_id: string; order_number: string; business_name: string; ordered_at: string; rating: number | null; review_text: string | null; };
 
@@ -455,43 +456,10 @@ export default function Discover() {
         </div>
       </section>}
 
-      <section className="sd-whatsapp-promo"><MessageCircle size={22}/><div><strong>Prefer WhatsApp? Chat with a merchant’s connected Sabi bot.</strong><span>Tap “Chat with shop” on a product to ask questions, check availability and continue shopping directly with the merchant.</span></div></section>
-
-      <section className="sd-feature-slider" aria-label="Sabi features">
-        <div className="sd-feature-slide" key={heroSlide} onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={event => { const start = touchStartX.current; const end = event.changedTouches[0]?.clientX; touchStartX.current = null; if (start !== null && end !== undefined && Math.abs(end - start) > 45) setHeroSlide(current => (current + (end < start ? 1 : 5)) % 6); }}>
-          <div className="sd-feature-copy">
-            <div className="sd-feature-meta"><span className="sd-feature-tag">{["DISCOVER MORE","FOR BUSINESSES","SHOP SMART","WHATSAPP SHOPPING","PAYMENT RECORDS","MERCHANT TOOLS"][heroSlide]}</span><span className="sd-feature-pill">{["Fresh finds daily","Sell on Sabi","Verified rankings","Your shop on WhatsApp","Payment verification","Store operations"][heroSlide]}</span></div>
-            <h1>{["Find your next favourite.","Run your store & reach more buyers.","Compare sellers & real ratings.","Chat directly with trusted shops.","Shop with confidence and clear order records.","Manage products, orders & fulfilment."][heroSlide]}</h1>
-            <p>{[
-              "Search products, categories, and verified Nigerian stores all in one marketplace.",
-              "Manage products and stock, run your storefront, and choose which items to publish straight to Sabi Discover. Share product links with customers.",
-              "Check seller ratings and review counts, compare product options across local businesses, and explore best sellers ranked by completed sales.",
-              "Browse products, then open each merchant’s connected Sabi WhatsApp bot to ask questions and continue the conversation.",
-              "Sabi verifies Paystack payment results and records marketplace orders. Sellers arrange delivery and fulfilment; Sabi support can help investigate transaction complaints.",
-              "Set delivery fees, enable supported online or pay-on-delivery options, track order statuses, and manage your business payout settings."
-            ][heroSlide]}</p>
-            <div className="sd-feature-actions">
-              {heroSlide === 0 && <button onClick={() => document.getElementById("discover-products")?.scrollIntoView({ behavior: "smooth" })}>Explore products ↓</button>}
-              {heroSlide === 1 && <a href="https://app.sabibyxtop.com.ng">Start selling on Sabi <ArrowRight size={15}/></a>}
-              {heroSlide === 3 && <button onClick={() => document.getElementById("discover-products")?.scrollIntoView({ behavior: "smooth" })}>Find a shop to chat with <ArrowRight size={15}/></button>}
-              {heroSlide === 4 && <button onClick={() => document.getElementById("buyer-protection")?.scrollIntoView({ behavior: "smooth" })}>How it works <ArrowRight size={15}/></button>}
-              {heroSlide === 5 && <a href="https://app.sabibyxtop.com.ng">Open merchant workspace <ArrowRight size={15}/></a>}
-            </div>
-          </div>
-          <div className="sd-feature-art" aria-hidden="true">
-            <div className="sd-feature-art-icon">{[<ShoppingBag size={48}/>,<Store size={48}/>,<Star size={48}/>,<MessageCircle size={48}/>,<ShieldCheck size={48}/>,<Truck size={48}/>][heroSlide]}</div>
-            <span>SABI <b>BY XTOP</b></span>
-            <small>{["Discover Nigerian businesses","Your store, your customers","Shop with more information","Chat with your merchant","Payment and order records","Tools for growing businesses"][heroSlide]}</small>
-          </div>
-        </div>
-        <div className="sd-feature-controls">
-          <div className="sd-feature-dots">{Array.from({ length: 6 }, (_, index) => <button key={index} className={heroSlide === index ? "active" : ""} onClick={() => setHeroSlide(index)} aria-label={"Show slide " + (index + 1)} />)}</div>
-          <div className="sd-feature-arrows"><button onClick={() => setHeroSlide(current => (current + 5) % 6)} aria-label="Previous feature"><ArrowRight className="sd-arrow-back" size={16}/></button><button onClick={() => setHeroSlide(current => (current + 1) % 6)} aria-label="Next feature"><ArrowRight size={16}/></button></div>
-        </div>
-      </section>
+      <SabiShoppingChat signedIn={Boolean(session)} onSignIn={() => { setAccountMode(session ? "profile" : "login"); setAccountOpen(true); }} />
 
       {merchants.length > 0 && <section className="sd-merchants" aria-label="Discover Sabi merchants">
-        <div className="sd-section-heading"><div><span className="sd-eyebrow"><Store size={13}/> MERCHANT DIRECTORY</span><h2>Explore trusted Sabi merchants</h2><p>Visit a shop, compare its reviews and open its connected WhatsApp bot.</p></div><span className="sd-live-label">{merchants.length} {merchants.length === 1 ? "shop" : "shops"}</span></div>
+        <div className="sd-section-heading"><div><span className="sd-eyebrow"><Store size={13}/> MERCHANT DIRECTORY</span><h2>Explore trusted Sabi merchants</h2><p>Visit a shop, compare its reviews and explore published products.</p></div><span className="sd-live-label">{merchants.length} {merchants.length === 1 ? "shop" : "shops"}</span></div>
         <div className="sd-merchant-grid">
           {merchants.map(merchant => {
             const raw = String(merchant.business_whatsapp || "").replace(/\D/g, "");
