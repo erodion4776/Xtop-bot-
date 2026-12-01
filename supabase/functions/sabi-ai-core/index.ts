@@ -152,6 +152,7 @@ Deno.serve(async (req) => {
   let merchantAnalytics: Record<string, unknown> = {};
   let shoppingProducts: Array<Record<string, unknown>> = [];
   let shoppingStoreContext = "";
+  let shoppingImageRequest = false;
   if (tenantId) {
     const { data: tenant, error: tenantError } = await admin
       .from("tenants")
@@ -297,6 +298,7 @@ Deno.serve(async (req) => {
     const shopSlug = typeof payload.shop_slug === "string"
       ? payload.shop_slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 80)
       : "";
+    shoppingImageRequest = /\b(image|photo|picture|see the product|show me the product)\b/i.test(shoppingQuery);
     if (shopSlug) {
       shoppingStoreContext = "Requested shop: " + shopSlug + ". If the public storefront cannot be found, tell the customer this shop is currently unavailable and do not recommend other merchants.";
       // A shop assistant can see only that shop's public storefront catalogue.
@@ -338,8 +340,7 @@ Deno.serve(async (req) => {
     } else if (shoppingQuery) {
       // If a customer asks to see a photo, recover products mentioned earlier
       // in this conversation instead of searching the catalogue for the word "image".
-      const wantsProductImage = /\b(image|photo|picture|see the product|show me the product)\b/i.test(shoppingQuery);
-      if (wantsProductImage) {
+      if (shoppingImageRequest) {
         const { data: priorAssistantMessages } = await admin.from("sabi_ai_messages")
           .select("content")
           .eq("conversation_id", activeConversationId)
@@ -739,10 +740,13 @@ Deno.serve(async (req) => {
         reply = (reply.slice(0, markerIndex) + (lineEnd >= 0 ? reply.slice(lineEnd + 1) : "")).trim();
       }
 
-      // Some model replies mention a catalogue item but omit the structured
-      // recommendation marker. Recover only products whose names are actually
-      // present in the reply so the chat can still render their real photos.
-      if (shoppingRecommendations.length === 0 && shoppingProducts.length > 0) {
+      // For explicit image requests, return the recovered live catalogue records
+      // even when the model's prose forgets to name the product. The chat must
+      // render the real merchant photo rather than repeat that it cannot show it.
+      if (shoppingImageRequest && shoppingProducts.length > 0) {
+        shoppingRecommendations = shoppingProducts.slice(0, 4);
+      } else if (shoppingRecommendations.length === 0 && shoppingProducts.length > 0) {
+        // Recover only products whose names are actually present in the reply.
         const normalizedReply = reply.toLowerCase();
         shoppingRecommendations = shoppingProducts
           .filter((item) => {
