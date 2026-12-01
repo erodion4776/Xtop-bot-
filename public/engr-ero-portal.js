@@ -117,9 +117,34 @@
     });
   }
 
+  function showClassroomWaiting(data) {
+    contentEl.classList.remove("hidden");
+    const opens = new Date(data.opens_at || "2026-12-08T00:00:00+01:00");
+    const openingText = new Intl.DateTimeFormat("en-NG", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric",
+      hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos"
+    }).format(opens);
+    contentEl.innerHTML = `
+      <article class="panel">
+        <p class="muted">Registration successful · ${escapeHtml(activeCourseCode || "Engineering classroom")}</p>
+        <h2 class="lesson-title">Your classroom is reserved</h2>
+        <p class="section-content">Your student registration has been saved successfully. Lectures will become available on <strong>${escapeHtml(openingText)}</strong>.</p>
+        <div class="section">
+          <h3>Your 48-hour access period</h3>
+          <p class="section-content">Your 48-hour countdown will not start today. It begins only when you first open your lecture on or after the classroom opening date.</p>
+        </div>
+        <p class="muted">Keep this browser and your student details safe. Return to this same classroom link on the opening date to begin.</p>
+      </article>`;
+    status("Registration complete. Your classroom opens Tuesday, 8 December 2026.", false);
+  }
+
   async function loadLesson() {
     try {
       const data = await api("lesson");
+      if (data.classroom_locked) {
+        showClassroomWaiting(data);
+        return;
+      }
       // A successful lesson response means the classroom session is valid.
       // Hide any stale expiry warning left from an earlier request or page state.
       statusEl.classList.add("hidden");
