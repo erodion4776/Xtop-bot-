@@ -547,9 +547,18 @@ Deno.serve(async (req) => {
       // Search several meaningful words independently so natural-language
       // requests such as "laptop under 500k for engineering" still match.
       if (!wantsProductImage) {
-      const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products"]);
+      const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything"]);
       const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
+      const broadCatalogueRequest = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(shoppingQuery) && searchTerms.length === 0;
       const foundProducts = new Map<string, Record<string, unknown>>();
+      if (broadCatalogueRequest) {
+        const { data: rows, error: catalogueError } = await admin.rpc("sabi_get_public_marketplace_products_v3", { p_search: null, p_category: null, p_limit: 10, p_offset: 0, p_sort: "featured" });
+        if (catalogueError) console.error("Sabi Discover AI catalogue lookup failed:", catalogueError.message);
+        for (const item of (rows ?? []) as Array<Record<string, unknown>>) {
+          const id = String(item.product_id || "");
+          if (id) foundProducts.set(id, { product_id: item.product_id, product_name: item.product_name, product_description: item.product_description, product_category: item.product_category, product_price: item.product_price, product_stock: item.product_stock, product_image_url: item.product_image_url, business_name: item.business_name, business_slug: item.business_slug, seller_rating: item.seller_rating, seller_review_count: item.seller_review_count, sold_quantity: item.sold_quantity });
+        }
+      }
       for (const term of searchTerms) {
         const { data: rows, error: searchError } = await admin.rpc(
           "sabi_get_public_marketplace_products_v3",
@@ -906,7 +915,7 @@ Deno.serve(async (req) => {
       // For explicit image requests, return the recovered live catalogue records
       // even when the model's prose forgets to name the product. The chat must
       // render the real merchant photo rather than repeat that it cannot show it.
-      if (shoppingImageRequest && shoppingProducts.length > 0) {
+      if ((shoppingImageRequest || /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(message)) && shoppingProducts.length > 0) {
         shoppingRecommendations = shoppingProducts.slice(0, 4);
       } else if (shoppingRecommendations.length === 0 && shoppingProducts.length > 0) {
         // Recover only products whose names are actually present in the reply.
