@@ -42,6 +42,11 @@ serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const sessionToken = String(body.session_token || "").trim();
+    const requestedOwnerName = typeof body.owner_name === "string" ? body.owner_name.trim() : "";
+    const requestedBusinessName = typeof body.business_name === "string" ? body.business_name.trim() : "";
+    const requestedPersonalWhatsApp = typeof body.personal_whatsapp === "string"
+      ? body.personal_whatsapp.trim()
+      : body.personal_whatsapp === null ? "" : undefined;
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: {
@@ -84,16 +89,20 @@ serve(async (req: Request) => {
 
     const metadata = user.user_metadata || {};
 
-    const ownerName = String(metadata.owner_name || "").trim();
-    const businessName = String(metadata.business_name || "").trim();
+    const ownerName = String(requestedOwnerName || metadata.owner_name || metadata.full_name || metadata.name || "").trim();
+    const businessName = String(requestedBusinessName || metadata.business_name || "").trim();
     const personalWhatsApp = String(
-      metadata.personal_whatsapp || ""
+      requestedPersonalWhatsApp !== undefined ? requestedPersonalWhatsApp : metadata.personal_whatsapp || ""
     ).replace(/[^0-9]/g, "");
 
     if (!user.email || !ownerName || !businessName) {
       return jsonResponse({
-        error: "Your registration details are incomplete. Please sign up again with your owner name and business name.",
+        error: "Your registration details are incomplete. Enter the owner's full name and business name to finish creating your merchant workspace.",
+        requires_business_details: true,
       }, 400);
+    }
+    if (ownerName.length > 120 || businessName.length > 160) {
+      return jsonResponse({ error: "The owner name must be 120 characters or fewer and the business name 160 characters or fewer." }, 400);
     }
 
     if (personalWhatsApp && personalWhatsApp.length < 10) {
@@ -138,6 +147,20 @@ serve(async (req: Request) => {
         error: registrationError?.message ||
           "Unable to complete your merchant registration. Please try again.",
       }, 400);
+    }
+
+    // Preserve the verified merchant details on the existing Auth account so
+    // later dashboard sessions can resolve the same workspace without a second signup.
+    const { error: metadataUpdateError } = await admin.auth.admin.updateUserById(user.id, {
+      user_metadata: {
+        ...metadata,
+        owner_name: ownerName,
+        business_name: businessName,
+        personal_whatsapp: personalWhatsApp || null,
+      },
+    });
+    if (metadataUpdateError) {
+      console.warn("Merchant workspace was created, but profile metadata could not be updated:", metadataUpdateError.message);
     }
 
     // Welcome email is best-effort: email delivery must never block account creation.
