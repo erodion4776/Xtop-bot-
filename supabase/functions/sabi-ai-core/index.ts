@@ -294,6 +294,7 @@ Deno.serve(async (req) => {
       ? payload.shop_slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 80)
       : "";
     if (shopSlug) {
+      shoppingStoreContext = "Requested shop: " + shopSlug + ". If the public storefront cannot be found, tell the customer this shop is currently unavailable and do not recommend other merchants.";
       // A shop assistant can see only that shop's public storefront catalogue.
       const { data: storefrontRows, error: storefrontError } = await admin.rpc(
         "sabi_get_public_storefront_v3",
@@ -332,28 +333,43 @@ Deno.serve(async (req) => {
         shoppingProducts = (filtered.length ? filtered : mapped).slice(0, 12);
       }
     } else if (shoppingQuery) {
-      const { data: publicProducts, error: publicProductsError } = await admin.rpc(
-        "sabi_get_public_marketplace_products_v3",
-        { p_search: shoppingQuery, p_category: null, p_limit: 10, p_offset: 0, p_sort: "featured" },
-      );
-      if (publicProductsError) {
-        console.error("Sabi Discover AI product search failed:", publicProductsError.message);
-      } else {
-        shoppingProducts = (publicProducts ?? []).map((item: Record<string, unknown>) => ({
-          product_id: item.product_id,
-          product_name: item.product_name,
-          product_description: item.product_description,
-          product_category: item.product_category,
-          product_price: item.product_price,
-          product_stock: item.product_stock,
-          product_image_url: item.product_image_url,
-          business_name: item.business_name,
-          business_slug: item.business_slug,
-          seller_rating: item.seller_rating,
-          seller_review_count: item.seller_review_count,
-          sold_quantity: item.sold_quantity,
-        }));
+      // Search several meaningful words independently so natural-language
+      // requests such as "laptop under 500k for engineering" still match.
+      const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products"]);
+      const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => term.length > 2 && !stopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
+      const foundProducts = new Map<string, Record<string, unknown>>();
+      for (const term of searchTerms) {
+        const { data: rows, error: searchError } = await admin.rpc(
+          "sabi_get_public_marketplace_products_v3",
+          { p_search: term, p_category: null, p_limit: 8, p_offset: 0, p_sort: "featured" },
+        );
+        if (searchError) {
+          console.error("Sabi Discover AI product search failed:", searchError.message);
+          continue;
+        }
+        for (const item of (rows ?? []) as Array<Record<string, unknown>>) {
+          const id = String(item.product_id || "");
+          if (id && !foundProducts.has(id)) {
+            foundProducts.set(id, {
+              product_id: item.product_id,
+              product_name: item.product_name,
+              product_description: item.product_description,
+              product_category: item.product_category,
+              product_price: item.product_price,
+              product_stock: item.product_stock,
+              product_image_url: item.product_image_url,
+              business_name: item.business_name,
+              business_slug: item.business_slug,
+              seller_rating: item.seller_rating,
+              seller_review_count: item.seller_review_count,
+              sold_quantity: item.sold_quantity,
+            });
+          }
+          if (foundProducts.size >= 12) break;
+        }
+        if (foundProducts.size >= 12) break;
       }
+      shoppingProducts = Array.from(foundProducts.values()).slice(0, 10);
     }
   }
 
