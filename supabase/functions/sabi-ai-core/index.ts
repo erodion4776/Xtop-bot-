@@ -990,7 +990,23 @@ Deno.serve(async (req) => {
   // questions from verified product rules, not improvised model guesses.
   if (identity.role === "customer" && surface === "discover") {
     const historyForKnowledge = (recentMessages ?? []) as SabiRecentMessage[];
-    const platformReply = buildSabiPlatformReply(message, historyForKnowledge);
+    const asksMerchantCount = /\\b(how many|number of|total of)\\b.{0,35}\\b(merchants?|shops?|stores?|businesses)\\b|\\b(merchants?|shops?|stores?|businesses)\\b.{0,35}\\b(how many|count|total)\\b/i.test(message);
+    let platformReply: string | null = null;
+    if (asksMerchantCount) {
+      const { count, error: merchantCountError } = await admin
+        .from("tenants")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true);
+      if (merchantCountError || count === null) {
+        console.error("Sabi active merchant count lookup failed:", merchantCountError?.message || "Count unavailable");
+        platformReply = "I can't retrieve the live merchant count right now. I don't want to guess. Please try again shortly.";
+      } else {
+        platformReply = "Sabi by XTOP currently has " + count.toLocaleString("en-NG") +
+          " active merchant shop(s) on the platform. This is a live count of active merchant workspaces, not a count of individual staff or customer accounts.";
+      }
+    } else {
+      platformReply = buildSabiPlatformReply(message, historyForKnowledge);
+    }
     const catalogueReply = platformReply ? null : buildSabiCatalogueReply(
       message,
       shoppingSearchTerms,
@@ -1055,7 +1071,7 @@ Deno.serve(async (req) => {
       ? "You are speaking with a verified merchant. Help with store operations and use the supplied live catalogue and training notes. You may create an unpublished product draft only when the backend confirms it. Do not claim to edit, publish, or change any other records."
       : surface === "discover"
         ? (shoppingStoreContext ? "You are the AI sales assistant for the specific Sabi merchant shop described below. Help shoppers understand and compare only this shop’s published products. Never recommend products from other merchants. Use exact live prices and stock; never invent specifications, policies or delivery charges. If this shop has no suitable product, say so and do not make up an alternative. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty." : "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. When a customer asks to see a product image/photo, do not say you cannot view or show images: the chat interface will render real catalogue product photos in product cards below your answer when matching products are returned. Briefly tell them the product photo is shown in the card below; if no photo exists, say the merchant has not uploaded one. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty.")
-        : "You are speaking with a customer. Help with shopping guidance and Sabi usage. Do not claim to access private orders or customer records.",
+        : "You are speaking with a customer. Help with shopping guidance and Sabi usage. The chat application has a customer shopping cart and secure checkout, and it can load the signed-in customer’s own order history through its dedicated My Orders action. Do not pretend that you can see cart contents or private order details unless those details are explicitly included in the current message context. If a customer asks about their cart, explain that the chat can show the cart and direct them to use the Cart control; if they ask about their orders, direct them to the My Orders control. Never claim access to another customer’s private records.",
     tenantContext,
   ].filter(Boolean).join("\n");
 
