@@ -85,8 +85,8 @@ function matchesSabiCatalogueSearch(item: Record<string, unknown>, terms: string
 
 function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessage[]): string | null {
   const text = message.trim().toLowerCase();
-  const latestAssistant = [...recentMessages].reverse()
-    .find((item) => item.role === "assistant");
+  // Messages are supplied newest-first by the conversation query.
+  const latestAssistant = recentMessages.find((item) => item.role === "assistant");
   const latestAssistantText = String(latestAssistant?.content || "").toLowerCase();
 
   if (/^(yes|yes please|sure|okay|ok|please do|help me)$/i.test(text) &&
@@ -99,7 +99,7 @@ function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessa
     return "Great. Send the watch name, wood type, selling price and quantity in stock first. Add the case size, strap material, movement, water resistance, warranty and delivery areas if you know them.";
   }
 
-  if (/\b(how can i register|how do i register|how to register|can i register|i want to register|register as a merchant|how can i sign up|how do i sign up|where can i register|register my business|create a merchant account|open a merchant account|join sabi as a merchant|how do i create an account)\b/i.test(text)) {
+  if (/\b(how\s+c(?:a)?n\s+i\s+register|how can i register|how do i register|how to register|can i register|i want to register|register as a merchant|how can i sign up|how do i sign up|where can i register|register my business|create a merchant account|open a merchant account|join sabi as a merchant|how do i create an account)\b/i.test(text)) {
     return "You can register your business on Sabi by XTOP here: https://app.sabibyxtop.com.ng/?signup=1\n\n1. Open the registration page and choose **Create account**.\n2. Enter the business owner's full name, business name, email address and a password with at least one lowercase letter, one uppercase letter, one number and one symbol. Your personal WhatsApp number is optional.\n3. Confirm your email using the link sent to your inbox.\n4. Return to the merchant dashboard and sign in. Sabi will prepare your business workspace.\n5. Open **Products** to add your first products, photos, prices and stock.\n\nIf you already have a Sabi AI account with this email, choose the **Login** tab on the registration page instead of trying to create a duplicate account. After signing in, Sabi will ask for your owner name and business name and create the merchant workspace under the same login. New users can choose **Create account**.\n\nYou can start on the free **Starter** plan. Connecting WhatsApp is optional; if you choose to connect it later, use a separate business number that you control, not your personal line. Start registration: https://app.sabibyxtop.com.ng/?signup=1";
   }
 
@@ -135,17 +135,26 @@ function buildSabiCatalogueReply(
   message: string,
   searchTerms: string[],
   products: Array<Record<string, unknown>>,
+  recentMessages: SabiRecentMessage[] = [],
 ): SabiCatalogueReply | null {
+  const latestAssistant = recentMessages.find((item) => item.role === "assistant");
+  const isShortFollowup = message.trim().split(/\s+/).length <= 5;
+  const catalogueFollowup = isShortFollowup && searchTerms.length > 0 &&
+    /\b(power banks?|laptops?|computers?|phones?|watches?|products?|catalogue|catalog|in stock)\b/i.test(String(latestAssistant?.content || ""));
   const broadStockQuestion = /\b(what products|which products|products do you have|what do you have|what do you sell|what do you stock|what can i buy|show (me )?(your |all )?products|list (your |all )?products|browse products|your catalogue|your catalog|in stock|available products)\b/i.test(message);
   const explicitProductSearch = /\b(laptops?|computers?|desktops?|workstations?|phones?|smartphones?|tablets?|printers?|generators?|speakers?|earbuds?|headphones?|watches?|kettles?|microphones?|gimbals?|power banks?|products?|gifts?|cameras?|chargers?|buy|want to buy|price of|how much is|wooden watches?)\b/i.test(message);
-  const productIntent = broadStockQuestion || explicitProductSearch ||
+  const productIntent = broadStockQuestion || explicitProductSearch || catalogueFollowup ||
     (searchTerms.length > 0 && products.length > 0) ||
     (searchTerms.length > 0 && /\b(product|stock|price|buy|find|show|compare|recommend|shopping|looking|want|need|tell me about|how much|available|watch|power bank|laptop|phone|computer|camera|speaker|printer)\b/i.test(message));
   if (!productIntent) return null;
 
   const available = products.filter((item) => Number(item.product_stock || 0) > 0);
   const inStockOnly = /\b(in stock|available|availability)\b/i.test(message);
-  const matches = (broadStockQuestion || inStockOnly) ? available : products;
+  // Shopping answers must describe purchasable stock only. Never list
+  // zero-stock or inactive catalogue entries as available options.
+  const matches = (broadStockQuestion || inStockOnly || explicitProductSearch || catalogueFollowup)
+    ? available
+    : products;
   const selected = matches.slice(0, broadStockQuestion ? 4 : 6);
   if (!selected.length) {
     return {
@@ -982,7 +991,12 @@ Deno.serve(async (req) => {
   if (identity.role === "customer" && surface === "discover") {
     const historyForKnowledge = (recentMessages ?? []) as SabiRecentMessage[];
     const platformReply = buildSabiPlatformReply(message, historyForKnowledge);
-    const catalogueReply = platformReply ? null : buildSabiCatalogueReply(message, shoppingSearchTerms, shoppingProducts);
+    const catalogueReply = platformReply ? null : buildSabiCatalogueReply(
+      message,
+      shoppingSearchTerms,
+      shoppingProducts,
+      historyForKnowledge,
+    );
     const deterministicReply = platformReply || catalogueReply?.reply || "";
     if (deterministicReply) {
       const { error: userSaveError } = await admin.from("sabi_ai_messages").insert({
