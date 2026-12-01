@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, CreditCard, Minus, Plus, ShoppingBag, Trash2, Truck, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
-import { saveMarketplaceCart, type SabiMarketplaceCartItem } from "./marketplaceCart";
+import { getSafeProductImageUrl, saveMarketplaceCart, type SabiMarketplaceCartItem } from "./marketplaceCart";
 import "./SabiChatCheckout.css";
 
 const money = (value: number) => "₦" + value.toLocaleString("en-NG", { maximumFractionDigits: 2 });
@@ -51,25 +51,34 @@ export default function SabiChatCheckout({
       setQuoteLoading(false);
       return;
     }
+
     setQuote(null);
+    setQuoteLoading(true);
+    setQuoteError("");
     const timer = window.setTimeout(async () => {
-      setQuoteLoading(true);
-      setQuoteError("");
-      const { data, error: invokeError } = await supabase.functions.invoke("order-api", {
-        body: {
-          action: "quote_marketplace_checkout",
-          items: items.map(item => ({ product_id: item.product_id, quantity: item.quantity })),
-          delivery_address: deliveryAddress
+      try {
+        const { data, error: invokeError } = await supabase.functions.invoke("order-api", {
+          body: {
+            action: "quote_marketplace_checkout",
+            items: items.map(item => ({ product_id: item.product_id, quantity: item.quantity })),
+            delivery_address: deliveryAddress
+          }
+        });
+        if (cancelled) return;
+        if (invokeError || !data?.success || !data?.quote_id) {
+          setQuote(null);
+          setQuoteError(data?.error || invokeError?.message || "We could not calculate delivery and checkout fees.");
+        } else {
+          setQuote(data);
         }
-      });
-      if (cancelled) return;
-      if (invokeError || !data?.success) {
-        setQuote(null);
-        setQuoteError(data?.error || invokeError?.message || "We could not calculate delivery and checkout fees.");
-      } else {
-        setQuote(data);
+      } catch (quoteFailure) {
+        if (!cancelled) {
+          setQuote(null);
+          setQuoteError(quoteFailure instanceof Error ? quoteFailure.message : "Delivery calculation failed. Please try again.");
+        }
+      } finally {
+        if (!cancelled) setQuoteLoading(false);
       }
-      setQuoteLoading(false);
     }, 650);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [open, items, address, city, state]);
@@ -90,27 +99,32 @@ export default function SabiChatCheckout({
 
   async function checkout(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!items.length || !quote?.quote_id) return;
+    if (!items.length || !quote?.quote_id || busy) return;
     setBusy(true);
     setError("");
-    const { data, error: invokeError } = await supabase.functions.invoke("order-api", {
-      body: {
-        action: "create_marketplace_checkout",
-        items: items.map(item => ({ product_id: item.product_id, quantity: item.quantity })),
-        customer_name: name.trim(),
-        customer_phone: phone.trim(),
-        customer_email: email.trim().toLowerCase(),
-        delivery_address: deliveryAddress,
-        notes: notes.trim() || null,
-        delivery_quote_id: quote.quote_id
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("order-api", {
+        body: {
+          action: "create_marketplace_checkout",
+          items: items.map(item => ({ product_id: item.product_id, quantity: item.quantity })),
+          customer_name: name.trim(),
+          customer_phone: phone.trim(),
+          customer_email: email.trim().toLowerCase(),
+          delivery_address: deliveryAddress,
+          notes: notes.trim() || null,
+          delivery_quote_id: quote.quote_id
+        }
+      });
+      if (invokeError || !data?.success || !data?.authorization_url) {
+        setError(data?.message || data?.error || invokeError?.message || "We could not start secure payment. Please try again.");
+        return;
       }
-    });
-    if (invokeError || !data?.success || !data?.authorization_url) {
-      setError(data?.message || data?.error || invokeError?.message || "We could not start secure payment. Please try again.");
+      window.location.assign(data.authorization_url);
+    } catch (checkoutFailure) {
+      setError(checkoutFailure instanceof Error ? checkoutFailure.message : "Secure checkout could not be started. Please try again.");
+    } finally {
       setBusy(false);
-      return;
     }
-    window.location.assign(data.authorization_url);
   }
 
   if (!open) return null;
@@ -128,7 +142,7 @@ export default function SabiChatCheckout({
               <div className="sabi-chat-checkout-items">
                 {items.map(item => (
                   <div className="sabi-chat-checkout-item" key={item.product_id}>
-                    {item.product_image_url ? <img src={item.product_image_url} alt={item.product_name}/> : <span><ShoppingBag size={18}/></span>}
+                    {getSafeProductImageUrl(item.product_image_url) ? <div className="sabi-chat-checkout-image"><img src={getSafeProductImageUrl(item.product_image_url)!} alt={item.product_name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span><ShoppingBag size={18}/></span></div> : <span className="sabi-chat-checkout-image-placeholder"><ShoppingBag size={18}/></span>}
                     <div className="sabi-chat-checkout-item-info">
                       <strong>{item.product_name}</strong><small>{item.business_name} · {money(item.product_price)}</small>
                       <div className="sabi-chat-checkout-qty">
