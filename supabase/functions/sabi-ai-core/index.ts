@@ -145,6 +145,90 @@ Deno.serve(async (req) => {
     }
     return json({ ai_credits: aiCredits, role: identity.role, tenant_id: tenantId }, 200, origin);
   }
+  if (action === "customer_orders") {
+    if (identity.role !== "customer" || surface !== "discover") {
+      return json({ error: "Customer order history is available in the Sabi AI shopping portal only." }, 403, origin);
+    }
+    const customerEmail = String(authData.user.email || "").trim().toLowerCase();
+    if (!customerEmail) return json({ error: "Add an email address to your Sabi AI account to view your orders." }, 400, origin);
+    const { data: checkouts, error: checkoutError } = await admin
+      .from("sabi_marketplace_checkouts")
+      .select("id,reference,status,payment_status,item_subtotal,delivery_total,expected_amount,created_at,paid_at")
+      .eq("customer_email", customerEmail)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (checkoutError) {
+      console.error("Sabi customer order history lookup failed:", checkoutError.message);
+      return json({ error: "Your order history could not be loaded. Please try again." }, 503, origin);
+    }
+    const checkoutRows = checkouts || [];
+    if (!checkoutRows.length) return json({ orders: [], role: identity.role }, 200, origin);
+    const checkoutIds = checkoutRows.map((item) => String(item.id));
+    const { data: checkoutOrders, error: childError } = await admin
+      .from("sabi_marketplace_checkout_orders")
+      .select("checkout_id,order_id,merchant_name,tenant_id,item_subtotal,delivery_fee")
+      .in("checkout_id", checkoutIds);
+    if (childError) {
+      console.error("Sabi customer seller-order lookup failed:", childError.message);
+      return json({ error: "Your seller order details could not be loaded." }, 503, origin);
+    }
+    const childRows = checkoutOrders || [];
+    const orderIds = childRows.map((item) => String(item.order_id));
+    const [{ data: orderRows, error: ordersError }, { data: itemRows, error: itemsError }] = orderIds.length
+      ? await Promise.all([
+          admin.from("tenant_orders")
+            .select("id,order_number,status,payment_status,shipping_required,shipping_payment_status,created_at,updated_at,paid_at,completed_at")
+            .in("id", orderIds),
+          admin.from("tenant_order_items")
+            .select("order_id,product_name,quantity,unit_price,line_total")
+            .in("order_id", orderIds),
+        ])
+      : [{ data: [], error: null }, { data: [], error: null }];
+    if (ordersError || itemsError) {
+      console.error("Sabi customer order details lookup failed:", ordersError?.message || itemsError?.message);
+      return json({ error: "Your order status could not be loaded." }, 503, origin);
+    }
+    const orderById = new Map((orderRows || []).map((item) => [String(item.id), item]));
+    const itemsByOrder = new Map<string, Array<Record<string, unknown>>>();
+    for (const item of itemRows || []) {
+      const key = String(item.order_id);
+      const list = itemsByOrder.get(key) || [];
+      list.push({
+        product_name: item.product_name,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        line_total: item.line_total,
+      });
+      itemsByOrder.set(key, list);
+    }
+    const orders = checkoutRows.map((checkout) => ({
+      reference: checkout.reference,
+      status: checkout.status,
+      payment_status: checkout.payment_status,
+      item_subtotal: checkout.item_subtotal,
+      delivery_total: checkout.delivery_total,
+      total: checkout.expected_amount,
+      created_at: checkout.created_at,
+      paid_at: checkout.paid_at,
+      sellers: childRows.filter((child) => String(child.checkout_id) === String(checkout.id)).map((child) => {
+        const order = orderById.get(String(child.order_id));
+        return {
+          merchant_name: child.merchant_name,
+          order_number: order?.order_number || "",
+          status: order?.status || "PROCESSING",
+          payment_status: order?.payment_status || checkout.payment_status,
+          shipping_required: order?.shipping_required === true,
+          shipping_payment_status: order?.shipping_payment_status || "NOT_REQUIRED",
+          created_at: order?.created_at || checkout.created_at,
+          updated_at: order?.updated_at || checkout.created_at,
+          paid_at: order?.paid_at || null,
+          completed_at: order?.completed_at || null,
+          items: itemsByOrder.get(String(child.order_id)) || [],
+        };
+      }),
+    }));
+    return json({ orders, role: identity.role }, 200, origin);
+  }
   let tenantContext = "";
   let merchantProducts: Array<Record<string, unknown>> = [];
   let merchantTraining: Array<{ question: string; answer: string }> = [];
