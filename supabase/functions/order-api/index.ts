@@ -820,8 +820,9 @@ async function geoapifyRoadDistances(
   }));
 }
 
-function marketplaceProcessingFee(itemSubtotal: number, deliveryTotal: number, commissionTotal: number): number {
-  const preFee = itemSubtotal + deliveryTotal + commissionTotal + 50;
+function marketplaceProcessingFee(itemSubtotal: number, deliveryTotal: number): number {
+  // Commission is deducted from the merchant's Paystack split, not charged to the customer.
+  const preFee = itemSubtotal + deliveryTotal + 50;
   let fixedKobo = preFee >= 2500 ? 10000 : 0;
   let processingKobo = Math.ceil(((preFee * 100 * 0.015) + fixedKobo) / 0.985);
   if (preFee < 2500 && (preFee * 100 + processingKobo) >= 250000) {
@@ -1132,18 +1133,27 @@ async function quoteMarketplaceCheckout(body: Record<string, unknown>, req: Requ
 
   const deliveryTotal = deliveryFees.reduce((sum, item) => sum + Number(item.delivery_fee), 0);
   const itemSubtotal = Number(baseQuote.item_subtotal || 0);
-  const commissionTotal = Number(baseQuote.commission_total || 0);
-  const processingFee = marketplaceProcessingFee(itemSubtotal, deliveryTotal, commissionTotal);
   const serviceFee = Number(baseQuote.customer_service_fee ?? 50);
-  const expectedAmount = itemSubtotal + deliveryTotal + commissionTotal + serviceFee + processingFee;
   const feeByTenant = new Map(deliveryFees.map(item => [item.tenant_id, item.delivery_fee]));
-  const sellers = (baseQuote.sellers || []).map((seller: any) => ({
-    ...seller,
-    delivery_fee: Number(feeByTenant.get(String(seller.tenant_id)) ?? seller.delivery_fee ?? 0),
-    delivery_type: routeSummary.find(route => route.tenant_id === String(seller.tenant_id))?.calculation || "MERCHANT_FLAT_FALLBACK",
-    delivery_label: routeSummary.find(route => route.tenant_id === String(seller.tenant_id))?.label || "Merchant flat-fee fallback",
-    distance_km: routeSummary.find(route => route.tenant_id === String(seller.tenant_id))?.distance_km ?? null,
-  }));
+  const sellers = (baseQuote.sellers || []).map((seller: any) => {
+    const deliveryFee = Number(feeByTenant.get(String(seller.tenant_id)) ?? seller.delivery_fee ?? 0);
+    const commissionBasis = Math.max(0, Number(seller.item_subtotal || 0) + deliveryFee);
+    const tierCommission = commissionBasis < 1000 ? 20 : commissionBasis <= 2500 ? 70 : commissionBasis < 10000 ? 130 : 250;
+    const commissionAmount = Math.min(tierCommission, commissionBasis);
+    const route = routeSummary.find(item => item.tenant_id === String(seller.tenant_id));
+    return {
+      ...seller,
+      delivery_fee: deliveryFee,
+      commission_amount: commissionAmount,
+      merchant_payout_amount: commissionBasis - commissionAmount,
+      delivery_type: route?.calculation || "MERCHANT_FLAT_FALLBACK",
+      delivery_label: route?.label || "Merchant flat-fee fallback",
+      distance_km: route?.distance_km ?? null,
+    };
+  });
+  const commissionTotal = sellers.reduce((sum: number, seller: any) => sum + Number(seller.commission_amount || 0), 0);
+  const processingFee = marketplaceProcessingFee(itemSubtotal, deliveryTotal);
+  const expectedAmount = itemSubtotal + deliveryTotal + serviceFee + processingFee;
 
   return respond({
     ...baseQuote,
@@ -1151,7 +1161,7 @@ async function quoteMarketplaceCheckout(body: Record<string, unknown>, req: Requ
     quote_expires_at: quoteRow.expires_at,
     sellers,
     delivery_total: deliveryTotal,
-    marketplace_fee_total: commissionTotal + serviceFee,
+    commission_total: commissionTotal,\n    marketplace_fee_total: serviceFee,
     paystack_processing_fee: processingFee,
     expected_amount: expectedAmount,
     route_summary: routeSummary,
