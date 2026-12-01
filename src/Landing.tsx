@@ -20,8 +20,6 @@ const LOGO_URL =
 // Place the homepage demo video at public/videos/sabi-homepage-demo-web.mp4.
 const DEMO_VIDEO_URL = "/videos/sabi-homepage-demo-web.mp4";
 const DEMO_POSTER_URL = "/images/sabi-homepage-demo-poster.svg";
-const SABI_WHATSAPP_NUMBER = "2348024988555";
-const WHATSAPP_DEMO_URL = `https://wa.me/${SABI_WHATSAPP_NUMBER}?text=DEMO`;
 const DASHBOARD_SIGNUP_URL = "/?signup=1";
 
 function getVideoEmbed(url: string) {
@@ -56,7 +54,7 @@ const benefits = [
 const steps = [
   ["01", "Create your merchant account", "Set up your Sabi dashboard and business details. Start on the free Starter plan or choose a paid plan for a larger monthly AI allowance."],
   ["02", "Add your products", "Upload product names, photos, prices and stock. You can prepare your shop before WhatsApp is connected."],
-  ["03", "Connect your business WhatsApp", "Connect an eligible dedicated business number through Meta. Approval and connection time depend on Meta and number eligibility; we do not promise instant activation."]
+  ["03", "Connect WhatsApp (optional)", "Add the optional WhatsApp integration only if you want it. Your AI shop assistant and web checkout work without it."]
 ];
 
 const faqs = [
@@ -103,15 +101,15 @@ export default function Landing() {
       <section className="lp-hero">
         <div className="lp-hero-copy">
           <div className="lp-kicker"><span /> MADE FOR THE WAY AFRICA DOES BUSINESS</div>
-          <h1>Your customers are on WhatsApp. <em>Your business should be ready.</em></h1>
+          <h1>Every shop deserves an AI sales assistant. <em>Let Sabi do the talking.</em></h1>
           <p className="lp-hero-lead">
             You work hard to find customers. You post on Facebook, reply to messages,
             send prices, confirm orders and chase delivery details. Sabi by XTOP helps
-            bring those moving parts into one simple WhatsApp-powered shop. Sabi connects to an eligible dedicated business WhatsApp number through Meta; your personal WhatsApp stays separate. Connection approval depends on Meta and may take time.
+            bring product discovery, intelligent recommendations, product questions and orders into one simple web-based shopping experience. Every merchant gets an AI shop assistant trained on its published catalogue. WhatsApp is optional.
           </p>
           <div className="lp-hero-actions">
             <a className="lp-button lp-button-primary" href={DASHBOARD_SIGNUP_URL}>Register your business <ArrowRight size={18} /></a>
-            <a className="lp-button lp-button-whatsapp" href={WHATSAPP_DEMO_URL} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Try Sabi on WhatsApp</a>
+            <a className="lp-button lp-button-primary" href="https://discover.sabibyxtop.com.ng" target="_blank" rel="noreferrer"><Bot size={17} /> Try Sabi AI shopping</a>
           </div>
           <div className="lp-reassurance">
             <span><CheckCircle2 size={16} /> Free Starter plan available</span>
@@ -119,7 +117,7 @@ export default function Landing() {
           </div>
         </div>
 
-        <div className="lp-hero-art" aria-label="Illustration of a customer shopping with a WhatsApp business store">
+        <div className="lp-hero-art" aria-label="Illustration of a customer shopping with an AI merchant assistant">
           <div className="lp-glow" />
           <div className="lp-chat-card lp-chat-back">
             <div className="lp-chat-top"><span className="lp-chat-avatar">S</span><div><b>Sabi Store</b><small>Business shopping</small></div><span className="lp-online">●</span></div>
@@ -136,7 +134,7 @@ export default function Landing() {
         <div className="lp-section-heading">
           <span className="lp-eyebrow">WE UNDERSTAND THE DAILY HUSTLE</span>
           <h2>You didn't start your business to spend all day typing the same answers.</h2>
-          <p>Repeated price and availability questions, scattered order details and missed enquiries make it harder to serve customers. Sabi brings the product catalogue, guided WhatsApp conversations and order records closer together.</p>
+          <p>Repeated price and availability questions, scattered order details and missed enquiries make it harder to serve customers. Sabi brings product catalogues, AI product conversations, checkout and order records closer together.</p>
         </div>
         <div className="lp-pain-grid">
           <article><span>01</span><h3>Messages pile up</h3><p>Customers want quick answers, but you cannot be online every minute of the day.</p></article>
@@ -150,7 +148,7 @@ export default function Landing() {
         <div className="lp-section-heading lp-center">
           <span className="lp-eyebrow">MEET SABI BY XTOP</span>
           <h2>A more organised way to sell, serve and grow.</h2>
-          <p>One WhatsApp-first shop, supported by a practical merchant dashboard.</p>
+          <p>One AI-powered shop, supported by a practical merchant dashboard.</p>
         </div>
         <div className="lp-feature-grid">
           {benefits.map(({ icon: Icon, title, body }) => (
@@ -165,7 +163,7 @@ export default function Landing() {
 
       <section className="lp-trust-strip" aria-label="How Sabi protects the shopping process">
         <div><CheckCircle2 size={20}/><span><strong>Payment status checks</strong><small>Paystack confirmation is checked before an online payment is treated as successful.</small></span></div>
-        <div><MessageCircle size={20}/><span><strong>WhatsApp Business Platform</strong><small>Connect an eligible business number through Meta's supported connection flow.</small></span></div>
+        <div><Bot size={20}/><span><strong>Merchant AI shop assistant</strong><small>Each shop gets an assistant grounded in its own published product catalogue.</small></span></div>
         <div><Store size={20}/><span><strong>Clear merchant records</strong><small>Keep products, order details and payment references easier to review.</small></span></div>
       </section>
 
@@ -175,7 +173,7 @@ export default function Landing() {
           <h2>See the customer journey, from “Hello” to order.</h2>
           <p>See how a customer can browse products, place an order and continue the conversation with your business.</p>
           <ul>
-            <li><CheckCircle2 size={17} /> A welcoming WhatsApp store conversation</li>
+            <li><CheckCircle2 size={17} /> A helpful AI sales assistant for every merchant</li>
             <li><CheckCircle2 size={17} /> Product browsing and guided ordering</li>
             <li><CheckCircle2 size={17} /> Payment options configured by the merchant</li>
           </ul>
@@ -203,7 +201,7 @@ export default function Landing() {
         <div className="lp-section-heading lp-center">
           <span className="lp-eyebrow">GETTING STARTED</span>
           <h2>Start free. Connect your number. Start selling.</h2>
-          <p>Create your dashboard, list your products, then connect an eligible dedicated business WhatsApp number through Meta. Connection approval times vary.</p>
+          <p>Create your dashboard and publish your products. Your AI shop assistant is ready automatically. Connect WhatsApp later only if you want the optional messaging integration.</p>
         </div>
         <div className="lp-steps-grid">
           {steps.map(([number, title, body]) => (
@@ -221,9 +219,9 @@ export default function Landing() {
 
       <section className="lp-final-cta">
         <div className="lp-final-icon"><Store size={27} /></div>
-        <span className="lp-eyebrow">SABI BY XTOP · WHATSAPP COMMERCE FOR MERCHANTS</span>
+        <span className="lp-eyebrow">SABI BY XTOP · AI-POWERED COMMERCE FOR MERCHANTS</span>
         <h2>Give your customers a simpler way to shop with your business.</h2>
-        <p>Create your merchant workspace and see how Sabi can organise product discovery, WhatsApp enquiries and customer orders.</p>
+        <p>Create your merchant workspace and see how Sabi can organise product discovery, AI-powered product enquiries and customer orders.</p>
         <div className="lp-final-actions"><a className="lp-button lp-button-light" href={DASHBOARD_SIGNUP_URL}>Register your business <ArrowRight size={18} /></a><a className="lp-final-login" href="/app">Already registered? Merchant login</a></div>
         <small>Sabi by XTOP · A product of XTOP Retail Technologies</small>
       </section>
