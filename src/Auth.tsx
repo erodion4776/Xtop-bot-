@@ -203,14 +203,25 @@ export default function Auth({ onAuthenticated, isPasswordRecovery = false }: Au
         )}
 
         {!isPasswordRecovery && mode === "signup" && (
-          <div className="auth-notice">
-            <strong>WhatsApp connection is optional at this stage.</strong>
-            <p>
-              Create your dashboard account now. When you have a dedicated
-              business number ready, connect it later from Settings.
-              Your personal WhatsApp will not be connected to automation.
-            </p>
-          </div>
+          <>
+            <div className="auth-notice">
+              <strong>Already have a Sabi AI account?</strong>
+              <p>
+                Choose the Login tab above and use the same email address.
+                After signing in, Sabi will ask for your business details and
+                create your merchant workspace under that account. You do not
+                need a second email address.
+              </p>
+            </div>
+            <div className="auth-notice">
+              <strong>WhatsApp connection is optional at this stage.</strong>
+              <p>
+                New merchants can create their dashboard account now. When you
+                have a dedicated business number ready, connect it later from
+                Settings. Your personal WhatsApp will not be connected to automation.
+              </p>
+            </div>
+          </>
         )}
 
         <form onSubmit={handleSubmit}>
