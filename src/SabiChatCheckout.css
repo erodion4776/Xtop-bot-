@@ -75,3 +75,10 @@
 .sabi-chatgpt-seller-order>div span,.sabi-chatgpt-seller-order small{color:#888;font-size:9px}
 .sabi-chatgpt-seller-order p{margin:0;color:#666;font-size:9px}
 @media(max-width:600px){.sabi-chatgpt-orders-button{padding:6px 7px;font-size:10px}.sabi-chatgpt-top-actions{gap:5px}}
+
+.sabi-chat-checkout-image{position:relative;width:54px;height:54px;flex:0 0 54px;overflow:hidden;border-radius:7px;background:#f5f7f5}
+.sabi-chat-checkout-image img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+.sabi-chat-checkout-image>span{display:none;position:absolute;inset:0;place-items:center;color:#91a396;background:#f5f7f5}
+.sabi-chat-checkout-image.image-unavailable>span,.sabi-chat-checkout-image-placeholder{display:grid}
+.sabi-chat-checkout-image-placeholder{width:54px;height:54px;flex:0 0 54px;place-items:center;border-radius:7px;color:#91a396;background:#f5f7f5}
+@media(max-width:600px){.sabi-chat-checkout-image,.sabi-chat-checkout-image-placeholder{width:45px;height:45px;flex-basis:45px}}
