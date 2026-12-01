@@ -194,10 +194,11 @@ export default function Auth({ onAuthenticated, isPasswordRecovery = false }: Au
 
         {!isPasswordRecovery && !sessionToken && mode === "login" && (
           <div className="auth-notice">
-            <strong>New to Sabi?</strong>
+            <strong>Already use Sabi AI?</strong>
             <p>
-              Create your Sabi merchant account first. You can connect a dedicated
-              business WhatsApp number later from Settings in your dashboard.
+              Sign in with the same email address. If this account does not have
+              a merchant workspace yet, Sabi will ask for your business details
+              after login. New merchants can select Create account above.
             </p>
           </div>
         )}
