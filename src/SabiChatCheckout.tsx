@@ -171,7 +171,7 @@ export default function SabiChatCheckout({
                   <div><span>Items subtotal</span><strong>{money(quote ? Number(quote.item_subtotal) : subtotal)}</strong></div>
                   <div><span>Delivery</span><strong>{quote ? money(Number(quote.delivery_total)) : quoteLoading ? "Calculating…" : "Enter address"}</strong></div>
                   {quote?.sellers?.map((seller:any)=><div key={seller.tenant_id}><span>{seller.delivery_label || (seller.merchant_name + " delivery")}{seller.distance_km != null ? " · " + seller.distance_km + " km" : ""}</span><strong>{money(Number(seller.delivery_fee))}</strong></div>)}
-                  {quote && <div><span>Sabi marketplace fees</span><strong>{money(Number(quote.marketplace_fee_total))}</strong></div>}
+                  {quote && <div><span>Sabi Service Fee</span><strong>{money(Number(quote.marketplace_fee_total))}</strong></div>}
                   {quote && <div><span>Payment processing</span><strong>{money(Number(quote.paystack_processing_fee))}</strong></div>}
                   <div className="total"><span>Total payable</span><strong>{quote ? money(Number(quote.expected_amount)) : "—"}</strong></div>
                 </div>
