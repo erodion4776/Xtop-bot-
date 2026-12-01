@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Plus, Search, ShoppingBag, Sparkles, Store, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Store, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { addToMarketplaceCart, getMarketplaceCart, type SabiMarketplaceCartItem } from "./marketplaceCart";
 import SabiChatCheckout from "./SabiChatCheckout";
