@@ -841,7 +841,7 @@ function Dashboard({
                     <ShoppingCart size={18} />
                     View orders
                   </button>
-                  {merchantStoreSlug && <a href={`https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(merchantStoreSlug)}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", marginTop: 8, borderRadius: 10, background: "#edf5e9", color: "#245d39", fontWeight: 700, textDecoration: "none" }}>
+                  {merchantStoreSlug && <a href={`https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(merchantStoreSlug)}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", marginTop: 8, borderRadius: 10, background: "#edf5e9", color: "#245d39", fontWeight: 700, textDecoration: "none" }}>
                     <Bot size={18} /> Preview my AI shop assistant
                   </a>}
                   <a href="https://discover.sabibyxtop.com.ng" target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", marginTop: 8, borderRadius: 10, background: "#e8f4ee", color: "#145c3b", fontWeight: 700, textDecoration: "none" }}>
