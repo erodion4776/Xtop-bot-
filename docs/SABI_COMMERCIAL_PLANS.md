@@ -27,6 +27,16 @@ Annual billing is equivalent to two months free compared with twelve monthly pay
 
 WhatsApp/Meta messaging charges are separate from Sabi subscription fees and are based on Meta's usage/pricing. They are not part of the AI credit allowance.
 
+## Marketplace transaction charges
+
+- Online marketplace commission is calculated separately for each seller on that seller's product subtotal plus the actual delivery amount.
+- Commission tiers: below ₦1,000 = ₦20; ₦1,000–₦2,500 inclusive = ₦70; above ₦2,500 and below ₦10,000 = ₦130; ₦10,000 and above = ₦250.
+- Pay-on-delivery commission is based on the delivery fee only.
+- Commission is paid by the merchant from merchant payout; it is not added to the customer's payable total.
+- Customer Sabi Service Fee is ₦50 where included in the checkout quote.
+- Paystack processing fee is calculated by checkout and must never be guessed; the final quote shows the exact customer total.
+- Delivery remains a separate customer-facing line item even though online commission uses the actual delivery amount in its basis.
+
 ## Growth trial
 
 - One-time, manually enabled trial.
