@@ -469,9 +469,9 @@ Deno.serve(async (req: Request) => {
     }
 
     // Registration is open immediately, but new/unstarted classroom access is
-    // held until Tuesday 8 December 2026, 00:00 West Africa Time (UTC+1).
+    // held until Thursday 14 January 2027, 00:00 West Africa Time (UTC+1).
     // The 48-hour clock is still started only by the first lesson request.
-    const CLASSROOM_OPENS_AT = "2026-12-08T00:00:00+01:00";
+    const CLASSROOM_OPENS_AT = "2027-01-14T00:00:00+01:00";
     if (session.purpose === "LESSON" && Date.now() < new Date(CLASSROOM_OPENS_AT).getTime()) {
       const { data: timedEnrollment, error: timedEnrollmentError } = await sb.from("student_courses")
         .select("web_access_started_at").eq("student_id", session.student_id)
@@ -481,7 +481,7 @@ Deno.serve(async (req: Request) => {
         return response({
           classroom_locked: true,
           opens_at: CLASSROOM_OPENS_AT,
-          message: "Your registration is saved. The classroom opens on Tuesday, 8 December 2026. Your 48-hour access period will begin when you first open your lecture."
+          message: "Your registration is saved. The classroom opens on Thursday, 14 January 2027. Your 48-hour access period will begin when you first open your lecture."
         });
       }
     }
