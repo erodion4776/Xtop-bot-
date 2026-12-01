@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search, ShoppingBag, Store, ArrowRight, RefreshCw, ShieldCheck, Bot,
-  Star, UserRound, LogOut, X, Heart, Zap, Truck, CircleUserRound, MessageCircle
+  Star, UserRound, LogOut, X, Heart, Zap, Truck, CircleUserRound
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
@@ -396,10 +396,7 @@ export default function Discover() {
     const rating = Number(product.seller_rating || 0);
     const reviews = Number(product.seller_review_count || 0);
     const sold = Number(product.sold_quantity || 0);
-    const rawWhatsapp = String(product.business_whatsapp || "").replace(/\D/g, "");
-    const whatsappNumber = rawWhatsapp.startsWith("0") ? `234${rawWhatsapp.slice(1)}` : rawWhatsapp.startsWith("234") ? rawWhatsapp : rawWhatsapp.length === 10 ? `234${rawWhatsapp}` : rawWhatsapp;
-    const whatsappMessage = `Hello ${product.business_name}, I found your shop on Sabi Discover and I am interested in ${product.product_name}. Please help me check availability and how to order. Product: https://discover.sabibyxtop.com.ng/?product=${encodeURIComponent(product.product_id)}`;
-    const whatsappLink = whatsappNumber.length >= 12 && whatsappNumber.length <= 15 ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}` : "";
+    const shopAssistantLink = product.business_slug ? `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(product.business_slug)}` : "";
     return (
       <a className="sd-product-card" href={`/?product=${encodeURIComponent(product.product_id)}`} key={product.product_id}>
         <div className="sd-product-image">
@@ -416,7 +413,7 @@ export default function Discover() {
               {reviews > 0 ? <><span className="sd-stars"><Star size={12} fill="currentColor" /> {rating.toFixed(1)}</span><span>({reviews} seller {reviews === 1 ? "review" : "reviews"})</span></> : <span>New seller · Be the first to review</span>}
             </div>
             <button className="sd-add-cart" type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); addToMarketplaceCart({ product_id: product.product_id, product_name: product.product_name, product_price: Number(product.product_price || 0), product_image_url: product.product_image_url, business_name: product.business_name, business_slug: product.business_slug, product_stock: Number(product.product_stock || 0) }, 1); }} disabled={Number(product.product_stock || 0) < 1}><ShoppingBag size={14}/> Add to cart</button>
-            {whatsappLink && <button className="sd-whatsapp-chat" type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); window.open(whatsappLink, "_blank", "noopener,noreferrer"); }}><MessageCircle size={14}/> Open Sabi WhatsApp bot</button>}
+            {shopAssistantLink && <button className="sd-shop-ai-chat" type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); window.open(shopAssistantLink, "_blank", "noopener,noreferrer"); }}><Bot size={14}/> Ask shop AI assistant</button>}
           </div>
         </div>
       </a>
@@ -425,7 +422,7 @@ export default function Discover() {
 
   return (
     <main className="sabi-discover">
-      <div className="sd-top-strip"><span>Discover trusted Nigerian merchants</span><span><MessageCircle size={13} /> Chat with each shop on its connected Sabi WhatsApp bot</span><span><ShieldCheck size={13} /> Verified payment records</span></div>
+      <div className="sd-top-strip"><span>Discover trusted Nigerian merchants</span><span><Bot size={13} /> Every shop has its own AI product assistant</span><span><ShieldCheck size={13} /> Verified payment records</span></div>
       <header className="sd-header">
         <a href="/" className="sd-brand"><img src={LOGO_URL} alt="Sabi by XTOP" /><span><strong>Sabi</strong><small>DISCOVER</small></span></a>
         <form className="sd-search" onSubmit={submitSearch}>
