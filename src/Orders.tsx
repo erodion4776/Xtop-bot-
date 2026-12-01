@@ -14,6 +14,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import CustomerOrderRequests from "./CustomerOrderRequests";
 
 type OrderItem = {
   id?: string;
@@ -654,6 +655,8 @@ export default function Orders({ tenantId }: Props) {
           </button>
         </div>
       </div>
+
+      <CustomerOrderRequests tenantId={tenantId} />
 
       {error && (
         <div className="orders-alert orders-alert-error">
