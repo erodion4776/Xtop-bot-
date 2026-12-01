@@ -45,6 +45,44 @@ function json(body: unknown, status = 200, origin: string | null = null) {
 type SabiRecentMessage = { role: string; content: string };
 type SabiCatalogueReply = { reply: string; products: Array<Record<string, unknown>> };
 
+const PRIMARY_PRODUCT_TERMS = new Set([
+  "laptop", "computer", "desktop", "workstation", "phone", "smartphone",
+  "tablet", "printer", "generator", "speaker", "earbud", "headphone",
+  "watch", "kettle", "microphone", "gimbal", "power", "bank", "camera",
+  "charger", "tv", "pc", "ac", "iphone",
+]);
+const ACCESSORY_PRODUCT_PATTERN = /\\b(keyboard|mouse|mice|stand|case|bag|backpack|charger|cable|adapter|hub|sleeve|protector|screen guard|monitor|dock|cover)\\b/i;
+const ACCESSORY_SEARCH_TERMS = new Set([
+  "keyboard", "mouse", "mice", "stand", "case", "bag", "backpack",
+  "charger", "cable", "adapter", "hub", "sleeve", "protector",
+  "monitor", "dock", "cover",
+]);
+
+function matchesSabiCatalogueSearch(item: Record<string, unknown>, terms: string[]): boolean {
+  if (!terms.length) return true;
+  const name = String(item.product_name || "").toLowerCase();
+  const category = String(item.product_category || "").toLowerCase();
+  const description = String(item.product_description || "").toLowerCase();
+  const nameAndCategory = name + " " + category;
+  const allText = nameAndCategory + " " + description;
+  const isAccessory = ACCESSORY_PRODUCT_PATTERN.test(name);
+  const asksForAccessory = terms.some((term) => ACCESSORY_SEARCH_TERMS.has(term));
+
+  return terms.every((term) => {
+    if (!PRIMARY_PRODUCT_TERMS.has(term)) return allText.includes(term);
+    if (term === "laptop") {
+      return (name.includes("laptop") || (category.includes("computer") && description.includes("laptop") && !isAccessory)) &&
+        (!isAccessory || asksForAccessory);
+    }
+    if (term === "desktop" || term === "workstation") {
+      return (name.includes(term) || (category.includes("computer") && description.includes(term) && !isAccessory)) &&
+        (!isAccessory || asksForAccessory);
+    }
+    return (nameAndCategory.includes(term) || (category.includes(term) && !isAccessory)) &&
+      (!isAccessory || asksForAccessory);
+  });
+}
+
 function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessage[]): string | null {
   const text = message.trim().toLowerCase();
   const recentAssistant = [...recentMessages].reverse()
@@ -603,11 +641,7 @@ Deno.serve(async (req) => {
         // Do not fall back to unrelated items from the same shop when a
         // requested brand, model or category has no verified match.
         const filtered = terms.length
-          ? mapped.filter(item => {
-              const searchable = [item.product_name, item.product_description, item.product_category]
-                .map(value => String(value || "").toLowerCase()).join(" ");
-              return terms.every(term => searchable.includes(term));
-            })
+          ? mapped.filter(item => matchesSabiCatalogueSearch(item, terms))
           : mapped;
         shoppingProducts = filtered.slice(0, 40);
       }
@@ -710,12 +744,7 @@ Deno.serve(async (req) => {
       // category or description. A partial token hit must not create a false
       // recommendation (for example, "power" alone for "power bank").
       const verifiedMatches = searchTerms.length
-        ? catalogueCandidates.filter((item) => {
-            const searchable = [item.product_name, item.product_category, item.product_description]
-              .map((value) => String(value || "").toLowerCase())
-              .join(" ");
-            return searchTerms.every((term) => searchable.includes(term));
-          })
+        ? catalogueCandidates.filter((item) => matchesSabiCatalogueSearch(item, searchTerms))
         : catalogueCandidates;
       shoppingProducts = verifiedMatches.slice(0, 10);
       }
