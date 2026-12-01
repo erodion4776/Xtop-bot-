@@ -66,11 +66,11 @@ function renderInline(text: string, keyPrefix: string) {
   return parts.map((part: string, index: number) => {
     const key = keyPrefix + "-" + index;
     const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
-    if (link) return <a key={key} href={link[2]} target="_self">{link[1]}</a>;
+    if (link) return <a key={key} href={link[2]} target="_self" onClick={event => { event.preventDefault(); event.stopPropagation(); window.location.assign(link[2]); }}>{link[1]}</a>;
     if (/^https?:\/\//i.test(part)) {
       const url = part.replace(/[.,!?;:]+$/, "");
       const trailing = part.slice(url.length);
-      return <Fragment key={key}><a href={url} target="_self">{url}</a>{trailing}</Fragment>;
+      return <Fragment key={key}><a href={url} target="_self" onClick={event => { event.preventDefault(); event.stopPropagation(); window.location.assign(url); }}>{url}</a>{trailing}</Fragment>;
     }
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={key}>{part.slice(1, -1)}</em>;
