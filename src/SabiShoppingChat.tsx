@@ -348,14 +348,32 @@ export default function SabiShoppingChat({
       const previous = [...messages].reverse().find(item => item.role === "assistant" && item.products && item.products.length);
       const available = previous?.products || [];
       const normalized = text.toLowerCase();
-      const ordinal = /\b(second|2nd)\b/.test(normalized) ? 1 : /\b(third|3rd)\b/.test(normalized) ? 2 : /\b(fourth|4th)\b/.test(normalized) ? 3 : 0;
-      const matched = available.find(product => normalized.includes(product.product_name.toLowerCase())) || (available.length === 1 ? available[0] : available[ordinal]);
+      const ordinalMatch = normalized.match(/\b(first|1st|second|2nd|third|3rd|fourth|4th)\b/);
+      const ordinal = ordinalMatch
+        ? ({ first: 0, "1st": 0, second: 1, "2nd": 1, third: 2, "3rd": 2, fourth: 3, "4th": 3 } as Record<string, number>)[ordinalMatch[1]]
+        : -1;
+      const matched = available.find(product => normalized.includes(product.product_name.toLowerCase()))
+        || (available.length === 1 ? available[0] : ordinal >= 0 ? available[ordinal] : undefined);
+      setDraft("");
+      setMessages(current => [...current, { role: "user", content: text }]);
       if (matched) {
-        setDraft("");
-        setMessages(current => [...current, { role: "user", content: text }]);
         addProduct(matched);
-        return;
+      } else if (available.length > 1) {
+        const choices = available.slice(0, 4).map((product, index) =>
+          (index + 1) + ". **" + product.product_name + "** — " + money(Number(product.product_price || 0)) +
+          " (" + Number(product.product_stock || 0) + " in stock)"
+        ).join("\\n");
+        setMessages(current => [...current, {
+          role: "assistant",
+          content: "Which product should I add? Please reply with its number or exact name.\\n\\n" + choices
+        }]);
+      } else {
+        setMessages(current => [...current, {
+          role: "assistant",
+          content: "I couldn't identify a product card to add. Please search for the product first, then tap **Add to cart** on its card."
+        }]);
       }
+      return;
     }
     setDraft("");
     setError("");
