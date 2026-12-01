@@ -952,6 +952,13 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Product-search answers must not invent models or prices when the live
+      // catalogue has no verified matching product.
+      const explicitProductSearch = /\\b(laptops?|computers?|desktops?|workstations?|phones?|smartphones?|tablets?|printers?|generators?|speakers?|earbuds?|headphones?|watches?|kettles?|microphones?|gimbals?|power banks?|recommend|suggest|find|looking for|shopping for|want to buy|buy|price of|how much is)\\b/i.test(message);
+      if (!broadStockQuestion && explicitProductSearch && shoppingRecommendations.length === 0) {
+        reply = "I checked the live Sabi Discover catalogue, but I couldn't verify a matching product for that request. I won't suggest an unlisted item or invent a price. Would you like to broaden your search or try another category?";
+      }
+
       // Product images are rendered by the chat UI from product_image_url.
       // Never invent or generate an image URL when the catalogue has none.
     }
