@@ -66,11 +66,11 @@ function renderInline(text: string, keyPrefix: string) {
   return parts.map((part: string, index: number) => {
     const key = keyPrefix + "-" + index;
     const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
-    if (link) return <a key={key} href={link[2]} target="_self" onClick={event => { event.preventDefault(); event.stopPropagation(); window.location.assign(link[2]); }}>{link[1]}</a>;
+    if (link) return <a key={key} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
     if (/^https?:\/\//i.test(part)) {
       const url = part.replace(/[.,!?;:]+$/, "");
       const trailing = part.slice(url.length);
-      return <Fragment key={key}><a href={url} target="_self" onClick={event => { event.preventDefault(); event.stopPropagation(); window.location.assign(url); }}>{url}</a>{trailing}</Fragment>;
+      return <Fragment key={key}><a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{trailing}</Fragment>;
     }
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={key}>{part.slice(1, -1)}</em>;
@@ -315,6 +315,25 @@ export default function SabiShoppingChat({
     if (/\b(my orders|order history|track (my )?order|order status|where is my order)\b/i.test(text)) {
       setDraft("");
       await loadMyOrders(text);
+      return;
+    }
+    if (/\\b(?:show|view|see|check|what(?:'s| is) in|contents? of|how many items? (?:are )?in)\\b.{0,35}\\b(?:my )?(?:cart|basket)\\b|\\b(?:my cart|my basket|cart contents|basket contents|cart total)\\b/i.test(text)) {
+      setDraft("");
+      const total = cartItems.reduce((sum, item) => sum + Number(item.product_price || 0) * Number(item.quantity || 0), 0);
+      const lines = cartItems.map((item, index) =>
+        (index + 1) + ". **" + item.product_name + "** — " + item.quantity + " × " +
+        money(Number(item.product_price || 0)) + " = " +
+        money(Number(item.product_price || 0) * Number(item.quantity || 0)) +
+        " (" + item.business_name + ")"
+      );
+      setMessages(current => [...current, { role: "user", content: text }, {
+        role: "assistant",
+        content: cartItems.length
+          ? "Here is your current Sabi shopping cart:\\n\\n" + lines.join("\\n") +
+            "\\n\\n**" + cartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0) +
+            " item(s) · Cart subtotal: " + money(total) + "**\\n\\nDelivery and any checkout fees are calculated and shown before you pay. Say **checkout** when you're ready."
+          : "Your Sabi shopping cart is currently empty. Ask me to find a product, then tap **Add to cart** or **Buy now** on its product card."
+      }]);
       return;
     }
     if (/\b(checkout|check out|pay now|place (my )?order|complete (my )?purchase)\b/i.test(text)) {
