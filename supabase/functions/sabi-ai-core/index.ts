@@ -58,7 +58,7 @@ function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessa
     return "Absolutely. I can help prepare accurate listings for your wooden watches. For each watch, send the watch name, wood type, selling price and stock quantity. If known, also include the case size, strap material, movement, water-resistance rating, warranty and delivery areas. I will not invent specifications you have not confirmed.";
   }
 
-  if (/\b(how can i register|how do i register|how to register|how can i sign up|how do i sign up|where can i register|register my business|create a merchant account|open a merchant account|join sabi as a merchant)\b/i.test(text)) {
+  if (/\b(how can i register|how do i register|how to register|can i register|i want to register|register as a merchant|how can i sign up|how do i sign up|where can i register|register my business|create a merchant account|open a merchant account|join sabi as a merchant|how do i create an account)\b/i.test(text)) {
     return "You can register your business on Sabi by XTOP here: https://app.sabibyxtop.com.ng/?signup=1\n\n1. Open the registration page and choose **Create account**.\n2. Enter the business owner's full name, business name, email address and a password. Your personal WhatsApp number is optional.\n3. Confirm your email using the link sent to your inbox.\n4. Return to the merchant dashboard and sign in. Sabi will prepare your business workspace.\n5. Open **Products** to add your first products, photos, prices and stock.\n\nYou can start on the free **Starter** plan. Connecting WhatsApp is optional; if you choose to connect it later, use a separate business number that you control, not your personal line. Start registration: https://app.sabibyxtop.com.ng/?signup=1";
   }
 
@@ -596,7 +596,8 @@ Deno.serve(async (req) => {
         }));
         const shopStopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything","tell","about","details","detail","features","feature","benefits","benefit","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","naira"]);
         const terms = [...new Set(shoppingQuery.toLowerCase().split(/[^a-z0-9]+/)
-          .filter(term => term.length > 2 && !shopStopWords.has(term) && !/^\\d+$/.test(term)))].slice(0, 5);
+          .filter(term => term.length > 2 && !shopStopWords.has(term) && !/^\d+$/.test(term))
+          .map(term => term.endsWith("ies") ? term.slice(0, -3) + "y" : term.endsWith("ches") || term.endsWith("shes") || term.endsWith("sses") || term.endsWith("xes") ? term.slice(0, -2) : term.endsWith("s") && !term.endsWith("ss") ? term.slice(0, -1) : term))].slice(0, 5);
         shoppingSearchTerms = terms;
         // Do not fall back to unrelated items from the same shop when a
         // requested brand, model or category has no verified match.
@@ -658,7 +659,9 @@ Deno.serve(async (req) => {
       if (!shoppingImageRequest) {
       const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything"]);
       const contextualStopWords = new Set(["tell","about","details","detail","features","feature","benefits","benefit","difference","differences","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","budget","naira","k"]);
-      const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !contextualStopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
+      const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/)
+        .filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !contextualStopWords.has(term) && !/^\d+$/.test(term))
+        .map(term => term.endsWith("ies") ? term.slice(0, -3) + "y" : term.endsWith("ches") || term.endsWith("shes") || term.endsWith("sses") || term.endsWith("xes") ? term.slice(0, -2) : term.endsWith("s") && !term.endsWith("ss") ? term.slice(0, -1) : term))].slice(0, 5);
       shoppingSearchTerms = searchTerms;
       const broadCatalogueRequest = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(shoppingQuery) && searchTerms.length === 0;
       const foundProducts = new Map<string, Record<string, unknown>>();
