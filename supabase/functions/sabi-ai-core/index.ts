@@ -47,7 +47,7 @@ type SabiCatalogueReply = { reply: string; products: Array<Record<string, unknow
 
 function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessage[]): string | null {
   const text = message.trim().toLowerCase();
-  const recentAssistant = recentMessages
+  const recentAssistant = [...recentMessages].reverse()
     .filter((item) => item.role === "assistant")
     .slice(-3)
     .map((item) => String(item.content || "").toLowerCase())
@@ -92,8 +92,9 @@ function buildSabiCatalogueReply(
 ): SabiCatalogueReply | null {
   const broadStockQuestion = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(message);
   const explicitProductSearch = /\b(laptops?|computers?|desktops?|workstations?|phones?|smartphones?|tablets?|printers?|generators?|speakers?|earbuds?|headphones?|watches?|kettles?|microphones?|gimbals?|power banks?|products?|gifts?|cameras?|chargers?|buy|want to buy|price of|how much is|wooden watches?)\b/i.test(message);
-  const productIntent = broadStockQuestion || explicitProductSearch || (searchTerms.length > 0 &&
-    /\b(product|stock|price|buy|find|show|compare|recommend|shopping|looking|want|need|tell me about|how much|available|watch|power bank|laptop|phone|computer|camera|speaker|printer)\b/i.test(message));
+  const productIntent = broadStockQuestion || explicitProductSearch ||
+    (searchTerms.length > 0 && products.length > 0) ||
+    (searchTerms.length > 0 && /\b(product|stock|price|buy|find|show|compare|recommend|shopping|looking|want|need|tell me about|how much|available|watch|power bank|laptop|phone|computer|camera|speaker|printer)\b/i.test(message));
   if (!productIntent) return null;
 
   const available = products.filter((item) => Number(item.product_stock || 0) > 0);
