@@ -193,3 +193,17 @@
 .lp-trust-strip strong{font-size:12px;color:#284a36}
 .lp-trust-strip small{font-size:10px;line-height:1.55;color:#77857c}
 @media(max-width:650px){.lp-trust-strip{padding:22px 18px;grid-template-columns:1fr;gap:14px}.lp-trust-strip>div{gap:9px}.lp-trust-strip strong{font-size:11px}.lp-trust-strip small{font-size:10px}}
+
+
+/* Christmas 2026 → New Year 2027 seasonal treatment */
+.sabi-landing{position:relative}
+.sabi-landing:before{content:"";position:absolute;z-index:30;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#b51f32 0 25%,#d6b75d 25% 50%,#176b4b 50% 75%,#b51f32 75%);pointer-events:none}
+.lp-festive-banner{max-width:1144px;margin:10px auto 0;padding:13px 20px;display:flex;align-items:center;justify-content:center;gap:18px;text-align:center;border:1px solid #eadfb9;border-radius:13px;background:linear-gradient(100deg,#fffaf0,#f3f8ed 55%,#fff7f3);color:#254b36}
+.lp-festive-banner div{display:grid;gap:4px}
+.lp-festive-banner strong{font-size:13px;letter-spacing:.2px}
+.lp-festive-banner small{font-size:10px;color:#718078}
+.lp-festive-sparkle{font-size:20px;color:#b58b36;text-shadow:0 0 12px #e8d69b}
+.lp-hero{position:relative}
+.lp-hero:after{content:"✦  ❄  ✧";position:absolute;right:6%;top:24px;color:#b78d3d;opacity:.36;font-size:22px;letter-spacing:17px;pointer-events:none}
+.lp-final-cta{background:radial-gradient(ellipse at 50% 0%,#2b6042 0,#153a2b 62%)}
+@media(max-width:650px){.lp-festive-banner{margin:8px 12px 0;padding:11px 10px;gap:9px}.lp-festive-banner strong{font-size:11px}.lp-festive-banner small{font-size:9px;line-height:1.45}.lp-festive-sparkle{font-size:15px}.lp-hero:after{right:0;top:12px;font-size:15px;letter-spacing:8px}}
