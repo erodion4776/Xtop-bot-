@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Search, Share2, ShoppingBag, ShoppingCart, Store, Star, Zap, MessageCircle, Heart, ChevronRight } from "lucide-react";
+import { ArrowLeft, Search, Share2, ShoppingBag, ShoppingCart, Store, Star, Zap, MessageCircle, Heart, ChevronRight, Bot } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { addToMarketplaceCart, getMarketplaceCart } from "./marketplaceCart";
 
@@ -253,6 +253,7 @@ export default function PublicStorefront() {
   const normalizedWhatsapp = whatsappDigits.startsWith("0") ? `234${whatsappDigits.slice(1)}` : whatsappDigits.startsWith("234") ? whatsappDigits : whatsappDigits.length === 10 ? `234${whatsappDigits}` : whatsappDigits;
   const whatsappMessage = `Hello ${store.business_name}, I found your shop on Sabi Discover. I would like to ask about your products and place an order.`;
   const whatsappLink = normalizedWhatsapp.length >= 12 && normalizedWhatsapp.length <= 15 ? `https://wa.me/${normalizedWhatsapp}?text=${encodeURIComponent(whatsappMessage)}` : "";
+  const shopAssistantLink = `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(store.business_slug)}`;
 
   return (
     <main style={styles.page}>
@@ -309,7 +310,7 @@ export default function PublicStorefront() {
           <div className="sabi-store-action-buttons" style={styles.actionButtons}>
             <button className="sabi-store-follow" onClick={toggleFollow} style={styles.followButton}><Heart size={16} fill={following ? "currentColor" : "none"}/>{following ? "Following" : "Follow store"}</button>
             <button onClick={shareStore} style={{...styles.shareButton, borderColor: "#fff", color: "#176b4b"}}><Share2 size={17}/> Share store</button>
-            {whatsappLink ? <a className="sabi-store-chat" href={whatsappLink} target="_blank" rel="noopener noreferrer" style={styles.chatButton}><MessageCircle size={16} aria-hidden="true"/> <span>Chat on WhatsApp</span></a> : <span style={{fontSize:12,color:"#e0eee5"}}>This shop has not connected its Sabi WhatsApp bot yet.</span>}
+            <a className="sabi-store-chat" href={shopAssistantLink} style={styles.chatButton}><Bot size={16} aria-hidden="true"/> <span>Ask this shop’s AI assistant</span></a>{whatsappLink && <a href={whatsappLink} target="_blank" rel="noopener noreferrer" style={{...styles.chatButton, background:"#fff", color:"#176b4b", border:"1px solid #dceade"}}><MessageCircle size={15} aria-hidden="true"/> <span>Optional WhatsApp contact</span></a>}
           </div>
         </div>
         {shareMessage && <p role="status" style={styles.status}>{shareMessage}</p>}
