@@ -37,4 +37,5 @@ $("open").onclick=async()=>{try{show("Opening lecture preview…");$("open").dis
 $("logout").onclick=()=>{token="";sessionStorage.removeItem("engr_ero_admin_access");$("workspace").classList.add("hidden");$("login").classList.remove("hidden");$("lecture").classList.add("hidden");show("You have signed out.")};
 const hashParams=new URLSearchParams(location.hash.slice(1));const access=hashParams.get("access_token");if(access){history.replaceState(null,"",location.pathname+location.search);checkSession(access).catch(e=>show(e.message,true))}else{const saved=sessionStorage.getItem("engr_ero_admin_access");if(saved)checkSession(saved).catch(()=>{sessionStorage.removeItem("engr_ero_admin_access");show("Please request a new secure sign-in link.")})}
 })();
-</script></body></html>
+</script><script src="/christmas-season.js" defer></script>
+</body></html>
