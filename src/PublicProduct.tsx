@@ -11,7 +11,8 @@ import {
   CheckCircle,
   AlertCircle,
   Share2,
-  ShoppingCart
+  ShoppingCart,
+  Bot
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { addToMarketplaceCart, getMarketplaceCart } from "./marketplaceCart";
