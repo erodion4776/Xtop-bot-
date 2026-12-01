@@ -46,27 +46,33 @@
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   }
-  document.getElementById("requestCode").addEventListener("click", async () => {
+  const registrationForm = document.getElementById("studentRegistration");
+  if (registrationForm) registrationForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = registrationForm.querySelector("button[type=submit]");
+    submit.disabled = true;
+    submit.textContent = "Opening your classroom…";
     try {
-      status("Sending a verification code to your registered WhatsApp number…");
-      await api("request_otp");
-      codeArea.classList.remove("hidden");
-      status("Code sent. Check WhatsApp on the number you used to register.");
-    } catch (error) { status(error.message, true); }
-  });
-  document.getElementById("verifyCode").addEventListener("click", async () => {
-    try {
-      const code = document.getElementById("code").value.trim();
-      status("Verifying your code…");
-      const result = await api("verify_otp", { code });
+      const result = await api("web_register", {
+        name: document.getElementById("studentName").value.trim(),
+        matric_number: document.getElementById("matricNumber").value.trim(),
+        phone: document.getElementById("studentPhone").value.trim(),
+        department: document.getElementById("studentDepartment").value.trim(),
+        level: document.getElementById("studentLevel").value,
+        device_id: deviceId
+      });
       sessionToken = result.session_token;
       sessionPurpose = result.purpose;
       localStorage.setItem("engr_ero_session_" + accessToken, sessionToken);
       localStorage.setItem("engr_ero_purpose_" + accessToken, sessionPurpose);
       verifyEl.classList.add("hidden");
-      if (sessionPurpose === "EXAM") await restoreExam();
-      else await loadLesson();
-    } catch (error) { status(error.message, true); }
+      status("Welcome " + result.student.name + ". Your " + result.course.course_code + " classroom is ready.");
+      await loadLesson();
+    } catch (error) {
+      status(error.message, true);
+      submit.disabled = false;
+      submit.textContent = "Enter my classroom";
+    }
   });
 
   async function loadLesson() {
@@ -503,23 +509,16 @@
         </div>
       </article>`;
   }
-  if (!accessToken) {
+  if (sessionToken) {
     verifyEl.classList.add("hidden");
-    status("This classroom link is missing its secure token. Open the original link sent to your WhatsApp.", true);
-  } else if (sessionToken) {
-    verifyEl.classList.add("hidden");
-    if (sessionPurpose === "EXAM") {
-      restoreExam();
-    } else if (activeCourseCode === "ELA401" && localStorage.getItem(portalStageKey) === "SIMULATION") {
-      showMtmSimulation();
-    } else {
-      loadLesson().catch(() => {
-        localStorage.removeItem("engr_ero_session_" + accessToken);
-        localStorage.removeItem("engr_ero_purpose_" + accessToken);
-        sessionToken = "";
-        verifyEl.classList.remove("hidden");
-        status("Your browser session needs verification again. Request a fresh code from WhatsApp.");
-      });
-    }
+    if (sessionPurpose === "EXAM") restoreExam();
+    else if (activeCourseCode === "ELA401" && localStorage.getItem(portalStageKey) === "SIMULATION") showMtmSimulation();
+    else loadLesson().catch(error => {
+      localStorage.removeItem("engr_ero_session_" + accessToken);
+      localStorage.removeItem("engr_ero_purpose_" + accessToken);
+      sessionToken = "";
+      verifyEl.classList.remove("hidden");
+      status(error.message || "Your classroom session has expired. Please register again.", true);
+    });
   }
 })();
