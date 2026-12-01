@@ -87,7 +87,7 @@ async function requireSession(body: any) {
     isEla401Classroom = String(course?.course_code || "").toUpperCase() === "ELA401";
   }
   const completedLessonReadAllowed = isEla401Classroom && body.action === "lesson";
-  if (error || !data || (data.completed_at && data.purpose !== "EXAM" && body.action !== "save_mtm_simulation" && !completedLessonReadAllowed)) throw new Error("Your secure session has expired or has already been completed. Return to WhatsApp for a new link.");
+  if (error || !data || (data.completed_at && data.purpose !== "EXAM" && !["save_mtm_simulation","web_create_cbt_payment","web_verify_cbt_payment"].includes(String(body.action || "")) && !completedLessonReadAllowed)) throw new Error("Your secure session has expired or has already been completed. Return to WhatsApp for a new link.");
   if (new Date(data.expires_at).getTime() <= Date.now() && !(data.purpose === "EXAM" && data.attempt_id)) throw new Error("This link has expired. Return to WhatsApp to request a new link.");
   return data;
 }
