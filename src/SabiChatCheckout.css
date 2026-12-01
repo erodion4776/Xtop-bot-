@@ -51,3 +51,6 @@
 .sabi-chat-checkout-pay:disabled{background:#aab9ae;cursor:not-allowed}
 .sabi-chat-checkout-empty{padding:28px;text-align:center;color:#777;font-size:12px}
 @media(max-width:600px){.sabi-chat-checkout-backdrop{padding:7px}.sabi-chat-checkout>header{padding:13px}.sabi-chat-checkout-body{padding:11px}.sabi-chat-checkout-fields{grid-template-columns:1fr}.sabi-chat-checkout-fields label.wide{grid-column:auto}.sabi-chat-checkout-item>img,.sabi-chat-checkout-item>span{width:45px;height:45px}.sabi-chatgpt-top-actions{gap:8px}.sabi-chatgpt-cart-button{padding:6px 8px}.sabi-chatgpt-product-media{width:84px;height:84px}}
+
+.sabi-chatgpt-product-actions button.buy-now{border:1px solid #176b4b;background:#fff;color:#176b4b}
+.sabi-chatgpt-product-actions button.buy-now:hover{background:#edf5ef}
