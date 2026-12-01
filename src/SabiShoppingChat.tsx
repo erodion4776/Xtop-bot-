@@ -28,9 +28,11 @@ const money = (value: number) => `₦${value.toLocaleString("en-NG", { maximumFr
 export default function SabiShoppingChat({
   signedIn,
   onSignIn,
+  shopSlug,
 }: {
   signedIn: boolean;
   onSignIn: () => void;
+  shopSlug?: string;
 }) {
   const [messages, setMessages] = useState<ShoppingMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -47,9 +49,10 @@ export default function SabiShoppingChat({
   useEffect(() => {
     let cancelled = false;
     async function restoreConversation() {
-      if (!signedIn) {
+      if (!signedIn || shopSlug) {
         setMessages([]);
         setConversationId("");
+        setLoadingHistory(false);
         return;
       }
       setLoadingHistory(true);
@@ -79,7 +82,7 @@ export default function SabiShoppingChat({
     }
     restoreConversation();
     return () => { cancelled = true; };
-  }, [signedIn]);
+  }, [signedIn, shopSlug]);
 
   function startNewChat() {
     setConversationId("");
@@ -104,6 +107,7 @@ export default function SabiShoppingChat({
       body: {
         action: "message",
         surface: "discover",
+        shop_slug: shopSlug || null,
         conversation_id: conversationId || null,
         message: text,
       },
@@ -127,15 +131,15 @@ export default function SabiShoppingChat({
         <div className="sabi-shopping-heading-icon"><Sparkles size={22}/></div>
         <div>
           <span className="sabi-shopping-eyebrow">SHOPPING, MADE CONVERSATIONAL</span>
-          <h2>What are you looking for?</h2>
-          <p>Tell Sabi what you need. It will find products, explain the details and help you compare shops.</p>
+          <h2>{shopSlug ? "Ask this shop’s AI assistant" : "What are you looking for?"}</h2>
+          <p>{shopSlug ? "Ask questions about this merchant’s published products, prices and availability." : "Tell Sabi what you need. It will find products, explain the details and help you compare shops."}</p>
         </div>
         <button type="button" className="sabi-shopping-new" onClick={startNewChat}>New chat</button>
       </div>
 
       <div className="sabi-shopping-panel">
         <div className="sabi-shopping-panel-top">
-          <div><span className="sabi-shopping-bot-icon"><Bot size={17}/></span><span><strong>Sabi Shopping Assistant</strong><small>AI product guide · Sabi Discover</small></span></div>
+          <div><span className="sabi-shopping-bot-icon"><Bot size={17}/></span><span><strong>{shopSlug ? "Merchant Shop Assistant" : "Sabi Shopping Assistant"}</strong><small>{shopSlug ? "Product help for this shop" : "AI product guide · Sabi Discover"}</small></span></div>
           <span className="sabi-shopping-status"><i/> Ready to help</span>
         </div>
 
@@ -153,15 +157,20 @@ export default function SabiShoppingChat({
               {!loadingHistory && messages.length === 0 && (
                 <div className="sabi-shopping-welcome">
                   <div className="sabi-shopping-welcome-icon"><ShoppingBag size={23}/></div>
-                  <h3>Hi! What can I help you find?</h3>
-                  <p>Describe what you need in your own words. You can include your budget, preferred brand, size or intended use.</p>
+                  <h3>{shopSlug ? "Welcome! Ask me about this shop’s products." : "Hi! What can I help you find?"}</h3>
+                  <p>{shopSlug ? "I can explain product details, compare items in this shop and check the published prices and stock." : "Describe what you need in your own words. You can include your budget, preferred brand, size or intended use."}</p>
                   <div className="sabi-shopping-suggestions">
-                    {[
+                    {(shopSlug ? [
+                      "What products do you have?",
+                      "Which product would you recommend for everyday use?",
+                      "Explain the features of your best-selling products.",
+                      "What is currently in stock?",
+                    ] : [
                       "I need a laptop for engineering work under ₦500,000.",
                       "Show me affordable shoes for everyday use.",
                       "I need a gift for a child aged 8.",
                       "Compare products from different shops.",
-                    ].map(item => <button type="button" key={item} onClick={() => setDraft(item)}>{item}</button>)}
+                    ]).map(item => <button type="button" key={item} onClick={() => setDraft(item)}>{item}</button>)}
                   </div>
                 </div>
               )}
