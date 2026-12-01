@@ -621,7 +621,7 @@ Deno.serve(async (req) => {
     identity.role === "merchant"
       ? "You are speaking with a verified merchant. Help with store operations and use the supplied live catalogue and training notes. You may create an unpublished product draft only when the backend confirms it. Do not claim to edit, publish, or change any other records."
       : surface === "discover"
-        ? (shoppingStoreContext ? "You are the AI sales assistant for the specific Sabi merchant shop described below. Help shoppers understand and compare only this shop’s published products. Never recommend products from other merchants. Use exact live prices and stock; never invent specifications, policies or delivery charges. If this shop has no suitable product, say so and do not make up an alternative." : "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records.")
+        ? (shoppingStoreContext ? "You are the AI sales assistant for the specific Sabi merchant shop described below. Help shoppers understand and compare only this shop’s published products. Never recommend products from other merchants. Use exact live prices and stock; never invent specifications, policies or delivery charges. If this shop has no suitable product, say so and do not make up an alternative. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty." : "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty.")
         : "You are speaking with a customer. Help with shopping guidance and Sabi usage. Do not claim to access private orders or customer records.",
     tenantContext,
   ].filter(Boolean).join("\n");
@@ -672,6 +672,22 @@ Deno.serve(async (req) => {
       console.error("Arena AI returned an empty or unexpected response.");
       await settleAICredit(false);
       return json({ error: "Sabi AI could not produce a response. Please try again." }, 502, origin);
+    }
+
+    let shoppingRecommendations: Array<Record<string, unknown>> = [];
+    if (identity.role === "customer" && surface === "discover") {
+      const marker = "SABI_RECOMMENDED_PRODUCT_IDS:";
+      const markerIndex = reply.lastIndexOf(marker);
+      if (markerIndex >= 0) {
+        const lineEnd = reply.indexOf("\\n", markerIndex);
+        const end = lineEnd >= 0 ? lineEnd : reply.length;
+        const ids = reply.slice(markerIndex + marker.length, end)
+          .split(",").map((value: string) => value.trim()).filter(Boolean).slice(0, 4);
+        shoppingRecommendations = ids.length
+          ? shoppingProducts.filter(item => ids.includes(String(item.product_id)))
+          : [];
+        reply = (reply.slice(0, markerIndex) + (lineEnd >= 0 ? reply.slice(lineEnd + 1) : "")).trim();
+      }
     }
 
     // Merchant AI can create an unpublished product draft only. The model
@@ -769,7 +785,7 @@ Deno.serve(async (req) => {
       conversation_id: activeConversationId,
       model: arenaModel,
       ai_credits: aiCredit,
-      products: identity.role === "customer" && surface === "discover" ? shoppingProducts : undefined,
+      products: identity.role === "customer" && surface === "discover" ? shoppingRecommendations : undefined,
       capabilities: {
         chat: true,
         conversation_history: true,
