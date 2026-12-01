@@ -234,7 +234,9 @@ Deno.serve(async (req: Request) => {
     if (action === "web_register") {
       const name = String(body.name || "").trim().replace(/\\s+/g, " ").slice(0, 120);
       const matric = String(body.matric_number || "").trim().toUpperCase().replace(/\\s+/g, "");
-      const phone = normalPhone(body.phone);
+      let phone = normalPhone(body.phone);
+      if (phone.startsWith("0") && phone.length === 11) phone = "234" + phone.slice(1);
+      if (phone.startsWith("2340") && phone.length === 14) phone = "234" + phone.slice(4);
       const level = String(body.level || "").replace(/\\D/g, "");
       const department = String(body.department || "Production Engineering").trim().slice(0, 120);
       const deviceId = String(body.device_id || "");
