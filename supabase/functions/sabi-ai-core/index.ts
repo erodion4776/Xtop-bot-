@@ -590,13 +590,20 @@ Deno.serve(async (req) => {
           seller_review_count: item.seller_review_count,
           sold_quantity: item.sold_quantity,
         }));
-        const terms = shoppingQuery.toLowerCase().split(/[^a-z0-9]+/).filter(term => term.length > 2);
+        const shopStopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything","tell","about","details","detail","features","feature","benefits","benefit","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","naira"]);
+        const terms = [...new Set(shoppingQuery.toLowerCase().split(/[^a-z0-9]+/)
+          .filter(term => term.length > 2 && !shopStopWords.has(term) && !/^\\d+$/.test(term)))].slice(0, 5);
+        shoppingSearchTerms = terms;
+        // Do not fall back to unrelated items from the same shop when a
+        // requested brand, model or category has no verified match.
         const filtered = terms.length
-          ? mapped.filter(item => terms.some(term => [
-              item.product_name, item.product_description, item.product_category,
-            ].some(value => String(value || "").toLowerCase().includes(term))))
+          ? mapped.filter(item => {
+              const searchable = [item.product_name, item.product_description, item.product_category]
+                .map(value => String(value || "").toLowerCase()).join(" ");
+              return terms.every(term => searchable.includes(term));
+            })
           : mapped;
-        shoppingProducts = (filtered.length ? filtered : mapped).slice(0, 40);
+        shoppingProducts = filtered.slice(0, 40);
       }
     } else if (shoppingQuery) {
       // If a customer asks to see a photo, recover products mentioned earlier
