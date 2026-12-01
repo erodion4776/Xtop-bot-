@@ -231,6 +231,78 @@ Deno.serve(async (req: Request) => {
       return response({ success: true, submitted, checked_at: now });
     }
 
+    if (action === "web_register") {
+      const name = String(body.name || "").trim().replace(/\\s+/g, " ").slice(0, 120);
+      const matric = String(body.matric_number || "").trim().toUpperCase().replace(/\\s+/g, "");
+      const phone = normalPhone(body.phone);
+      const level = String(body.level || "").replace(/\\D/g, "");
+      const department = String(body.department || "Production Engineering").trim().slice(0, 120);
+      const deviceId = String(body.device_id || "");
+      if (name.length < 3 || matric.length < 4 || phone.length < 10 || deviceId.length < 12 || !["300","400"].includes(level)) {
+        return response({ error: "Enter your full name, matriculation number, valid phone number and level." }, 400);
+      }
+      const courseCode = level === "300" ? "ELA301" : "ELA401";
+      const { data: course, error: courseError } = await sb.from("courses").select("id,course_code,course_name,status")
+        .eq("course_code", courseCode).eq("is_archived", false).maybeSingle();
+      if (courseError || !course || String(course.status).toUpperCase() !== "ACTIVE") {
+        return response({ error: courseError?.message || courseCode + " is not currently open for registration." }, 404);
+      }
+      const { data: existingMatric, error: matricError } = await sb.from("students").select("id,phone")
+        .eq("matric_number", matric).maybeSingle();
+      if (matricError) throw matricError;
+      if (existingMatric && normalPhone(existingMatric.phone) !== phone) {
+        return response({ error: "This matriculation number is already registered with another phone number. Contact the Learning Centre for assistance." }, 409);
+      }
+      let student = existingMatric;
+      if (!student) {
+        const { data: byPhone, error: phoneError } = await sb.from("students").select("id,matric_number")
+          .eq("phone", phone).maybeSingle();
+        if (phoneError) throw phoneError;
+        if (byPhone && byPhone.matric_number && byPhone.matric_number !== matric) {
+          return response({ error: "This phone number is already linked to another student record. Contact the Learning Centre." }, 409);
+        }
+        student = byPhone;
+      }
+      if (student) {
+        const { data: updated, error } = await sb.from("students").update({
+          name, first_name: name.split(" ")[0], last_name: name.split(" ").slice(1).join(" "),
+          phone, matric_number: matric, department, level, status: "ACTIVE", updated_at: new Date().toISOString()
+        }).eq("id", student.id).select("id").single();
+        if (error) throw error;
+        student = updated;
+      } else {
+        const { data: created, error } = await sb.from("students").insert({
+          name, first_name: name.split(" ")[0], last_name: name.split(" ").slice(1).join(" "),
+          phone, matric_number: matric, department, level, status: "ACTIVE", registration_date: new Date().toISOString()
+        }).select("id").single();
+        if (error) throw error;
+        student = created;
+      }
+      const { data: enrollment, error: enrollmentError } = await sb.from("student_courses")
+        .select("id,status").eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
+      if (enrollmentError) throw enrollmentError;
+      if (enrollment && String(enrollment.status).toUpperCase() !== "ACTIVE") {
+        return response({ error: "Your enrollment is not active. Please contact the Learning Centre." }, 403);
+      }
+      if (!enrollment) {
+        const { error } = await sb.from("student_courses").insert({
+          student_id: student.id, course_id: course.id, status: "ACTIVE", progress: {}
+        });
+        if (error) throw error;
+      }
+      const sessionToken = randomSecret();
+      const deviceHash = await hash(deviceId);
+      const { error: sessionError } = await sb.from("engr_ero_portal_sessions").insert({
+        session_token_hash: await hash(sessionToken), device_hash: deviceHash,
+        purpose: "LESSON", student_id: student.id, course_id: course.id,
+        lesson_order: 1, payload_json: { access_channel: "WEB_CHAT", level, matric_number: matric },
+        otp_attempts: 0, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString()
+      });
+      if (sessionError) throw sessionError;
+      return response({ success: true, session_token: sessionToken, purpose: "LESSON",
+        student: { name, matric_number: matric, level }, course: { course_code: course.course_code, course_name: course.course_name } });
+    }
+
     if (action === "request_otp") {
       const token = String(body.token || "");
       if (token.length < 30) return response({ error: "Invalid access link." }, 400);
@@ -376,6 +448,16 @@ Deno.serve(async (req: Request) => {
         }).eq("id", session.conversation_id);
       }
       return response({ success: true, saved_at: payload.mtm_simulation_result.saved_at });
+    }
+
+    if (session.purpose === "LESSON" && action === "lesson" && !session.started_at) {
+      const startedAt = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + 48 * 60 * 60_000).toISOString();
+      const { error: startError } = await sb.from("engr_ero_portal_sessions")
+        .update({ started_at: startedAt, expires_at: expiresAt }).eq("id", session.id).is("started_at", null);
+      if (startError) throw startError;
+      session.started_at = startedAt;
+      session.expires_at = expiresAt;
     }
 
     if (session.purpose === "LESSON" && action === "lesson") {
