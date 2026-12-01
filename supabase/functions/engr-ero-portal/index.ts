@@ -297,9 +297,14 @@ Deno.serve(async (req: Request) => {
         return response({ error: "Your 48-hour classroom access has ended. Your registration and results remain on record. Contact the Learning Centre if you need assistance." }, 403);
       }
       const sessionToken = randomSecret();
+      const sessionTokenHash = await hash(sessionToken);
       const deviceHash = await hash(deviceId);
       const { error: sessionError } = await sb.from("engr_ero_portal_sessions").insert({
-        session_token_hash: await hash(sessionToken), device_hash: deviceHash,
+        // access_token_hash is a legacy NOT NULL column still required by the
+        // deployed table; store only the SHA-256 digest, never the raw token.
+        access_token_hash: sessionTokenHash,
+        session_token_hash: sessionTokenHash,
+        device_hash: deviceHash,
         purpose: "LESSON", student_id: student.id, course_id: course.id,
         lesson_order: 1, started_at: enrollment.web_access_started_at || null,
         payload_json: { access_channel: "WEB_CHAT", level, matric_number: matric, ...(courseCode === "ELA401" ? { course_mode: "ELA401_MTM_CLASSROOM" } : {}) },
