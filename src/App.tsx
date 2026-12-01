@@ -219,6 +219,7 @@ export default function App() {
       if (cancelled) return;
 
       const errorPayload = error ? await readEdgeFunctionErrorPayload(error) : null;
+      if (cancelled) return;
       const responseData = data || errorPayload;
       if (error || !responseData?.success || !responseData?.tenant_id) {
         registeredUser.current = "";
@@ -313,6 +314,7 @@ export default function App() {
       });
       if (authUserId.current !== currentUserId) return;
       const errorPayload = error ? await readEdgeFunctionErrorPayload(error) : null;
+      if (authUserId.current !== currentUserId) return;
       const responseData = data || errorPayload;
       if (error || !responseData?.success || !responseData?.tenant_id) {
         setRegistrationError(String(responseData?.error || error?.message || "We could not finish creating your merchant workspace. Please try again."));
