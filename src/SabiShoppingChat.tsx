@@ -362,10 +362,10 @@ export default function SabiShoppingChat({
         const choices = available.slice(0, 4).map((product, index) =>
           (index + 1) + ". **" + product.product_name + "** — " + money(Number(product.product_price || 0)) +
           " (" + Number(product.product_stock || 0) + " in stock)"
-        ).join("\\n");
+        ).join("\n");
         setMessages(current => [...current, {
           role: "assistant",
-          content: "Which product should I add? Please reply with its number or exact name.\\n\\n" + choices
+          content: "Which product should I add? Please reply with its number or exact name.\n\n" + choices
         }]);
       } else {
         setMessages(current => [...current, {
