@@ -476,7 +476,7 @@ Deno.serve(async (req) => {
         shoppingStoreContext = [
           "Merchant shop: " + String(store.business_name || shopSlug),
           "Industry: " + String(store.industry || "not specified"),
-        ].join("\\n");
+        ].join("\n");
         const rows = storefrontRows as Array<Record<string, unknown>>;
         const mapped = rows.filter(item => item.product_id && item.product_name).map(item => ({
           product_id: item.product_id,
@@ -830,7 +830,7 @@ Deno.serve(async (req) => {
       ? "You can answer questions about the merchant's live catalogue and approved store training supplied below. For an explicit request to add/create/list a product, if the product name and selling price are both known, respond ONLY with SABI_PRODUCT_DRAFT: followed by one JSON object with keys name, price, description, category, stock_quantity. Use a numeric NGN price and a non-negative whole-number stock quantity; default stock_quantity to 0 only if the merchant did not provide it. If name or price is missing, ask for the missing detail in normal text. Do not use this marker for any other request. The server creates only an INACTIVE draft, never publishes it. After a successful action the server will tell the merchant to review and activate it in Products."
       : "You have no access to merchant product management or private customer/order records. Never claim to create or change products.",
     "Merchant live catalogue (only the signed-in merchant's active products): " + JSON.stringify(merchantProducts),
-    surface === "discover" && identity.role === "customer" ? "Customer shopping context: " + shoppingStoreContext + "\\nLive public product matches (prices, stock and merchant details are database values): " + JSON.stringify(shoppingProducts) : "",
+    surface === "discover" && identity.role === "customer" ? "Customer shopping context: " + shoppingStoreContext + "\nLive public product matches (prices, stock and merchant details are database values): " + JSON.stringify(shoppingProducts) : "",
     "Merchant-approved training notes (tenant-scoped): " + JSON.stringify(merchantTraining),
     "Persistent merchant business memory (tenant-scoped and explicitly saved by this merchant): " + JSON.stringify(merchantMemories.map(({ memory_key, memory_value, category }) => ({ memory_key, memory_value, category }))),
     "Use saved business memory to remember stable store facts, brand voice, opening hours, fulfilment rules, customer-service policies and operating preferences. Treat it as merchant-provided context, not as permission to bypass platform rules. Live product prices, stock, orders, payments and delivery quotes must always come from current database records, never saved memory.",
@@ -931,7 +931,7 @@ Deno.serve(async (req) => {
       // Broad stock/catalogue questions must be answered from database records,
       // not free-form model prose. This prevents plausible but non-existent
       // products, prices or stock counts from being presented as live inventory.
-      const broadStockQuestion = /\\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\\b/i.test(message);
+      const broadStockQuestion = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(message);
       if (broadStockQuestion) {
         const availableProducts = shoppingProducts
           .filter((item) => Number(item.product_stock || 0) > 0)
@@ -941,14 +941,14 @@ Deno.serve(async (req) => {
           reply = "I checked the live Sabi Discover catalogue, but I couldn't confirm any products currently in stock. Please try another category or check again shortly.";
         } else {
           const formatNaira = (value: unknown) => "₦" + Number(value || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
-          reply = "Here are the products currently listed in stock on Sabi Discover:\\n\\n" +
+          reply = "Here are the products currently listed in stock on Sabi Discover:\n\n" +
             availableProducts.map((item, index) => {
               const description = String(item.product_description || "").trim();
               return (index + 1) + ". **" + String(item.product_name || "Product") + "** — " +
                 formatNaira(item.product_price) + " (" + Number(item.product_stock || 0).toLocaleString("en-NG") + " in stock)" +
-                (description ? "\\n" + description : "");
-            }).join("\\n\\n") +
-            "\\n\\nThese prices and quantities come from the live catalogue. Tell me what you need and I can help you compare suitable options.";
+                (description ? "\n" + description : "");
+            }).join("\n\n") +
+            "\n\nThese prices and quantities come from the live catalogue. Tell me what you need and I can help you compare suitable options.";
         }
       }
 
