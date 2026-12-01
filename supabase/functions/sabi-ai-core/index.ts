@@ -336,8 +336,53 @@ Deno.serve(async (req) => {
         shoppingProducts = (filtered.length ? filtered : mapped).slice(0, 40);
       }
     } else if (shoppingQuery) {
+      // If a customer asks to see a photo, recover products mentioned earlier
+      // in this conversation instead of searching the catalogue for the word "image".
+      const wantsProductImage = /\\b(image|photo|picture|see the product|show me the product)\\b/i.test(shoppingQuery);
+      if (wantsProductImage) {
+        const { data: priorAssistantMessages } = await admin.from("sabi_ai_messages")
+          .select("content")
+          .eq("conversation_id", activeConversationId)
+          .eq("role", "assistant")
+          .order("created_at", { ascending: false })
+          .limit(8);
+        const mentionedNames = [...new Set((priorAssistantMessages ?? []).flatMap((item) =>
+          [...String(item.content || "").matchAll(/\\*\\*([^*]{4,120})\\*\\*/g)].map((match) => match[1].trim())
+        ))].slice(0, 5);
+        for (const productName of mentionedNames) {
+          const { data: rows, error: imageSearchError } = await admin.rpc(
+            "sabi_get_public_marketplace_products_v3",
+            { p_search: productName, p_category: null, p_limit: 4, p_offset: 0, p_sort: "featured" },
+          );
+          if (imageSearchError) {
+            console.error("Sabi AI previous product image lookup failed:", imageSearchError.message);
+            continue;
+          }
+          for (const item of (rows ?? []) as Array<Record<string, unknown>>) {
+            const id = String(item.product_id || "");
+            if (id && !shoppingProducts.some(product => String(product.product_id) === id)) {
+              shoppingProducts.push({
+                product_id: item.product_id,
+                product_name: item.product_name,
+                product_description: item.product_description,
+                product_category: item.product_category,
+                product_price: item.product_price,
+                product_stock: item.product_stock,
+                product_image_url: item.product_image_url,
+                business_name: item.business_name,
+                business_slug: item.business_slug,
+                seller_rating: item.seller_rating,
+                seller_review_count: item.seller_review_count,
+                sold_quantity: item.sold_quantity,
+              });
+            }
+          }
+        }
+      }
+
       // Search several meaningful words independently so natural-language
       // requests such as "laptop under 500k for engineering" still match.
+      if (!wantsProductImage) {
       const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products"]);
       const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
       const foundProducts = new Map<string, Record<string, unknown>>();
@@ -373,6 +418,7 @@ Deno.serve(async (req) => {
         if (foundProducts.size >= 12) break;
       }
       shoppingProducts = Array.from(foundProducts.values()).slice(0, 10);
+      }
     }
   }
 
@@ -625,7 +671,7 @@ Deno.serve(async (req) => {
     identity.role === "merchant"
       ? "You are speaking with a verified merchant. Help with store operations and use the supplied live catalogue and training notes. You may create an unpublished product draft only when the backend confirms it. Do not claim to edit, publish, or change any other records."
       : surface === "discover"
-        ? (shoppingStoreContext ? "You are the AI sales assistant for the specific Sabi merchant shop described below. Help shoppers understand and compare only this shop’s published products. Never recommend products from other merchants. Use exact live prices and stock; never invent specifications, policies or delivery charges. If this shop has no suitable product, say so and do not make up an alternative. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty." : "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty.")
+        ? (shoppingStoreContext ? "You are the AI sales assistant for the specific Sabi merchant shop described below. Help shoppers understand and compare only this shop’s published products. Never recommend products from other merchants. Use exact live prices and stock; never invent specifications, policies or delivery charges. If this shop has no suitable product, say so and do not make up an alternative. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty." : "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. When a customer asks to see a product image/photo, do not say you cannot view or show images: the chat interface will render real catalogue product photos in product cards below your answer when matching products are returned. Briefly tell them the product photo is shown in the card below; if no photo exists, say the merchant has not uploaded one. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records. Recommend no more than four products, and append exactly one final line: SABI_RECOMMENDED_PRODUCT_IDS: followed by the comma-separated product_id values you actually recommended from the supplied catalogue. If none are suitable, leave the value empty.")
         : "You are speaking with a customer. Help with shopping guidance and Sabi usage. Do not claim to access private orders or customer records.",
     tenantContext,
   ].filter(Boolean).join("\n");
@@ -683,7 +729,7 @@ Deno.serve(async (req) => {
       const marker = "SABI_RECOMMENDED_PRODUCT_IDS:";
       const markerIndex = reply.lastIndexOf(marker);
       if (markerIndex >= 0) {
-        const lineEnd = reply.indexOf("\\n", markerIndex);
+        const lineEnd = reply.indexOf("\n", markerIndex);
         const end = lineEnd >= 0 ? lineEnd : reply.length;
         const ids = reply.slice(markerIndex + marker.length, end)
           .split(",").map((value: string) => value.trim()).filter(Boolean).slice(0, 4);
