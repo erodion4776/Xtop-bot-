@@ -47,33 +47,67 @@
     return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   }
   const registrationForm = document.getElementById("studentRegistration");
-  if (registrationForm) registrationForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const submit = registrationForm.querySelector("button[type=submit]");
-    submit.disabled = true;
-    submit.textContent = "Opening your classroom…";
-    try {
-      const result = await api("web_register", {
-        name: document.getElementById("studentName").value.trim(),
-        matric_number: document.getElementById("matricNumber").value.trim(),
-        phone: document.getElementById("studentPhone").value.trim(),
-        department: document.getElementById("studentDepartment").value.trim(),
-        level: document.getElementById("studentLevel").value,
-        device_id: deviceId
-      });
-      sessionToken = result.session_token;
-      sessionPurpose = result.purpose;
-      localStorage.setItem("engr_ero_session_" + accessToken, sessionToken);
-      localStorage.setItem("engr_ero_purpose_" + accessToken, sessionPurpose);
-      verifyEl.classList.add("hidden");
-      status("Welcome " + result.student.name + ". Your " + result.course.course_code + " classroom is ready.");
-      await loadLesson();
-    } catch (error) {
-      status(error.message, true);
-      submit.disabled = false;
-      submit.textContent = "Enter my classroom";
+  if (registrationForm) {
+    let registrationStep = 0;
+    const prompts = [
+      "What is your full name as it appears in your student record?",
+      "Thank you. What is your matriculation number?",
+      "Which phone number can the Learning Centre use as your student contact reference?",
+      "Which department are you studying in?",
+      "Which academic level are you currently in?"
+    ];
+    const fields = ["studentName","matricNumber","studentPhone","studentDepartment","studentLevel"];
+    const chatLog = document.getElementById("chatLog");
+    function addChatMessage(message, fromStudent = false) {
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble" + (fromStudent ? " student" : "");
+      bubble.innerHTML = fromStudent ? "<p></p>" : "<strong>Classroom Assistant</strong><p></p>";
+      bubble.querySelector("p").textContent = message;
+      chatLog.appendChild(bubble);
+      bubble.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-  });
+    registrationForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const current = document.getElementById(fields[registrationStep]);
+      if (!current.reportValidity()) return;
+      const answer = current.value.trim();
+      addChatMessage(answer, true);
+      if (registrationStep < fields.length - 1) {
+        registrationStep += 1;
+        registrationForm.querySelectorAll(".chat-step").forEach((step, index) => step.classList.toggle("hidden", index !== registrationStep));
+        addChatMessage(prompts[registrationStep]);
+        document.getElementById(fields[registrationStep]).focus();
+        document.getElementById("chatContinue").textContent = registrationStep === fields.length - 1 ? "Open my classroom" : "Continue";
+        return;
+      }
+      const submit = document.getElementById("chatContinue");
+      submit.disabled = true;
+      submit.textContent = "Opening your classroom…";
+      try {
+        const result = await api("web_register", {
+          name: document.getElementById("studentName").value.trim(),
+          matric_number: document.getElementById("matricNumber").value.trim(),
+          phone: document.getElementById("studentPhone").value.trim(),
+          department: document.getElementById("studentDepartment").value.trim(),
+          level: document.getElementById("studentLevel").value,
+          device_id: deviceId
+        });
+        sessionToken = result.session_token;
+        sessionPurpose = result.purpose;
+        localStorage.setItem("engr_ero_session_" + accessToken, sessionToken);
+        localStorage.setItem("engr_ero_purpose_" + accessToken, sessionPurpose);
+        verifyEl.classList.add("hidden");
+        addChatMessage("Registration complete. I have opened " + result.course.course_code + " for you. Let's begin with your lesson summary.");
+        status("Welcome " + result.student.name + ". Your " + result.course.course_code + " classroom is ready.");
+        await loadLesson();
+      } catch (error) {
+        status(error.message, true);
+        submit.disabled = false;
+        submit.textContent = "Try again";
+        addChatMessage("I couldn't complete your registration. Please check the details and try again.");
+      }
+    });
+  }
 
   async function loadLesson() {
     try {
