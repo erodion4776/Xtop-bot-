@@ -85,15 +85,18 @@ function matchesSabiCatalogueSearch(item: Record<string, unknown>, terms: string
 
 function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessage[]): string | null {
   const text = message.trim().toLowerCase();
-  const recentAssistant = [...recentMessages].reverse()
-    .filter((item) => item.role === "assistant")
-    .slice(-3)
-    .map((item) => String(item.content || "").toLowerCase())
-    .join("\n");
+  const latestAssistant = [...recentMessages].reverse()
+    .find((item) => item.role === "assistant");
+  const latestAssistantText = String(latestAssistant?.content || "").toLowerCase();
 
   if (/^(yes|yes please|sure|okay|ok|please do|help me)$/i.test(text) &&
-      /product descriptions|descriptions for the watches|wooden watch/.test(recentAssistant)) {
-    return "Absolutely. I can help prepare accurate listings for your wooden watches. For each watch, send the watch name, wood type, selling price and stock quantity. If known, also include the case size, strap material, movement, water-resistance rating, warranty and delivery areas. I will not invent specifications you have not confirmed.";
+      /would you like help writing|do you want help writing|help me write your product descriptions/.test(latestAssistantText)) {
+    return "Absolutely. For each wooden watch, send the watch name, wood type, selling price and stock quantity. If known, also include the case size, strap material, movement, water-resistance rating, warranty and delivery areas. I will not invent specifications you have not confirmed.";
+  }
+
+  if (/^(yes|yes please|sure|okay|ok)$/i.test(text) &&
+      /send me the watch name|prepare your first listing/.test(latestAssistantText)) {
+    return "Great. Send the watch name, wood type, selling price and quantity in stock first. Add the case size, strap material, movement, water resistance, warranty and delivery areas if you know them.";
   }
 
   if (/\b(how can i register|how do i register|how to register|can i register|i want to register|register as a merchant|how can i sign up|how do i sign up|where can i register|register my business|create a merchant account|open a merchant account|join sabi as a merchant|how do i create an account)\b/i.test(text)) {
@@ -110,7 +113,7 @@ function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessa
   }
 
   if (/\b(commission|transaction fees?|service fee|what are the charges|other charges|whatsapp charges|payment processing fee)\b/i.test(text)) {
-    return "Sabi charges are separate, so they should not be mixed together:\n\n1. **Subscription:** Starter is free; paid plans are Growth, Business Pro and Enterprise.\n2. **Merchant order commission:** For online marketplace orders, commission is calculated separately for each seller on that seller's product subtotal plus delivery: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500 and below ₦10,000 = ₦130; ₦10,000 and above = ₦250. For pay-on-delivery orders, the commission basis is the delivery fee only.\n3. **Customer Sabi Service Fee:** ₦50 where shown in checkout.\n4. **Paystack processing:** Calculated by checkout and shown before payment; the exact amount depends on the transaction.\n5. **WhatsApp/Meta:** Separate third-party messaging charges may apply when WhatsApp is connected.\n\nThe final checkout screen shows the actual payable total. A merchant's exact payout should be checked against the confirmed checkout and settlement record.";
+    return "Sabi charges are separate, so they should not be mixed together:\n\n1. **Subscription:** Starter is free (₦0); Growth is ₦5,000 monthly or ₦50,000 yearly; Business Pro is ₦12,000 monthly or ₦120,000 yearly; Enterprise is ₦30,000 monthly or ₦300,000 yearly. Annual billing is equivalent to two months free.\n2. **Merchant order commission:** For online marketplace orders, commission is calculated separately for each seller on that seller's product subtotal plus delivery: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500 and below ₦10,000 = ₦130; ₦10,000 and above = ₦250. For pay-on-delivery orders, the commission basis is the delivery fee only.\n3. **Customer Sabi Service Fee:** ₦50 where shown in checkout.\n4. **Paystack processing:** Calculated by checkout and shown before payment; the exact amount depends on the transaction.\n5. **WhatsApp/Meta:** Separate third-party messaging charges may apply when WhatsApp is connected.\n\nThe final checkout screen shows the actual payable total. A merchant's exact payout should be checked against the confirmed checkout and settlement record.";
   }
 
   if (/\bwooden watches?\b/i.test(text) && /\b(i sell|i am a seller|my business|my shop|for my business|i want to sell)\b/i.test(text)) {
