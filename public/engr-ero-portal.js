@@ -224,12 +224,20 @@
     const lessonId = document.getElementById("completeLesson")?.dataset.lessonId;
     if (lessonId) completeCurrentLesson(lessonId);
   });
+  async function startCbtPayment() {
+    try {
+      status("Preparing your secure ₦1,000 CBT payment…");
+      const result = await api("web_create_cbt_payment");
+      if (!result.payment_url) throw new Error("Paystack did not return a payment link.");
+      contentEl.innerHTML = `<article class="panel"><h2>CBT payment ready</h2><p class="muted">Your ₦1,000 examination fee is ready. Complete payment on Paystack. Your classroom access window continues while you pay.</p><p><strong>Reference:</strong> ${escapeHtml(result.reference)}</p><a href="${escapeHtml(result.payment_url)}" style="display:block;text-align:center;text-decoration:none;background:#146b4a;color:white;padding:15px;border-radius:12px;font-weight:700;margin-top:16px">Pay ₦1,000 securely with Paystack</a></article>`;
+      statusEl.classList.add("hidden");
+    } catch (error) { status(error.message, true); }
+  }
   function showCourseComplete() {
     if (activeCourseCode === "ELA401") return showMtmSimulation();
     contentEl.classList.remove("hidden");
-    contentEl.innerHTML = `<article class="panel"><h2>🎉 All course lectures completed</h2><p class="muted">Your lecture progress has been saved. Returning to WhatsApp now. Lizzy will send your secure Paystack link for the ₦1,000 CBT access fee. After payment is confirmed, your personal CBT link will be sent to this WhatsApp chat.</p><a id="backWhatsApp" href="https://wa.me/2348024988555?text=I%20have%20completed%20all%20my%20lectures.%20Please%20help%20me%20continue%20to%20the%20CBT%20payment." style="display:block;text-align:center;text-decoration:none;background:#146b4a;color:white;padding:14px 17px;border-radius:12px;font-weight:700;margin-top:16px">Return to WhatsApp for ₦1,000 CBT payment</a></article>`;
-    const backLink = document.getElementById("backWhatsApp");
-    setTimeout(() => { if (backLink) window.location.href = backLink.href; }, 1800);
+    contentEl.innerHTML = `<article class="panel"><h2>🎉 All course lectures completed</h2><p class="muted">Your lecture progress has been saved. You can now pay the ₦1,000 CBT fee securely through Paystack. Your final score will appear here after submission.</p><button id="payCbt">Continue to CBT payment — ₦1,000</button></article>`;
+    document.getElementById("payCbt").addEventListener("click", startCbtPayment);
   }
 
   function showMtmSimulation() {
@@ -395,7 +403,7 @@
         '<section class="section"><h3>MTM calculation</h3><p class="section-content"><strong>Time in minutes = Total TMU × 0.0006</strong><br><strong>Time in seconds = Total TMU × 0.036</strong><br><strong>1 TMU = 0.0006 minute = 0.036 second</strong></p>' +
         '<p class="muted">Use the official MTM table for each motion value. No MTM values are invented by this simulation.</p>' +
         '<label for="mtmTmu">Total TMU from your official MTM table (optional)</label><input id="mtmTmu" type="number" min="0" step="0.1" placeholder="Enter total TMU" style="letter-spacing:0"><div id="mtmCalc" class="muted">Enter a TMU total to calculate the MTM time.</div></section>' +
-        '<button id="submitPersonalCbt">Save result and return to WhatsApp for CBT payment</button><p id="personalFeedback" class="muted" aria-live="polite"></p></article>';
+        '<button id="submitPersonalCbt">Save practical result and continue to CBT payment</button><p id="personalFeedback" class="muted" aria-live="polite"></p></article>';
       const tmuInput = document.getElementById("mtmTmu");
       tmuInput.addEventListener("input", () => {
         const tmu = Number(tmuInput.value);
@@ -415,14 +423,10 @@
           await api("save_mtm_simulation", {result:state});
           localStorage.removeItem(simulationProgressKey);
           localStorage.setItem(portalStageKey, "RESULT_SAVED");
-          document.getElementById("personalFeedback").textContent = "Your Experiment 17 result is saved. Returning to WhatsApp for Final CBT payment…";
+          document.getElementById("personalFeedback").textContent = "Your Experiment 17 result is saved. Preparing your CBT payment…";
           button.textContent = "Result saved";
-          const back = document.createElement("a");
-          back.href = "https://wa.me/2348024988555?text=I%20have%20completed%20my%20400%20Level%20Experiment%2017%20plug%20assembly%20simulation.%20Please%20continue%20to%20my%20Final%20CBT%20payment.";
-          back.textContent = "Return to WhatsApp and continue to Final CBT";
-          back.style.cssText = "display:block;text-align:center;text-decoration:none;background:#146b4a;color:white;padding:14px 17px;border-radius:12px;font-weight:700;margin-top:14px";
-          button.after(back);
-          setTimeout(() => { window.location.href = back.href; }, 1800);
+          button.textContent = "Practical result saved";
+          await startCbtPayment();
         } catch (error) {
           document.getElementById("personalFeedback").textContent = error.message;
           button.disabled = false;
@@ -496,17 +500,13 @@
     if (timerHandle) clearInterval(timerHandle);
     contentEl.classList.remove("hidden");
     const passed = String(result.pass_status || (Number(result.percentage || 0) >= 50 ? "PASS" : "FAIL")).toUpperCase() === "PASS";
-    const whatsappUrl = "https://wa.me/2348024988555?text=" + encodeURIComponent("COURSE MENU");
     contentEl.innerHTML = `
       <article class="panel">
         <h2>CBT submitted</h2>
         <p class="timer">${escapeHtml(result.percentage ?? 0)}%</p>
         <p class="muted">Score: ${escapeHtml(result.score ?? 0)} · Result: ${escapeHtml(result.pass_status || (passed ? "PASS" : "FAIL"))}</p>
-        <p class="muted">Your result has been saved and sent to your registered WhatsApp number.</p>
-        <div style="display:grid;gap:10px;margin-top:18px">
-          <a href="${whatsappUrl}" style="display:block;text-align:center;text-decoration:none;background:#146b4a;color:white;padding:14px 17px;border-radius:12px;font-weight:700">Return to WhatsApp / Course Menu</a>
-          <p class="muted" style="margin:0;text-align:center;font-size:13px">${passed ? "You have passed this CBT. Return to WhatsApp to view your course menu and result." : "You may request a retake from the WhatsApp Course Menu, subject to the three-attempt limit and the applicable retake payment."}</p>
-        </div>
+        <p class="muted">Your final result has been saved to your student record.</p>
+        <p class="muted">${passed ? "Congratulations. You have passed this CBT." : "You did not reach the pass mark. Contact the Learning Centre about retake eligibility."}</p>
       </article>`;
   }
   if (sessionToken) {
