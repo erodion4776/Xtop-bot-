@@ -174,21 +174,23 @@ Deno.serve(async (req) => {
     }
     const childRows = checkoutOrders || [];
     const orderIds = childRows.map((item) => String(item.order_id));
-    const [{ data: orderRows, error: ordersError }, { data: itemRows, error: itemsError }] = orderIds.length
+    const [{ data: orderRows, error: ordersError }, { data: itemRows, error: itemsError }, { data: shipmentRows, error: shipmentError }, { data: requestRows, error: requestError }] = orderIds.length
       ? await Promise.all([
-          admin.from("tenant_orders")
-            .select("id,order_number,status,payment_status,shipping_required,shipping_payment_status,created_at,updated_at,paid_at,completed_at")
-            .in("id", orderIds),
-          admin.from("tenant_order_items")
-            .select("order_id,product_name,quantity,unit_price,line_total")
-            .in("order_id", orderIds),
+          admin.from("tenant_orders").select("id,order_number,status,payment_status,shipping_required,shipping_payment_status,created_at,updated_at,paid_at,completed_at").in("id", orderIds),
+          admin.from("tenant_order_items").select("order_id,product_name,quantity,unit_price,line_total").in("order_id", orderIds),
+          admin.from("sabi_delivery_shipments").select("order_id,tracking_number,tracking_url,status,updated_at").in("order_id", orderIds).order("updated_at", { ascending: false }),
+          admin.from("sabi_customer_order_requests").select("order_id,request_type,status,reason,created_at").in("order_id", orderIds).order("created_at", { ascending: false }),
         ])
-      : [{ data: [], error: null }, { data: [], error: null }];
-    if (ordersError || itemsError) {
-      console.error("Sabi customer order details lookup failed:", ordersError?.message || itemsError?.message);
+      : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+    if (ordersError || itemsError || shipmentError || requestError) {
+      console.error("Sabi customer order details lookup failed:", ordersError?.message || itemsError?.message || shipmentError?.message || requestError?.message);
       return json({ error: "Your order status could not be loaded." }, 503, origin);
     }
     const orderById = new Map((orderRows || []).map((item) => [String(item.id), item]));
+    const shipmentByOrder = new Map<string, Record<string, unknown>>();
+    for (const shipment of shipmentRows || []) if (!shipmentByOrder.has(String(shipment.order_id))) shipmentByOrder.set(String(shipment.order_id), shipment);
+    const requestsByOrder = new Map<string, Array<Record<string, unknown>>>();
+    for (const request of requestRows || []) { const key = String(request.order_id); const list = requestsByOrder.get(key) || []; list.push({ request_type: request.request_type, status: request.status, reason: request.reason, created_at: request.created_at }); requestsByOrder.set(key, list); }
     const itemsByOrder = new Map<string, Array<Record<string, unknown>>>();
     for (const item of itemRows || []) {
       const key = String(item.order_id);
@@ -214,6 +216,7 @@ Deno.serve(async (req) => {
         const order = orderById.get(String(child.order_id));
         return {
           merchant_name: child.merchant_name,
+          order_id: child.order_id,
           order_number: order?.order_number || "",
           status: order?.status || "PROCESSING",
           payment_status: order?.payment_status || checkout.payment_status,
@@ -223,11 +226,44 @@ Deno.serve(async (req) => {
           updated_at: order?.updated_at || checkout.created_at,
           paid_at: order?.paid_at || null,
           completed_at: order?.completed_at || null,
+          tracking_number: shipmentByOrder.get(String(child.order_id))?.tracking_number || null,
+          tracking_url: shipmentByOrder.get(String(child.order_id))?.tracking_url || null,
+          delivery_status: shipmentByOrder.get(String(child.order_id))?.status || null,
+          requests: requestsByOrder.get(String(child.order_id)) || [],
           items: itemsByOrder.get(String(child.order_id)) || [],
         };
       }),
     }));
     return json({ orders, role: identity.role }, 200, origin);
+  }
+  if (action === "customer_order_request") {
+    if (identity.role !== "customer" || surface !== "discover") return json({ error: "Order service requests are available in the Sabi AI shopping portal only." }, 403, origin);
+    const customerEmail = String(authData.user.email || "").trim().toLowerCase();
+    const orderId = typeof payload.order_id === "string" ? payload.order_id.trim() : "";
+    const requestType = typeof payload.request_type === "string" ? payload.request_type.toUpperCase() : "";
+    const reason = typeof payload.reason === "string" ? payload.reason.trim().slice(0, 2000) : "";
+    if (!customerEmail || !orderId || !["CANCELLATION","RETURN","REFUND","SUPPORT"].includes(requestType) || reason.length < 5) return json({ error: "Choose a valid request type and provide at least five characters explaining the issue." }, 400, origin);
+    const { data: sellerOrder, error: sellerOrderError } = await admin.from("sabi_marketplace_checkout_orders").select("checkout_id,tenant_id,order_id").eq("order_id", orderId).maybeSingle();
+    if (sellerOrderError || !sellerOrder) return json({ error: "We couldn't find that order under your account." }, 404, origin);
+    const { data: checkout, error: checkoutError } = await admin.from("sabi_marketplace_checkouts").select("id,customer_email").eq("id", sellerOrder.checkout_id).eq("customer_email", customerEmail).maybeSingle();
+    if (checkoutError || !checkout) return json({ error: "You can only submit requests for your own orders." }, 403, origin);
+    const { data: order, error: orderError } = await admin.from("tenant_orders").select("id,status,payment_status").eq("id", orderId).eq("tenant_id", sellerOrder.tenant_id).maybeSingle();
+    if (orderError || !order) return json({ error: "The seller order could not be verified." }, 404, origin);
+    const orderStatus = String(order.status || "").toUpperCase();
+    const paymentStatus = String(order.payment_status || "").toUpperCase();
+    if (requestType === "CANCELLATION" && ["CANCELLED","COMPLETED","DISPATCHED"].includes(orderStatus)) return json({ error: "This order can no longer be cancelled through self-service. Please contact support for help." }, 409, origin);
+    if ((requestType === "RETURN" || requestType === "REFUND") && paymentStatus !== "PAID") return json({ error: "Returns and refund requests are available only for paid orders." }, 409, origin);
+    if (requestType === "RETURN" && orderStatus !== "COMPLETED") return json({ error: "A return request can be submitted after delivery is marked completed. For an undelivered order, contact support." }, 409, origin);
+    const { data: saved, error: saveError } = await admin.from("sabi_customer_order_requests").insert({
+      checkout_id: checkout.id, order_id: orderId, tenant_id: sellerOrder.tenant_id,
+      customer_user_id: authData.user.id, customer_email: customerEmail, request_type: requestType, reason,
+    }).select("id,request_type,status,created_at").single();
+    if (saveError) {
+      if (saveError.code === "23505") return json({ error: "You already have an open request of this type for this order. Our team will review it." }, 409, origin);
+      console.error("Customer order request could not be saved:", saveError.message);
+      return json({ error: "Your request could not be submitted. Please try again." }, 503, origin);
+    }
+    return json({ success: true, request: saved, message: "Your request has been sent for review. This is not an automatic cancellation or refund; the seller/support team must review and confirm the outcome." }, 200, origin);
   }
   let tenantContext = "";
   let merchantProducts: Array<Record<string, unknown>> = [];
