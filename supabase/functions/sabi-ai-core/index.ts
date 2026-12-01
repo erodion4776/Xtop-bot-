@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
   const arenaApiKey = Deno.env.get("ARENA_API_KEY");
   const arenaModel = getSabiAIModel();
 
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !arenaApiKey) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return json({ error: "Sabi AI is not configured yet. Please contact the platform administrator." }, 503, origin);
   }
 
@@ -1022,6 +1022,11 @@ Deno.serve(async (req) => {
   ];
 
   try {
+    if (!arenaApiKey) {
+      await settleAICredit(false);
+      return json({ error: "Sabi AI's language service is temporarily unavailable. Verified product search, registration guidance and platform information are still available; please try your AI question again shortly." }, 503, origin);
+    }
+
     const arenaResponse = await fetch("https://api.arena.ai/v1/chat/completions", {
       method: "POST",
       headers: {
