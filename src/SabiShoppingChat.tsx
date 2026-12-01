@@ -134,7 +134,7 @@ export default function SabiShoppingChat({
           <h2>{shopSlug ? "Ask this shop’s AI assistant" : "What are you looking for?"}</h2>
           <p>{shopSlug ? "Ask questions about this merchant’s published products, prices and availability." : "Tell Sabi what you need. It will find products, explain the details and help you compare shops."}</p>
         </div>
-        <button type="button" className="sabi-shopping-new" onClick={startNewChat}>New chat</button>
+        <div className="sabi-shopping-actions"><a className="sabi-shopping-new" href="https://discover.sabibyxtop.com.ng">Browse Discover ↗</a><button type="button" className="sabi-shopping-new" onClick={startNewChat}>New chat</button></div>
       </div>
 
       <div className="sabi-shopping-panel">
