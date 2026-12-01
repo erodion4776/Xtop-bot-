@@ -272,7 +272,7 @@ export default function App() {
     }
     const ownerName = registrationOwnerName.trim();
     const businessName = registrationBusinessName.trim();
-    const personalWhatsApp = registrationPersonalWhatsApp.replace(/\\D/g, "");
+    const personalWhatsApp = registrationPersonalWhatsApp.replace(/\D/g, "");
     if (!ownerName || !businessName) {
       setRegistrationError("Enter the owner's full name and business name.");
       return;
