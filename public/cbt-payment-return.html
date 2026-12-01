@@ -12,6 +12,7 @@ try{
 const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON},body:JSON.stringify({action:"web_verify_cbt_payment",reference,session_token:token,device_id:device})});
 const d=await r.json().catch(()=>({}));
 if(!r.ok||d.error)throw Error(d.error||"Payment verification could not be completed.");
+if(d.access_expired){spinner.style.display="none";message.textContent=d.message||"Your payment was verified, but the 48-hour access window has ended.";retry.style.display="none";return;}
 localStorage.setItem(key,d.session_token);localStorage.setItem("engr_ero_purpose_",d.purpose);
 message.textContent="Payment verified. Opening your examination…";spinner.style.display="none";
 setTimeout(()=>location.href="/engr-ero-portal.html",700);
