@@ -265,6 +265,49 @@ Deno.serve(async (req) => {
     }
     return json({ success: true, request: saved, message: "Your request has been sent for review. This is not an automatic cancellation or refund; the seller/support team must review and confirm the outcome." }, 200, origin);
   }
+  if (action === "merchant_order_requests") {
+    if (identity.role !== "merchant" || !tenantId) return json({ error: "Sign in to a merchant workspace to review customer requests." }, 403, origin);
+    const role = String(identity.membership?.role || "").toUpperCase();
+    if (!["OWNER","ADMIN"].includes(role)) return json({ error: "Only the merchant owner or an administrator can review order requests." }, 403, origin);
+    const { data: requests, error: requestError } = await admin.from("sabi_customer_order_requests")
+      .select("id,order_id,customer_email,request_type,reason,status,resolution_note,created_at,updated_at")
+      .eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(100);
+    if (requestError) {
+      console.error("Merchant order request lookup failed:", requestError.message);
+      return json({ error: "Customer order requests could not be loaded." }, 503, origin);
+    }
+    const orderIds = [...new Set((requests || []).map((item) => String(item.order_id)))];
+    const { data: orders, error: ordersError } = orderIds.length
+      ? await admin.from("tenant_orders").select("id,order_number,status,payment_status,total").eq("tenant_id", tenantId).in("id", orderIds)
+      : { data: [], error: null };
+    if (ordersError) return json({ error: "Order details for customer requests could not be loaded." }, 503, origin);
+    const orderMap = new Map((orders || []).map((item) => [String(item.id), item]));
+    return json({ requests: (requests || []).map((item) => ({ ...item, order: orderMap.get(String(item.order_id)) || null })) }, 200, origin);
+  }
+  if (action === "merchant_update_order_request") {
+    if (identity.role !== "merchant" || !tenantId) return json({ error: "Sign in to a merchant workspace to update customer requests." }, 403, origin);
+    const role = String(identity.membership?.role || "").toUpperCase();
+    if (!["OWNER","ADMIN"].includes(role)) return json({ error: "Only the merchant owner or an administrator can update order requests." }, 403, origin);
+    const requestId = typeof payload.request_id === "string" ? payload.request_id.trim() : "";
+    const nextStatus = typeof payload.status === "string" ? payload.status.toUpperCase() : "";
+    const note = typeof payload.resolution_note === "string" ? payload.resolution_note.trim().slice(0, 1000) : "";
+    if (!requestId || !["UNDER_REVIEW","APPROVED","DECLINED","COMPLETED"].includes(nextStatus)) return json({ error: "Choose a valid request and review status." }, 400, origin);
+    const { data: saved, error: updateError } = await admin.from("sabi_customer_order_requests")
+      .update({
+        status: nextStatus,
+        resolution_note: note || null,
+        resolved_at: ["DECLINED","COMPLETED"].includes(nextStatus) ? new Date().toISOString() : null,
+        resolved_by: ["DECLINED","COMPLETED"].includes(nextStatus) ? authData.user.id : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", requestId).eq("tenant_id", tenantId)
+      .select("id,status,resolution_note,resolved_at,updated_at").maybeSingle();
+    if (updateError || !saved) {
+      console.error("Merchant order request update failed:", updateError?.message || "Request not found");
+      return json({ error: "The request could not be updated. Refresh the queue and try again." }, 503, origin);
+    }
+    return json({ success: true, request: saved, message: "Request status updated. Any Paystack refund or order cancellation must still be processed through its authorised workflow." }, 200, origin);
+  }
   let tenantContext = "";
   let merchantProducts: Array<Record<string, unknown>> = [];
   let merchantTraining: Array<{ question: string; answer: string }> = [];
