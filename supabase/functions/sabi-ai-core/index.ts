@@ -147,6 +147,7 @@ Deno.serve(async (req) => {
   let merchantMemories: Array<{ id: string; memory_key: string; memory_value: string; category: string }> = [];
   let merchantAnalytics: Record<string, unknown> = {};
   let shoppingProducts: Array<Record<string, unknown>> = [];
+  let shoppingStoreContext = "";
   if (tenantId) {
     const { data: tenant, error: tenantError } = await admin
       .from("tenants")
@@ -289,7 +290,48 @@ Deno.serve(async (req) => {
   // merchant membership; it cannot read merchant-private records.
   if (identity.role === "customer" && surface === "discover" && action === "message") {
     const shoppingQuery = typeof payload.message === "string" ? payload.message.trim().slice(0, 120) : "";
-    if (shoppingQuery) {
+    const shopSlug = typeof payload.shop_slug === "string"
+      ? payload.shop_slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 80)
+      : "";
+    if (shopSlug) {
+      // A shop assistant can see only that shop's public storefront catalogue.
+      const { data: storefrontRows, error: storefrontError } = await admin.rpc(
+        "sabi_get_public_storefront_v3",
+        { p_slug: shopSlug },
+      );
+      if (storefrontError) {
+        console.error("Sabi shop assistant storefront lookup failed:", storefrontError.message);
+      } else if (storefrontRows?.length) {
+        const store = storefrontRows[0] as Record<string, unknown>;
+        shoppingStoreContext = [
+          "Merchant shop: " + String(store.business_name || shopSlug),
+          "Industry: " + String(store.industry || "not specified"),
+          "Store greeting: " + String(store.welcome_greeting || ""),
+        ].join("\\n");
+        const rows = storefrontRows as Array<Record<string, unknown>>;
+        const mapped = rows.filter(item => item.product_id && item.product_name).map(item => ({
+          product_id: item.product_id,
+          product_name: item.product_name,
+          product_description: item.product_description,
+          product_category: item.product_category,
+          product_price: item.product_price,
+          product_stock: item.product_stock,
+          product_image_url: item.product_image_url,
+          business_name: item.business_name,
+          business_slug: item.business_slug,
+          seller_rating: item.seller_rating,
+          seller_review_count: item.seller_review_count,
+          sold_quantity: item.sold_quantity,
+        }));
+        const terms = shoppingQuery.toLowerCase().split(/[^a-z0-9]+/).filter(term => term.length > 2);
+        const filtered = terms.length
+          ? mapped.filter(item => terms.some(term => [
+              item.product_name, item.product_description, item.product_category,
+            ].some(value => String(value || "").toLowerCase().includes(term))))
+          : mapped;
+        shoppingProducts = (filtered.length ? filtered : mapped).slice(0, 12);
+      }
+    } else if (shoppingQuery) {
       const { data: publicProducts, error: publicProductsError } = await admin.rpc(
         "sabi_get_public_marketplace_products_v3",
         { p_search: shoppingQuery, p_category: null, p_limit: 10, p_offset: 0, p_sort: "featured" },
@@ -549,7 +591,7 @@ Deno.serve(async (req) => {
       ? "You can answer questions about the merchant's live catalogue and approved store training supplied below. For an explicit request to add/create/list a product, if the product name and selling price are both known, respond ONLY with SABI_PRODUCT_DRAFT: followed by one JSON object with keys name, price, description, category, stock_quantity. Use a numeric NGN price and a non-negative whole-number stock quantity; default stock_quantity to 0 only if the merchant did not provide it. If name or price is missing, ask for the missing detail in normal text. Do not use this marker for any other request. The server creates only an INACTIVE draft, never publishes it. After a successful action the server will tell the merchant to review and activate it in Products."
       : "You have no access to merchant product management or private customer/order records. Never claim to create or change products.",
     "Merchant live catalogue (only the signed-in merchant's active products): " + JSON.stringify(merchantProducts),
-    surface === "discover" && identity.role === "customer" ? "Live public Sabi Discover product matches for this customer request (prices, stock and merchant details are database values): " + JSON.stringify(shoppingProducts) : "",
+    surface === "discover" && identity.role === "customer" ? "Customer shopping context: " + shoppingStoreContext + "\\nLive public product matches (prices, stock and merchant details are database values): " + JSON.stringify(shoppingProducts) : "",
     "Merchant-approved training notes (tenant-scoped): " + JSON.stringify(merchantTraining),
     "Persistent merchant business memory (tenant-scoped and explicitly saved by this merchant): " + JSON.stringify(merchantMemories.map(({ memory_key, memory_value, category }) => ({ memory_key, memory_value, category }))),
     "Use saved business memory to remember stable store facts, brand voice, opening hours, fulfilment rules, customer-service policies and operating preferences. Treat it as merchant-provided context, not as permission to bypass platform rules. Live product prices, stock, orders, payments and delivery quotes must always come from current database records, never saved memory.",
@@ -563,7 +605,7 @@ Deno.serve(async (req) => {
     identity.role === "merchant"
       ? "You are speaking with a verified merchant. Help with store operations and use the supplied live catalogue and training notes. You may create an unpublished product draft only when the backend confirms it. Do not claim to edit, publish, or change any other records."
       : surface === "discover"
-        ? "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records."
+        ? (shoppingStoreContext ? "You are the AI sales assistant for the specific Sabi merchant shop described below. Help shoppers understand and compare only this shop’s published products. Never recommend products from other merchants. Use exact live prices and stock; never invent specifications, policies or delivery charges. If this shop has no suitable product, say so and do not make up an alternative." : "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records.")
         : "You are speaking with a customer. Help with shopping guidance and Sabi usage. Do not claim to access private orders or customer records.",
     tenantContext,
   ].filter(Boolean).join("\n");
