@@ -303,6 +303,85 @@ Deno.serve(async (req: Request) => {
         student: { name, matric_number: matric, level }, course: { course_code: course.course_code, course_name: course.course_name } });
     }
 
+    if (action === "web_create_cbt_payment") {
+      const session = await requireSession(body);
+      if (session.purpose !== "LESSON") return response({ error: "Open your lesson classroom before requesting CBT payment." }, 403);
+      const { data: student } = await sb.from("students").select("phone").eq("id", session.student_id).maybeSingle();
+      const { data: course } = await sb.from("courses").select("course_code,course_name,test_price").eq("id", session.course_id).maybeSingle();
+      const code = String(course?.course_code || "").toUpperCase();
+      if (!student?.phone || !course || !["ELA301","ELA401"].includes(code)) return response({ error: "Your student or course record could not be verified." }, 403);
+      const { data: enrollment } = await sb.from("student_courses").select("progress").eq("student_id",session.student_id).eq("course_id",session.course_id).eq("status","ACTIVE").maybeSingle();
+      let completed = false;
+      if (code === "ELA401") completed = Boolean(session.payload_json?.mtm_simulation_result);
+      else {
+        const lessons = await loadLessons(session.course_id);
+        const done = Array.isArray(enrollment?.progress?.completed_lessons) ? enrollment.progress.completed_lessons : [];
+        completed = lessons.length > 0 && lessons.every((lesson: any) => done.includes(lesson.id));
+      }
+      if (!completed) return response({ error: "Complete every required lecture and practical before paying for the final CBT." }, 403);
+      const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+      if (!secret) return response({ error: "CBT payment is temporarily unavailable. Please contact the Learning Centre." }, 503);
+      const reference = "ENGR-ERO-CBT-" + Date.now() + "-" + Math.floor(1000 + Math.random()*9000);
+      const email = normalPhone(student.phone) + "@student.engr.sabibyxtop.com.ng";
+      const init = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST", headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, amount: 100000, currency: "NGN", reference,
+          callback_url: "https://engr.sabibyxtop.com.ng/cbt-payment-return.html",
+          metadata: { student_id: session.student_id, course_id: session.course_id, course_code: code, phone: student.phone, exam_fee_naira: 1000, source: "ENGR_ERO_WEB" } })
+      });
+      const initData = await init.json().catch(() => ({}));
+      if (!init.ok || !initData.status || !initData.data?.authorization_url) {
+        return response({ error: "Paystack could not create the CBT payment link. Please try again." }, 502);
+      }
+      const { error: insertError } = await sb.from("payment_transactions").insert({
+        student_id: session.student_id, course_id: session.course_id, reference,
+        amount: 1000, status: "PENDING", phone: student.phone, payment_url: initData.data.authorization_url
+      });
+      if (insertError) throw insertError;
+      return response({ success: true, payment_url: initData.data.authorization_url, reference, amount: 1000 });
+    }
+
+    if (action === "web_verify_cbt_payment") {
+      const lessonSession = await requireSession(body);
+      if (lessonSession.purpose !== "LESSON") return response({ error: "Your lesson session is not valid for payment verification." }, 403);
+      const reference = String(body.reference || "").trim();
+      if (!reference) return response({ error: "The Paystack transaction reference is missing." }, 400);
+      const { data: payment, error: paymentError } = await sb.from("payment_transactions").select("*")
+        .eq("reference", reference).eq("student_id", lessonSession.student_id).eq("course_id", lessonSession.course_id).maybeSingle();
+      if (paymentError) throw paymentError;
+      if (!payment || Number(payment.amount) !== 1000) return response({ error: "No matching ₦1,000 CBT payment was found." }, 404);
+      if (payment.status !== "SUCCESSFUL") {
+        const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+        if (!secret) return response({ error: "Payment verification is temporarily unavailable." }, 503);
+        const verify = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+          headers: { Authorization: "Bearer " + secret }
+        });
+        const verified = await verify.json().catch(() => ({}));
+        const tx = verified.data;
+        if (!verify.ok || !verified.status || tx?.status !== "success" || String(tx.currency).toUpperCase() !== "NGN" ||
+          Number(tx.amount) !== 100000 || tx.reference !== reference) {
+          return response({ error: "Paystack has not confirmed this ₦1,000 payment yet. If your account was debited, wait briefly and verify again." }, 402);
+        }
+        const { error: updateError } = await sb.from("payment_transactions").update({ status: "SUCCESSFUL", updated_at: new Date().toISOString() })
+          .eq("id", payment.id).eq("status", "PENDING");
+        if (updateError) throw updateError;
+      }
+      const { data: questions, error: questionError } = await sb.from("course_questions")
+        .select("id,question,option_a,option_b,option_c,option_d,correct_answer,marks")
+        .eq("course_id", lessonSession.course_id).eq("status", "ACTIVE").order("question_order", { ascending: true }).limit(50);
+      if (questionError) throw questionError;
+      if (!questions || questions.length !== 50) return response({ error: "The CBT question bank is not ready. Your payment is recorded; contact the Learning Centre before attempting another payment." }, 409);
+      const examToken = randomSecret();
+      const { error: examError } = await sb.from("engr_ero_portal_sessions").insert({
+        session_token_hash: await hash(examToken), device_hash: lessonSession.device_hash,
+        purpose: "EXAM", student_id: lessonSession.student_id, course_id: lessonSession.course_id,
+        payload_json: { questions: questions.map((q: any) => ({ ...q, marks: Number(q.marks || 1) })), source: "WEB_CHAT" },
+        payment_reference: reference, otp_attempts: 0, expires_at: lessonSession.expires_at
+      });
+      if (examError) throw examError;
+      return response({ success: true, session_token: examToken, purpose: "EXAM" });
+    }
+
     if (action === "request_otp") {
       const token = String(body.token || "");
       if (token.length < 30) return response({ error: "Invalid access link." }, 400);
