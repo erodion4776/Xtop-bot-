@@ -295,7 +295,7 @@ Deno.serve(async (req: Request) => {
       const { error: sessionError } = await sb.from("engr_ero_portal_sessions").insert({
         session_token_hash: await hash(sessionToken), device_hash: deviceHash,
         purpose: "LESSON", student_id: student.id, course_id: course.id,
-        lesson_order: 1, payload_json: { access_channel: "WEB_CHAT", level, matric_number: matric },
+        lesson_order: 1, payload_json: { access_channel: "WEB_CHAT", level, matric_number: matric, ...(courseCode === "ELA401" ? { course_mode: "ELA401_MTM_CLASSROOM" } : {}) },
         otp_attempts: 0, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString()
       });
       if (sessionError) throw sessionError;
