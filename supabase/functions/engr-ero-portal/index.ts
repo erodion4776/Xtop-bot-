@@ -579,6 +579,7 @@ Deno.serve(async (req: Request) => {
             id: "ELA401-EXP17",
             title: "Foundations of Time Measurement and Industrial Standard Time",
             duration: "Lecture 1",
+            summary: "This lecture introduces time measurement and its role in production engineering. You will learn the difference between a scientific time standard and industrial standard time, common time units and instruments, repeated observations and average time, performance rating, normal time, allowances and standard time. It prepares you for the virtual Experiment 17 three-pin plug assembly practical.",
             objectives: "Explain time and time measurement; distinguish a time standard from standard time in work measurement; identify time units and instruments; calculate mean observed time, rating factor, normal time, allowances and standard time; explain how time measurement supports industrial production; and prepare for the Experiment 17 practical."
           },
           sections: [
