@@ -97,6 +97,12 @@ export default function Landing() {
         </div>
       </header>
 
+      <div className="lp-festive-banner" role="status">
+        <span className="lp-festive-sparkle" aria-hidden="true">✦</span>
+        <div><strong>Season’s greetings from Sabi by XTOP</strong><small>Celebrate the season. Discover more. Shop smarter. Welcome 2027 with us.</small></div>
+        <span className="lp-festive-sparkle" aria-hidden="true">✦</span>
+      </div>
+
       <section className="lp-hero">
         <div className="lp-hero-copy">
           <div className="lp-kicker"><span /> MADE FOR THE WAY AFRICA DOES BUSINESS</div>
