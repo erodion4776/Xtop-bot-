@@ -141,6 +141,23 @@ export default function SabiShoppingChat({
     }]);
   }
 
+  function buyProduct(product: ShoppingProduct) {
+    const stock = Number(product.product_stock || 0);
+    if (stock < 1) { setError("This product is currently out of stock."); return; }
+    const next = addToMarketplaceCart({
+      product_id: product.product_id,
+      product_name: product.product_name,
+      product_price: Number(product.product_price || 0),
+      product_image_url: product.product_image_url,
+      business_name: product.business_name,
+      business_slug: product.business_slug,
+      product_stock: stock,
+    }, 1);
+    setCartItems(next);
+    setError("");
+    setCheckoutOpen(true);
+  }
+
   function openCheckout() {
     if (!signedIn) { onSignIn(); return; }
     if (!cartItems.length) {
@@ -222,7 +239,29 @@ export default function SabiShoppingChat({
         setMessages(current => [...current, { role: "assistant", content: "Let's complete your order. Your secure checkout is now open here in the chat." }]);
         setCheckoutOpen(true);
       } else {
-        setMessages(current => [...current, { role: "assistant", content: "Your cart is empty. Let me help you find a product first. You can add products to your cart directly from their cards." }]);
+        const previous = [...messages].reverse().find(item => item.role === "assistant" && item.products && item.products.length);
+        const lastProducts = previous?.products || [];
+        if (lastProducts.length === 1) {
+          const product = lastProducts[0];
+          if (Number(product.product_stock || 0) > 0) {
+            const next = addToMarketplaceCart({
+              product_id: product.product_id,
+              product_name: product.product_name,
+              product_price: Number(product.product_price || 0),
+              product_image_url: product.product_image_url,
+              business_name: product.business_name,
+              business_slug: product.business_slug,
+              product_stock: Number(product.product_stock),
+            }, 1);
+            setCartItems(next);
+            setMessages(current => [...current, { role: "assistant", content: "I've added **" + product.product_name + "** to your cart. Your secure checkout is now open here in the chat." }]);
+            setCheckoutOpen(true);
+          } else {
+            setMessages(current => [...current, { role: "assistant", content: "That product is currently out of stock. I can help you find another option." }]);
+          }
+        } else {
+          setMessages(current => [...current, { role: "assistant", content: "Your cart is empty. Choose a product and tap **Add to cart** or **Buy now** to continue." }]);
+        }
       }
       return;
     }
@@ -387,6 +426,7 @@ export default function SabiShoppingChat({
                                 {product.product_description && <p>{product.product_description}</p>}
                                 <div className="sabi-chatgpt-product-actions">
                                   <button type="button" onClick={() => addProduct(product)} disabled={stock < 1}><ShoppingBag size={14}/> Add to cart</button>
+                                  <button type="button" className="buy-now" onClick={() => buyProduct(product)} disabled={stock < 1}>Buy now</button>
                                   <a href={href} target="_blank" rel="noopener noreferrer">Details ↗</a>
                                 </div>
                               </div>
