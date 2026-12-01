@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search, ShoppingBag, Store, ArrowRight, RefreshCw, ShieldCheck, Bot,
-  Star, UserRound, LogOut, X, Heart, Zap, Truck, CircleUserRound
+  Star, UserRound, LogOut, X, Heart, Zap, CircleUserRound
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
@@ -72,9 +72,6 @@ export default function Discover() {
   const [reviewTexts, setReviewTexts] = useState<Record<string, string>>({});
   const [cartCount, setCartCount] = useState(() => getMarketplaceCart().reduce((sum, item) => sum + item.quantity, 0));
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">("featured");
-  const [heroSlide, setHeroSlide] = useState(0);
-  const touchStartX = useRef<number | null>(null);
-
   const PAGE_SIZE = 24;
 
   async function loadProducts(reset = true) {
@@ -131,11 +128,6 @@ export default function Discover() {
   useEffect(() => {
     loadMerchants();
   }, [search]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setHeroSlide(current => (current + 1) % 6), 5600);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     document.title = "Sabi Discover | Shop Products from Nigerian Businesses";
