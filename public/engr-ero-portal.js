@@ -164,8 +164,14 @@
           <article class="panel">
             <p class="muted">${escapeHtml(data.course?.course_code)} · Lecture ${data.order} of ${data.total}</p>
             <h2 class="lesson-title">${escapeHtml(data.lesson?.title)}</h2>
+            <h3>First, understand this lesson</h3>
+            <p class="section-content">${escapeHtml(data.lesson?.summary || data.lesson?.objectives || "")}</p>
+            <div class="section"><h3>Learning outcomes</h3><p class="section-content">${escapeHtml(data.lesson?.objectives || "")}</p></div>
+          </article>
+          <article class="panel">
+            <h3>Now begin the interactive lecture</h3>
             <p class="muted">70-minute interactive lecture · 39 scenes · 10 sections</p>
-            <iframe id="lecturePresentation" title="History of the Automobile lecture" sandbox="allow-scripts allow-presentation" allowfullscreen style="display:block;width:100%;height:78vh;min-height:580px;border:0;border-radius:14px;background:#050d19"></iframe>
+            <iframe id="lecturePresentation" title="Time Measurement interactive lecture" sandbox="allow-scripts allow-presentation" allowfullscreen style="display:block;width:100%;height:78vh;min-height:580px;border:0;border-radius:14px;background:#050d19"></iframe>
             <p class="muted" style="margin-top:12px">Use the Play, scene, chapter, speed and Voice controls inside the lecture. Browser voice narration is enabled by default; availability depends on your phone's speech engine.</p>
           </article>
           <article class="panel">
