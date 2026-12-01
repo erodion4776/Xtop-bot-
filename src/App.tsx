@@ -261,7 +261,7 @@ export default function App() {
 
   if (isEngrPortalHost) {
     if (window.location.pathname !== "/engr-ero-portal.html") {
-      window.location.replace(`/engr-ero-portal.html${window.location.search}`);
+      window.location.replace(`/engr-ero-home.html${window.location.search}`);
     }
     return null;
   }
