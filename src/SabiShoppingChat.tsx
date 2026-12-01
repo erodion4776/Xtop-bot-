@@ -312,12 +312,12 @@ export default function SabiShoppingChat({
       await loadMyOrders(text);
       return;
     }
-    if (/\b(my orders|order history|track (my )?order|order status|where is my order)\b/i.test(text)) {
+    if (/\b(my orders|order history|track (my )?order|order status|where is my order|my last order|recent orders?|purchase history|my purchase|where is my package|where is my delivery)\b/i.test(text)) {
       setDraft("");
       await loadMyOrders(text);
       return;
     }
-    if (/\\b(?:show|view|see|check|what(?:'s| is) in|contents? of|how many items? (?:are )?in)\\b.{0,35}\\b(?:my )?(?:cart|basket)\\b|\\b(?:my cart|my basket|cart contents|basket contents|cart total)\\b/i.test(text)) {
+    if (/\b(?:show|view|see|check|what(?:'s| is) in|contents? of|how many items? (?:are )?in)\b.{0,35}\b(?:my )?(?:cart|basket)\b|\b(?:my cart|my basket|cart contents|basket contents|cart total)\b/i.test(text)) {
       setDraft("");
       const total = cartItems.reduce((sum, item) => sum + Number(item.product_price || 0) * Number(item.quantity || 0), 0);
       const lines = cartItems.map((item, index) =>
@@ -329,9 +329,9 @@ export default function SabiShoppingChat({
       setMessages(current => [...current, { role: "user", content: text }, {
         role: "assistant",
         content: cartItems.length
-          ? "Here is your current Sabi shopping cart:\\n\\n" + lines.join("\\n") +
-            "\\n\\n**" + cartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0) +
-            " item(s) · Cart subtotal: " + money(total) + "**\\n\\nDelivery and any checkout fees are calculated and shown before you pay. Say **checkout** when you're ready."
+          ? "Here is your current Sabi shopping cart:\n\n" + lines.join("\n") +
+            "\n\n**" + cartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0) +
+            " item(s) · Cart subtotal: " + money(total) + "**\n\nDelivery and any checkout fees are calculated and shown before you pay. Say **checkout** when you're ready."
           : "Your Sabi shopping cart is currently empty. Ask me to find a product, then tap **Add to cart** or **Buy now** on its product card."
       }]);
       return;
