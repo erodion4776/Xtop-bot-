@@ -122,7 +122,7 @@ export default function SabiShoppingChat({
   }
 
   return (
-    <section className="sabi-shopping" aria-label="Sabi AI shopping assistant">
+    <section className="sabi-shopping" id="sabi-shopping-assistant" aria-label="Sabi AI shopping assistant">
       <div className="sabi-shopping-heading">
         <div className="sabi-shopping-heading-icon"><Sparkles size={22}/></div>
         <div>
