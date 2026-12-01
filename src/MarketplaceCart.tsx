@@ -174,7 +174,7 @@ export default function MarketplaceCart() {
               <div className="sabi-cart-summary-line"><span>Items ({items.reduce((n,item)=>n+item.quantity,0)})</span><strong>{quote ? money(Number(quote.item_subtotal)) : money(subtotal)}</strong></div>
               <div className="sabi-cart-summary-line"><span>Delivery</span><strong>{quote ? money(Number(quote.delivery_total)) : quoteLoading ? "Calculating..." : "—"}</strong></div>
               {quote?.sellers?.map((seller: any) => <div className="sabi-cart-seller-fee" key={seller.tenant_id}><span>{seller.delivery_label || `${seller.merchant_name} delivery`}{seller.distance_km != null ? ` · ${seller.distance_km} km road distance` : ""}</span><strong>{money(Number(seller.delivery_fee))}</strong></div>)}
-              {quote && <div className="sabi-cart-summary-line"><span>Sabi marketplace fees</span><strong>{money(Number(quote.marketplace_fee_total))}</strong></div>}
+              {quote && <div className="sabi-cart-summary-line"><span>Sabi Service Fee</span><strong>{money(Number(quote.marketplace_fee_total))}</strong></div>}
               {quote && <div className="sabi-cart-summary-line"><span>Payment processing</span><strong>{money(Number(quote.paystack_processing_fee))}</strong></div>}
               <div className="sabi-cart-summary-note">Delivery is calculated separately for each seller using road distance and the seller’s own pricing. If distance routing is unavailable, a configured flat fee is used. Each seller handles dispatch and delivery.</div>
               <div className="sabi-cart-summary-total"><span>Total payable</span><strong>{quote ? money(Number(quote.expected_amount)) : quoteLoading ? "Calculating..." : "—"}</strong></div>
