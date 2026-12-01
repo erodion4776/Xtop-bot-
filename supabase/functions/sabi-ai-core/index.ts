@@ -13,12 +13,16 @@ const DEFAULT_ORIGINS = [
   "https://discover.sabibyxtop.com.ng",
 ];
 
-const allowedOrigins = new Set(
-  (Deno.env.get("SABI_AI_ALLOWED_ORIGINS") ?? DEFAULT_ORIGINS.join(","))
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean),
-);
+const configuredOrigins = (Deno.env.get("SABI_AI_ALLOWED_ORIGINS") ?? DEFAULT_ORIGINS.join(","))
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+// The dedicated customer AI portal must be allowed even when an older
+// SABI_AI_ALLOWED_ORIGINS secret was configured before the portal existed.
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  "https://ai.sabibyxtop.com.ng",
+]);
 
 function corsHeaders(origin: string | null) {
   const accepted = origin && allowedOrigins.has(origin) ? origin : "null";
