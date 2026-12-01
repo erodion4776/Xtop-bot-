@@ -66,11 +66,11 @@ function renderInline(text: string, keyPrefix: string) {
   return parts.map((part: string, index: number) => {
     const key = keyPrefix + "-" + index;
     const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
-    if (link) return <a key={key} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+    if (link) return <a key={key} href={link[2]} target="_self">{link[1]}</a>;
     if (/^https?:\/\//i.test(part)) {
       const url = part.replace(/[.,!?;:]+$/, "");
       const trailing = part.slice(url.length);
-      return <Fragment key={key}><a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{trailing}</Fragment>;
+      return <Fragment key={key}><a href={url} target="_self">{url}</a>{trailing}</Fragment>;
     }
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={key}>{part.slice(1, -1)}</em>;
@@ -520,7 +520,7 @@ export default function SabiShoppingChat({
                             <article className="sabi-chatgpt-product" key={product.product_id}>
                               <div className="sabi-chatgpt-product-media">
                                 {imageUrl
-                                  ? <a className="sabi-chatgpt-product-image-link" href={imageUrl} target="_blank" rel="noopener noreferrer" aria-label={"View photo of " + product.product_name}><img src={imageUrl} alt={product.product_name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Image unavailable</small></span></a>
+                                  ? <a className="sabi-chatgpt-product-image-link" href={imageUrl} target="_self" aria-label={"View photo of " + product.product_name}><img src={imageUrl} alt={product.product_name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Image unavailable</small></span></a>
                                   : <span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Photo not uploaded</small></span>}
                               </div>
                               <div className="sabi-chatgpt-product-info">
@@ -532,7 +532,7 @@ export default function SabiShoppingChat({
                                 <div className="sabi-chatgpt-product-actions">
                                   <button type="button" onClick={() => addProduct(product)} disabled={stock < 1}><ShoppingBag size={14}/> Add to cart</button>
                                   <button type="button" className="buy-now" onClick={() => buyProduct(product)} disabled={stock < 1}>Buy now</button>
-                                  <a href={href} target="_blank" rel="noopener noreferrer">Details ↗</a>
+                                  <a href={href} target="_self">Details ↗</a>
                                 </div>
                               </div>
                             </article>
@@ -551,7 +551,7 @@ export default function SabiShoppingChat({
                               <div className="sabi-chatgpt-seller-order" key={seller.order_number || seller.merchant_name}>
                                 <div><strong>{seller.merchant_name}</strong><span>{seller.order_number ? "Order " + seller.order_number : "Seller order"}</span></div>
                                 <small>Fulfilment: {String(seller.status).replace(/_/g," ")} · Payment: {String(seller.payment_status).replace(/_/g," ")}</small>
-                                {seller.tracking_url ? <a className="sabi-chatgpt-tracking-link" href={seller.tracking_url} target="_blank" rel="noopener noreferrer">Track delivery ↗</a> : <small className="sabi-chatgpt-tracking-pending">{seller.tracking_number ? "Tracking: " + seller.tracking_number : "Tracking details will appear when the seller or delivery partner adds them."}</small>}
+                                {seller.tracking_url ? <a className="sabi-chatgpt-tracking-link" href={seller.tracking_url} target="_self">Track delivery ↗</a> : <small className="sabi-chatgpt-tracking-pending">{seller.tracking_number ? "Tracking: " + seller.tracking_number : "Tracking details will appear when the seller or delivery partner adds them."}</small>}
                                 {seller.items.map((orderedItem,index)=><p key={index}>{orderedItem.quantity} × {orderedItem.product_name} — {money(Number(orderedItem.line_total || 0))}</p>)}
                                 {seller.requests?.length ? <div className="sabi-chatgpt-request-history">{seller.requests.map((request,index)=><small key={index}>{request.request_type.replace(/_/g," ")}: {request.status.replace(/_/g," ")} · {new Date(request.created_at).toLocaleDateString("en-NG")}</small>)}</div> : null}
                                 <div className="sabi-chatgpt-order-actions">
