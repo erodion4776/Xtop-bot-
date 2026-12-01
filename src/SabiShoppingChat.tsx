@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Plus, Search, ShoppingBag, Sparkles, Store, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { addToMarketplaceCart, getMarketplaceCart, type SabiMarketplaceCartItem } from "./marketplaceCart";
+import SabiChatCheckout from "./SabiChatCheckout";
 import "./SabiShoppingChat.css";
 
 type ShoppingProduct = {
@@ -98,12 +100,55 @@ export default function SabiShoppingChat({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [cartItems, setCartItems] = useState<SabiMarketplaceCartItem[]>(() => getMarketplaceCart());
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, loading]);
+
+  useEffect(() => {
+    const syncCart = () => setCartItems(getMarketplaceCart());
+    window.addEventListener("sabi-cart-updated", syncCart);
+    window.addEventListener("storage", syncCart);
+    return () => {
+      window.removeEventListener("sabi-cart-updated", syncCart);
+      window.removeEventListener("storage", syncCart);
+    };
+  }, []);
+
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  function addProduct(product: ShoppingProduct) {
+    const stock = Number(product.product_stock || 0);
+    if (stock < 1) { setError("This product is currently out of stock."); return; }
+    const next = addToMarketplaceCart({
+      product_id: product.product_id,
+      product_name: product.product_name,
+      product_price: Number(product.product_price || 0),
+      product_image_url: product.product_image_url,
+      business_name: product.business_name,
+      business_slug: product.business_slug,
+      product_stock: stock,
+    }, 1);
+    setCartItems(next);
+    setError("");
+    setMessages(current => [...current, {
+      role: "assistant",
+      content: "Added **" + product.product_name + "** to your shopping cart at " + money(Number(product.product_price || 0)) + ". Your cart now has " + next.reduce((sum, item) => sum + item.quantity, 0) + " item(s). Keep shopping or say **checkout** when you are ready."
+    }]);
+  }
+
+  function openCheckout() {
+    if (!signedIn) { onSignIn(); return; }
+    if (!cartItems.length) {
+      setMessages(current => [...current, { role: "assistant", content: "Your shopping cart is empty. Ask me to find a product, then tap **Add to cart** on its product card." }]);
+      return;
+    }
+    setCheckoutOpen(true);
+  }
 
   const loadHistory = useCallback(async (selectLatest = true) => {
     if (!signedIn || shopSlug) return;
@@ -168,6 +213,32 @@ export default function SabiShoppingChat({
     if (!signedIn) {
       onSignIn();
       return;
+    }
+
+    if (/\b(checkout|check out|pay now|place (my )?order|complete (my )?purchase)\b/i.test(text)) {
+      setDraft("");
+      setMessages(current => [...current, { role: "user", content: text }]);
+      if (cartItems.length) {
+        setMessages(current => [...current, { role: "assistant", content: "Let's complete your order. Your secure checkout is now open here in the chat." }]);
+        setCheckoutOpen(true);
+      } else {
+        setMessages(current => [...current, { role: "assistant", content: "Your cart is empty. Let me help you find a product first. You can add products to your cart directly from their cards." }]);
+      }
+      return;
+    }
+    const addIntent = /\b(add|put|include)\b.*\b(cart|basket)\b|\b(add to cart|buy this|i want this)\b/i.test(text);
+    if (addIntent) {
+      const previous = [...messages].reverse().find(item => item.role === "assistant" && item.products && item.products.length);
+      const available = previous?.products || [];
+      const normalized = text.toLowerCase();
+      const ordinal = /\b(second|2nd)\b/.test(normalized) ? 1 : /\b(third|3rd)\b/.test(normalized) ? 2 : /\b(fourth|4th)\b/.test(normalized) ? 3 : 0;
+      const matched = available.find(product => normalized.includes(product.product_name.toLowerCase())) || (available.length === 1 ? available[0] : available[ordinal]);
+      if (matched) {
+        setDraft("");
+        setMessages(current => [...current, { role: "user", content: text }]);
+        addProduct(matched);
+        return;
+      }
     }
     setDraft("");
     setError("");
@@ -253,7 +324,10 @@ export default function SabiShoppingChat({
               {shopSlug ? "Shop assistant" : "Sabi AI"} <ChevronDown size={15}/>
             </button>
           </div>
-          <a href="https://discover.sabibyxtop.com.ng" className="sabi-chatgpt-top-discover"><ShoppingBag size={16}/> Discover</a>
+          <div className="sabi-chatgpt-top-actions">
+            <button type="button" className="sabi-chatgpt-cart-button" onClick={openCheckout}><ShoppingCart size={16}/> Cart <span>{cartCount}</span></button>
+            <a href="https://discover.sabibyxtop.com.ng" className="sabi-chatgpt-top-discover"><ShoppingBag size={16}/> Discover</a>
+          </div>
         </header>
 
         <div className="sabi-chatgpt-conversation">
@@ -300,14 +374,21 @@ export default function SabiShoppingChat({
                             : `https://discover.sabibyxtop.com.ng/?product=${encodeURIComponent(product.product_id)}`;
                           return (
                             <article className="sabi-chatgpt-product" key={product.product_id}>
-                              {product.product_image_url ? <img src={product.product_image_url} alt={product.product_name} loading="lazy"/> : <span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/></span>}
+                              <div className="sabi-chatgpt-product-media">
+                                {product.product_image_url
+                                  ? <a href={product.product_image_url} target="_blank" rel="noopener noreferrer" aria-label={"View photo of " + product.product_name}><img src={product.product_image_url} alt={product.product_name} loading="eager" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Photo unavailable</small></span></a>
+                                  : <span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Photo not uploaded</small></span>}
+                              </div>
                               <div className="sabi-chatgpt-product-info">
                                 <strong>{product.product_name}</strong>
                                 <b>{money(price)}</b>
                                 <small><Store size={12}/> {product.business_name}</small>
                                 <small className={stock > 0 ? "in-stock" : "out-stock"}>{stock > 0 ? `${stock.toLocaleString("en-NG")} in stock` : "Currently out of stock"}</small>
                                 {product.product_description && <p>{product.product_description}</p>}
-                                <a href={href} target="_blank" rel="noopener noreferrer">View product ↗</a>
+                                <div className="sabi-chatgpt-product-actions">
+                                  <button type="button" onClick={() => addProduct(product)} disabled={stock < 1}><ShoppingBag size={14}/> Add to cart</button>
+                                  <a href={href} target="_blank" rel="noopener noreferrer">Details ↗</a>
+                                </div>
                               </div>
                             </article>
                           );
@@ -325,6 +406,7 @@ export default function SabiShoppingChat({
         </div>
 
         {error && <div className="sabi-chatgpt-error" role="alert">{error}</div>}
+        <SabiChatCheckout open={checkoutOpen} items={cartItems} onItemsChange={setCartItems} onClose={() => setCheckoutOpen(false)} />
         <div className="sabi-chatgpt-composer-wrap">
           <form className="sabi-chatgpt-composer" onSubmit={event => void sendMessage(event)}>
             <textarea ref={textareaRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder="Message Sabi AI" rows={1} maxLength={4000}/>
