@@ -3,10 +3,12 @@ import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Bot, Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import SabiAI from "./SabiAI";
+import SabiShoppingChat from "./SabiShoppingChat";
 
 const LOGO_URL = "https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png";
 
 export default function SabiAIPortal() {
+  const shopSlug = new URLSearchParams(window.location.search).get("shop")?.trim() || "";
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState<"login" | "signup" | "reset" | "recovery">(() => {
@@ -55,7 +57,10 @@ export default function SabiAIPortal() {
       if (mode === "signup") {
         if (!name.trim()) throw new Error("Please enter your name.");
         if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
-        const redirect = new URL("/?ai=1", window.location.origin).toString();
+        const redirectUrl = new URL("/", window.location.origin);
+        redirectUrl.searchParams.set("ai", "1");
+        if (shopSlug) redirectUrl.searchParams.set("shop", shopSlug);
+        const redirect = redirectUrl.toString();
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -72,12 +77,15 @@ export default function SabiAIPortal() {
         const { error: updateError } = await supabase.auth.updateUser({ password });
         if (updateError) throw updateError;
         setMessage("Your password has been updated. You can now continue with Sabi AI.");
-        window.history.replaceState({}, "", "/?ai=1");
+        const nextUrl = new URL("/", window.location.origin);
+        nextUrl.searchParams.set("ai", "1");
+        if (shopSlug) nextUrl.searchParams.set("shop", shopSlug);
+        window.history.replaceState({}, "", nextUrl.toString());
         setMode("login");
       } else if (mode === "reset") {
         if (!email.trim()) throw new Error("Enter your email address first.");
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: new URL("/?ai=1&recovery=1", window.location.origin).toString()
+          redirectTo: (() => { const url = new URL("/", window.location.origin); url.searchParams.set("ai", "1"); url.searchParams.set("recovery", "1"); if (shopSlug) url.searchParams.set("shop", shopSlug); return url.toString(); })()
         });
         if (resetError) throw resetError;
         setMessage("If an account exists for that email, a password reset link has been sent.");
@@ -110,7 +118,7 @@ export default function SabiAIPortal() {
           <div className="sabi-ai-portal-user"><span>{session.user.email}</span><button type="button" onClick={logout}>Sign out</button></div>
         </header>
         <div className="sabi-ai-portal-content">
-          <SabiAI tenantId="" />
+          {shopSlug ? <SabiShoppingChat signedIn={true} onSignIn={() => {}} shopSlug={shopSlug} /> : <SabiAI tenantId="" />}
         </div>
         <footer className="sabi-ai-portal-footer">Sabi AI · Powered by Arena · XTOP Retail Technologies</footer>
       </main>
