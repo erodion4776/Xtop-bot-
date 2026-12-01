@@ -71,3 +71,15 @@ export function addToMarketplaceCart(item: Omit<SabiMarketplaceCartItem, "quanti
   saveMarketplaceCart(cart);
   return cart;
 }
+
+
+/** Accept only absolute HTTPS product image URLs from merchant catalogue data. */
+export function getSafeProductImageUrl(value: string | null | undefined): string | null {
+  if (!value || typeof value !== "string") return null;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
