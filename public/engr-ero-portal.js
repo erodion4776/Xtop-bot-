@@ -102,6 +102,8 @@
         });
         sessionToken = result.session_token;
         sessionPurpose = result.purpose;
+        activeCourseCode = String(result.course?.course_code || "").toUpperCase();
+        if (activeCourseCode) localStorage.setItem("engr_ero_course_" + accessToken, activeCourseCode);
         localStorage.setItem("engr_ero_session_" + accessToken, sessionToken);
         localStorage.setItem("engr_ero_purpose_" + accessToken, sessionPurpose);
         verifyEl.classList.add("hidden");
