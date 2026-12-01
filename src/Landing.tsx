@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ArrowRight,
+  Bot,
   MessageCircle,
   ShoppingBag,
   CreditCard,
