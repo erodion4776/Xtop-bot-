@@ -930,7 +930,7 @@ async function createMarketplaceCheckout(body: Record<string, unknown>) {
         bearer_type: "account",
         subaccounts,
       },
-      callback_url: `https://xtopbot.netlify.app/payment-confirmation.html?reference=${encodeURIComponent(checkout.checkout_reference)}&payment=return`,
+      callback_url: `https://ai.sabibyxtop.com.ng/payment-confirmation.html?reference=${encodeURIComponent(checkout.checkout_reference)}&payment=return`,
       metadata: {
         purpose: "SABI_MARKETPLACE_CHECKOUT",
         checkout_id: checkout.checkout_id,
