@@ -343,7 +343,7 @@ export default function SabiShoppingChat({
       }
       return;
     }
-    const addIntent = /\b(add|put|include)\b.*\b(cart|basket)\b|\b(add to cart|buy this|i want this)\b/i.test(text);
+    const addIntent = /\b(add|put|include)\b.*\b(cart|basket|xart)\b|\b(add to (?:the )?(?:cart|basket|xart)|buy this|i want this)\b/i.test(text);
     if (addIntent) {
       const previous = [...messages].reverse().find(item => item.role === "assistant" && item.products && item.products.length);
       const available = previous?.products || [];
