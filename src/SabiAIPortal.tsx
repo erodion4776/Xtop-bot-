@@ -23,6 +23,20 @@ export default function SabiAIPortal() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    document.title = shopSlug ? "Shop AI Assistant | Sabi by XTOP" : "Sabi AI | Your AI Shopping Assistant";
+    const description = shopSlug
+      ? "Chat with this Sabi merchant’s AI assistant to explore products, understand details and check published prices."
+      : "Discover products, compare shops and get personalised shopping recommendations with Sabi AI by XTOP.";
+    let meta = document.querySelector<HTMLMetaElement>("meta[name=description]");
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "description";
+      document.head.appendChild(meta);
+    }
+    meta.content = description;
+  }, [shopSlug]);
+
+  useEffect(() => {
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
