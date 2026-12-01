@@ -41,6 +41,102 @@ function json(body: unknown, status = 200, origin: string | null = null) {
   });
 }
 
+
+type SabiRecentMessage = { role: string; content: string };
+type SabiCatalogueReply = { reply: string; products: Array<Record<string, unknown>> };
+
+function buildSabiPlatformReply(message: string, recentMessages: SabiRecentMessage[]): string | null {
+  const text = message.trim().toLowerCase();
+  const recentAssistant = recentMessages
+    .filter((item) => item.role === "assistant")
+    .slice(-3)
+    .map((item) => String(item.content || "").toLowerCase())
+    .join("\n");
+
+  if (/^(yes|yes please|sure|okay|ok|please do|help me)$/i.test(text) &&
+      /product descriptions|descriptions for the watches|wooden watch/.test(recentAssistant)) {
+    return "Absolutely. I can help prepare accurate listings for your wooden watches. For each watch, send the watch name, wood type, selling price and stock quantity. If known, also include the case size, strap material, movement, water-resistance rating, warranty and delivery areas. I will not invent specifications you have not confirmed.";
+  }
+
+  if (/\b(how can i register|how do i register|how to register|how can i sign up|how do i sign up|where can i register|register my business|create a merchant account|open a merchant account|join sabi as a merchant)\b/i.test(text)) {
+    return "You can register your business on Sabi by XTOP here: https://app.sabibyxtop.com.ng/?signup=1\n\n1. Open the registration page and choose **Create account**.\n2. Enter the business owner's full name, business name, email address and a password. Your personal WhatsApp number is optional.\n3. Confirm your email using the link sent to your inbox.\n4. Return to the merchant dashboard and sign in. Sabi will prepare your business workspace.\n5. Open **Products** to add your first products, photos, prices and stock.\n\nYou can start on the free **Starter** plan. Connecting WhatsApp is optional; if you choose to connect it later, use a separate business number that you control, not your personal line. Start registration: https://app.sabibyxtop.com.ng/?signup=1";
+  }
+
+  if (/\b(tell me about sabi|what is sabi|what does sabi do|about sabi|explain sabi)\b/i.test(text)) {
+    return "Sabi by XTOP is a Nigerian commerce platform that helps independent businesses present products online, answer customer questions and manage orders.\n\n- **For shoppers:** Sabi Discover lets customers find shops, view published products and prices, ask product questions and place supported orders.\n- **For merchants:** Each shop gets an AI sales assistant grounded in its published catalogue, plus a dashboard for products and orders.\n- **WhatsApp:** Merchants can connect a dedicated business WhatsApp number if they want the additional messaging integration. It is optional.\n- **Payments and fulfilment:** Supported online payments are verified through the payment workflow. Merchants arrange their own pickup, delivery and fulfilment; Sabi does not provide its own rider fleet.\n\nMerchant registration: https://app.sabibyxtop.com.ng/?signup=1\nExplore the marketplace: https://discover.sabibyxtop.com.ng/";
+  }
+
+  if (/\b(plan|plans|pricing|subscription|ai credits?|how much does sabi cost)\b/i.test(text)) {
+    return "Sabi by XTOP has four subscription plans:\n\n- **Starter:** Free — ₦0, with 50 AI credits per billing month.\n- **Growth:** ₦5,000 monthly or ₦50,000 annually — 500 AI credits per billing month.\n- **Business Pro:** ₦12,000 monthly or ₦120,000 annually — 2,000 AI credits per billing month.\n- **Enterprise:** ₦30,000 monthly or ₦300,000 annually — 10,000 AI credits per billing month.\n\nAnnual billing is equivalent to two months free. One AI-generated assistant response uses one credit. The dashboard and connected WhatsApp assistant share the merchant's AI allowance. Credits reset each billing month and unused credits do not roll over. WhatsApp/Meta messaging charges are separate. A Growth trial is available only when Sabi manually enables it; it is not automatic. To choose a plan, register or sign in at https://app.sabibyxtop.com.ng/ and open **Subscription**.";
+  }
+
+  if (/\b(commission|transaction fees?|service fee|what are the charges|other charges|whatsapp charges|payment processing fee)\b/i.test(text)) {
+    return "Sabi charges are separate, so they should not be mixed together:\n\n1. **Subscription:** Starter is free; paid plans are Growth, Business Pro and Enterprise.\n2. **Merchant order commission:** For online marketplace orders, commission is calculated separately for each seller on that seller's product subtotal plus delivery: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500 and below ₦10,000 = ₦130; ₦10,000 and above = ₦250. For pay-on-delivery orders, the commission basis is the delivery fee only.\n3. **Customer Sabi Service Fee:** ₦50 where shown in checkout.\n4. **Paystack processing:** Calculated by checkout and shown before payment; the exact amount depends on the transaction.\n5. **WhatsApp/Meta:** Separate third-party messaging charges may apply when WhatsApp is connected.\n\nThe final checkout screen shows the actual payable total. A merchant's exact payout should be checked against the confirmed checkout and settlement record.";
+  }
+
+  if (/\b(i sell|i am a seller|i run a business|my business|my shop|for my business|as a merchant|i want to sell)\b/i.test(text)) {
+    return "Great — Sabi can help you set up an online shop for your business. Start by registering at https://app.sabibyxtop.com.ng/?signup=1. After confirming your email, sign in and complete these steps:\n\n1. Add your business details in the dashboard.\n2. Open **Products** and add each product with its real name, clear photo, price, description and stock quantity.\n3. Check your storefront and product details on Sabi Discover.\n4. Connect a separate business WhatsApp number later from **Settings** only if you want the optional WhatsApp assistant.\n\nYou can start free on Starter. What type of products do you sell?";
+  }
+
+  if (/\b(still setting up|just starting|not started yet|setting up my shop|setting up my business)\b/i.test(text)) {
+    return "That's fine — you can prepare your Sabi shop before connecting WhatsApp. I suggest this order:\n\n1. Register your merchant account: https://app.sabibyxtop.com.ng/?signup=1\n2. Add your business name and store details.\n3. Create your first product listing with an accurate name, photo, price, description and stock quantity.\n4. Preview your store on Sabi Discover.\n5. Connect a dedicated business WhatsApp number from **Settings** only when you are ready.\n\nStart with the free Starter plan; you can review paid plans later if you need a larger AI allowance.";
+  }
+
+  return null;
+}
+
+function buildSabiCatalogueReply(
+  message: string,
+  searchTerms: string[],
+  products: Array<Record<string, unknown>>,
+): SabiCatalogueReply | null {
+  const broadStockQuestion = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(message);
+  const explicitProductSearch = /\b(laptops?|computers?|desktops?|workstations?|phones?|smartphones?|tablets?|printers?|generators?|speakers?|earbuds?|headphones?|watches?|kettles?|microphones?|gimbals?|power banks?|products?|gifts?|cameras?|chargers?|buy|want to buy|price of|how much is|wooden watches?)\b/i.test(message);
+  const productIntent = broadStockQuestion || explicitProductSearch || (searchTerms.length > 0 &&
+    /\b(product|stock|price|buy|find|show|compare|recommend|shopping|looking|want|need|tell me about|how much|available|watch|power bank|laptop|phone|computer|camera|speaker|printer)\b/i.test(message));
+  if (!productIntent) return null;
+
+  const available = products.filter((item) => Number(item.product_stock || 0) > 0);
+  const inStockOnly = /\b(in stock|available|availability)\b/i.test(message);
+  const matches = (broadStockQuestion || inStockOnly) ? available : products;
+  const selected = matches.slice(0, 4);
+  if (!selected.length) {
+    return {
+      reply: broadStockQuestion || inStockOnly
+        ? "I checked the live Sabi Discover catalogue, but I couldn't confirm a matching product currently in stock. I won't invent a product, price or quantity. Try another product name or category."
+        : "I checked the live Sabi Discover catalogue, but I couldn't verify a matching product for that request. I won't suggest an unlisted item or invent a price or specification. Would you like to try another product name or category?",
+      products: [],
+    };
+  }
+
+  const money = (value: unknown) => {
+    const amount = Number(value);
+    return Number.isFinite(amount) && amount >= 0
+      ? "₦" + amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })
+      : "Price not provided in the catalogue";
+  };
+  const lines = selected.map((item, index) => {
+    const name = String(item.product_name || "Unnamed product");
+    const stock = Math.max(0, Number(item.product_stock || 0));
+    const description = String(item.product_description || "").trim();
+    return (index + 1) + ". **" + name + "** — " + money(item.product_price) +
+      " (" + stock.toLocaleString("en-NG") + " in stock)" +
+      (description ? "\n" + description : "\nThe merchant has not added a product description yet.");
+  });
+
+  const heading = selected.length === 1
+    ? "Here are the verified catalogue details for this product:"
+    : "I found " + matches.length.toLocaleString("en-NG") + " matching catalogue product(s). Here are the first " + selected.length + ":";
+  const followUp = selected.length === 1
+    ? "Would you like to add it to your cart or view the product page?"
+    : "Tell me the product name or number and I can help you look at that option.";
+  return {
+    reply: heading + "\n\n" + lines.join("\n\n") +
+      "\n\nThe names, prices, stock and descriptions above come from the live merchant catalogue. I have not added specifications that the merchant has not supplied. " + followUp,
+    products: selected,
+  };
+}
+
 type Membership = { tenant_id: string; role: string | null };
 
 async function resolveIdentity(admin: ReturnType<typeof createClient>, userId: string, requestedTenantId: string | null) {
@@ -316,6 +412,7 @@ Deno.serve(async (req) => {
   let shoppingProducts: Array<Record<string, unknown>> = [];
   let shoppingStoreContext = "";
   let shoppingImageRequest = false;
+  let shoppingSearchTerms: string[] = [];
   if (tenantId) {
     const { data: tenant, error: tenantError } = await admin
       .from("tenants")
@@ -548,7 +645,9 @@ Deno.serve(async (req) => {
       // requests such as "laptop under 500k for engineering" still match.
       if (!shoppingImageRequest) {
       const stopWords = new Set(["the","and","for","with","from","that","this","what","which","where","when","have","has","are","is","was","were","you","your","need","want","show","find","looking","please","recommend","recommendation","compare","some","any","can","could","would","should","under","below","above","around","less","than","more","price","budget","cheap","affordable","best","good","me","my","get","buy","shop","product","products","do","does","in","on","at","to","of","stock","available","availability","currently","list","all","everything"]);
-      const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
+      const contextualStopWords = new Set(["tell","about","details","detail","features","feature","benefits","benefit","difference","differences","explain","specification","specifications","engineering","student","school","office","work","business","home","gaming","professional","portable","budget","naira","k"]);
+      const searchTerms = [...new Set(shoppingQuery.toLowerCase().replace(/[₦,]/g, " ").split(/[^a-z0-9]+/).filter(term => (term.length > 2 || ["tv", "pc", "ac", "hp"].includes(term)) && !stopWords.has(term) && !contextualStopWords.has(term) && !/^\d+$/.test(term)))].slice(0, 5);
+      shoppingSearchTerms = searchTerms;
       const broadCatalogueRequest = /\b(what products|which products|products do you have|what do you have|show (me )?(all )?products|list (all )?products|in stock|available products)\b/i.test(shoppingQuery) && searchTerms.length === 0;
       const foundProducts = new Map<string, Record<string, unknown>>();
       if (broadCatalogueRequest) {
@@ -590,7 +689,19 @@ Deno.serve(async (req) => {
         }
         if (foundProducts.size >= 12) break;
       }
-      shoppingProducts = Array.from(foundProducts.values()).slice(0, 10);
+      const catalogueCandidates = Array.from(foundProducts.values());
+      // Every meaningful query word must match the actual product name,
+      // category or description. A partial token hit must not create a false
+      // recommendation (for example, "power" alone for "power bank").
+      const verifiedMatches = searchTerms.length
+        ? catalogueCandidates.filter((item) => {
+            const searchable = [item.product_name, item.product_category, item.product_description]
+              .map((value) => String(value || "").toLowerCase())
+              .join(" ");
+            return searchTerms.every((term) => searchable.includes(term));
+          })
+        : catalogueCandidates;
+      shoppingProducts = verifiedMatches.slice(0, 10);
       }
     }
   }
@@ -816,6 +927,42 @@ Deno.serve(async (req) => {
     .order("created_at", { ascending: false })
     .limit(16);
   if (recentError) return json({ error: "Could not load conversation context." }, 500, origin);
+
+  // The public Sabi AI portal answers core merchant onboarding and platform
+  // questions from verified product rules, not improvised model guesses.
+  if (identity.role === "customer" && surface === "discover") {
+    const historyForKnowledge = (recentMessages ?? []) as SabiRecentMessage[];
+    const platformReply = buildSabiPlatformReply(message, historyForKnowledge);
+    const catalogueReply = platformReply ? null : buildSabiCatalogueReply(message, shoppingSearchTerms, shoppingProducts);
+    const deterministicReply = platformReply || catalogueReply?.reply || "";
+    if (deterministicReply) {
+      const { error: userSaveError } = await admin.from("sabi_ai_messages").insert({
+        conversation_id: activeConversationId, user_id: authData.user.id, role: "user", content: message,
+      });
+      if (userSaveError) {
+        console.error("Sabi AI deterministic user message save failed:", userSaveError.message);
+        return json({ error: "Your message could not be saved. Please try again." }, 500, origin);
+      }
+      const { error: assistantSaveError } = await admin.from("sabi_ai_messages").insert({
+        conversation_id: activeConversationId, user_id: authData.user.id, role: "assistant", content: deterministicReply,
+      });
+      if (assistantSaveError) {
+        console.error("Sabi AI deterministic assistant message save failed:", assistantSaveError.message);
+        return json({ error: "The answer was prepared but could not be saved to your history." }, 500, origin);
+      }
+      await admin.from("sabi_ai_conversations").update({ updated_at: new Date().toISOString() })
+        .eq("id", activeConversationId).eq("user_id", authData.user.id);
+      return json({
+        reply: deterministicReply,
+        role: identity.role,
+        tenant_id: tenantId,
+        conversation_id: activeConversationId,
+        model: "sabi-verified-knowledge",
+        products: catalogueReply?.products || [],
+        capabilities: { chat: true, conversation_history: true, shopping_recommendations: true, verified_platform_knowledge: true },
+      }, 200, origin);
+    }
+  }
 
   const systemPrompt = [
     "You are Sabi AI, the official helpful assistant for Sabi by XTOP, a Nigerian commerce platform.",
