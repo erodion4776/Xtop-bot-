@@ -874,7 +874,7 @@ export default function Settings({ tenantId }: { tenantId: string }) {
               />
 
               <small style={{ color: "#64748b" }}>
-                Delivery fees are excluded from Sabi's sales commission.
+                For online marketplace orders, commission uses product subtotal plus delivery. For Pay on Delivery orders, commission is based on the delivery fee only.
               </small>
             </div>
           )}
