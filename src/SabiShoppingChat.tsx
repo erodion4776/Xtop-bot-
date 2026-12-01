@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Package, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Store, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
-import { addToMarketplaceCart, getMarketplaceCart, type SabiMarketplaceCartItem } from "./marketplaceCart";
+import { addToMarketplaceCart, getMarketplaceCart, getSafeProductImageUrl, type SabiMarketplaceCartItem } from "./marketplaceCart";
 import SabiChatCheckout from "./SabiChatCheckout";
 import "./SabiShoppingChat.css";
 
@@ -154,7 +154,7 @@ export default function SabiShoppingChat({
       product_id: product.product_id,
       product_name: product.product_name,
       product_price: Number(product.product_price || 0),
-      product_image_url: product.product_image_url,
+      product_image_url: getSafeProductImageUrl(product.product_image_url),
       business_name: product.business_name,
       business_slug: product.business_slug,
       product_stock: stock,
@@ -174,7 +174,7 @@ export default function SabiShoppingChat({
       product_id: product.product_id,
       product_name: product.product_name,
       product_price: Number(product.product_price || 0),
-      product_image_url: product.product_image_url,
+      product_image_url: getSafeProductImageUrl(product.product_image_url),
       business_name: product.business_name,
       business_slug: product.business_slug,
       product_stock: stock,
@@ -326,7 +326,7 @@ export default function SabiShoppingChat({
               product_id: product.product_id,
               product_name: product.product_name,
               product_price: Number(product.product_price || 0),
-              product_image_url: product.product_image_url,
+              product_image_url: getSafeProductImageUrl(product.product_image_url),
               business_name: product.business_name,
               business_slug: product.business_slug,
               product_stock: Number(product.product_stock),
@@ -504,6 +504,7 @@ export default function SabiShoppingChat({
                         <div className="sabi-chatgpt-products-heading">Products from Sabi Discover</div>
                         {item.products.map(product => {
                           const price = Number(product.product_price || 0);
+                          const imageUrl = getSafeProductImageUrl(product.product_image_url);
                           const stock = Number(product.product_stock || 0);
                           const href = product.business_slug
                             ? `https://${product.business_slug}.sabibyxtop.com.ng/?product=${encodeURIComponent(product.product_id)}`
@@ -511,8 +512,8 @@ export default function SabiShoppingChat({
                           return (
                             <article className="sabi-chatgpt-product" key={product.product_id}>
                               <div className="sabi-chatgpt-product-media">
-                                {product.product_image_url
-                                  ? <a className="sabi-chatgpt-product-image-link" href={product.product_image_url} target="_blank" rel="noopener noreferrer" aria-label={"View photo of " + product.product_name}><img src={product.product_image_url} alt={product.product_name} loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Image unavailable</small></span></a>
+                                {imageUrl
+                                  ? <a className="sabi-chatgpt-product-image-link" href={imageUrl} target="_blank" rel="noopener noreferrer" aria-label={"View photo of " + product.product_name}><img src={imageUrl} alt={product.product_name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/><span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Image unavailable</small></span></a>
                                   : <span className="sabi-chatgpt-product-placeholder"><ShoppingBag size={22}/><small>Photo not uploaded</small></span>}
                               </div>
                               <div className="sabi-chatgpt-product-info">
