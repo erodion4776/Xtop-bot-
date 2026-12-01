@@ -301,7 +301,7 @@ export async function handleSabiWhatsAppAI(
       "• ₦10,000 and above: ₦250\n\n" +
       "For a cart with multiple sellers, the commission is calculated separately for each seller's order. It is a merchant charge deducted from merchant payout, not an extra amount added to the customer's payable total.\n\n" +
       "*2. Customer service fee*\n" +
-      "The current checkout calculation includes ₦50.\n\n" +
+      "A ₦50 Sabi Service Fee is added where shown in the checkout quote.\n\n" +
       "*3. Paystack processing fee*\n" +
       "Calculated automatically using the current Paystack processing formula. The exact amount is displayed in checkout (maximum ₦2,000).\n\n" +
       "*4. Delivery fee*\n" +
