@@ -32,6 +32,53 @@ type Conversation = {
 };
 
 const money = (value: number) => `₦${value.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
+function renderInline(text: string, keyPrefix: string) {
+  const normalized = text.replace(/\\\\\\*\\\\\\*/g, "**").replace(/\\\\\\*/g, "*");
+  const parts = normalized.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|\x60[^\x60]+\x60)/g);
+  return parts.map((part, index) => {
+    const key = keyPrefix + "-" + index;
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={key}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={key}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={key}>{part.slice(1, -1)}</code>;
+    return part;
+  });
+}
+
+function FormattedMessage({ content }: { content: string }) {
+  const lines = content.replace(/\\r/g, "").split("\\n");
+  const blocks: React.ReactNode[] = [];
+  let list: { type: "ul" | "ol"; items: string[] } | null = null;
+  const flushList = () => {
+    if (!list) return;
+    const Tag = list.type;
+    blocks.push(<Tag key={`list-${blocks.length}`}>{list.items.map((item, index) => <li key={index}>{renderInline(item, `li-${blocks.length}-${index}`)}</li>)}</Tag>);
+    list = null;
+  };
+  lines.forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line) { flushList(); return; }
+    const bullet = /^(?:[-•*])\\s+(.+)$/.exec(line);
+    const numbered = /^\\d+[.)]\\s+(.+)$/.exec(line);
+    if (bullet || numbered) {
+      const type = bullet ? "ul" : "ol";
+      if (list && list.type !== type) flushList();
+      if (!list) list = { type, items: [] };
+      list.items.push((bullet || numbered)![1]);
+      return;
+    }
+    flushList();
+    const heading = /^(#{1,3})\\s+(.+)$/.exec(line);
+    if (heading) {
+      const Tag = heading[1].length === 1 ? "h3" : "h4";
+      blocks.push(<Tag key={`heading-${index}`}>{renderInline(heading[2], `h-${index}`)}</Tag>);
+    } else {
+      blocks.push(<p key={`p-${index}`}>{renderInline(line, `p-${index}`)}</p>);
+    }
+  });
+  flushList();
+  return <div className="sabi-formatted-message">{blocks}</div>;
+}
+
 
 export default function SabiShoppingChat({
   signedIn,
@@ -242,7 +289,7 @@ export default function SabiShoppingChat({
                 <article className={`sabi-chatgpt-message ${item.role}`} key={index}>
                   {item.role === "assistant" && <div className="sabi-chatgpt-assistant-mark"><Sparkles size={16}/></div>}
                   <div className="sabi-chatgpt-message-body">
-                    <div className="sabi-chatgpt-message-text">{item.content}</div>
+                    <div className="sabi-chatgpt-message-text"><FormattedMessage content={item.content}/></div>
                     {item.products && item.products.length > 0 && (
                       <div className="sabi-chatgpt-products">
                         <div className="sabi-chatgpt-products-heading">Products from Sabi Discover</div>
