@@ -253,7 +253,7 @@ export default function PublicStorefront() {
   const normalizedWhatsapp = whatsappDigits.startsWith("0") ? `234${whatsappDigits.slice(1)}` : whatsappDigits.startsWith("234") ? whatsappDigits : whatsappDigits.length === 10 ? `234${whatsappDigits}` : whatsappDigits;
   const whatsappMessage = `Hello ${store.business_name}, I found your shop on Sabi Discover. I would like to ask about your products and place an order.`;
   const whatsappLink = normalizedWhatsapp.length >= 12 && normalizedWhatsapp.length <= 15 ? `https://wa.me/${normalizedWhatsapp}?text=${encodeURIComponent(whatsappMessage)}` : "";
-  const shopAssistantLink = `https://discover.sabibyxtop.com.ng/?ai=1&shop=${encodeURIComponent(store.business_slug)}`;
+  const shopAssistantLink = `https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(store.business_slug)}`;
 
   return (
     <main style={styles.page}>
