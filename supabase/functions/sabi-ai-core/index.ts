@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
   const { data: authData, error: authError } = await authClient.auth.getUser();
   if (authError || !authData.user) return json({ error: "Your session is invalid. Please sign in again." }, 401, origin);
 
-  let payload: { action?: unknown; message?: unknown; tenant_id?: unknown; conversation_id?: unknown };
+  let payload: { action?: unknown; message?: unknown; tenant_id?: unknown; conversation_id?: unknown; surface?: unknown; shop_slug?: unknown };
   try {
     payload = await req.json();
   } catch {
@@ -98,13 +98,16 @@ Deno.serve(async (req) => {
   const action = typeof payload.action === "string" ? payload.action : "message";
   const requestedTenantId = typeof payload.tenant_id === "string" ? payload.tenant_id : null;
   const conversationId = typeof payload.conversation_id === "string" ? payload.conversation_id : null;
+  const surface = payload.surface === "discover" ? "discover" : "dashboard";
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
   let identity;
   try {
-    identity = await resolveIdentity(admin, authData.user.id, requestedTenantId);
+    identity = surface === "discover" && !requestedTenantId
+      ? { role: "customer" as const, membership: null, memberships: [] as Membership[] }
+      : await resolveIdentity(admin, authData.user.id, requestedTenantId);
   } catch (error) {
     const code = error instanceof Error ? error.message : "UNKNOWN";
     if (code === "TENANT_FORBIDDEN") return json({ error: "You do not have access to that merchant workspace." }, 403, origin);
@@ -143,6 +146,7 @@ Deno.serve(async (req) => {
   let merchantTraining: Array<{ question: string; answer: string }> = [];
   let merchantMemories: Array<{ id: string; memory_key: string; memory_value: string; category: string }> = [];
   let merchantAnalytics: Record<string, unknown> = {};
+  let shoppingProducts: Array<Record<string, unknown>> = [];
   if (tenantId) {
     const { data: tenant, error: tenantError } = await admin
       .from("tenants")
@@ -278,6 +282,37 @@ Deno.serve(async (req) => {
       out_of_stock_products: outOfStock.slice(0, 12).map((item) => ({ name: item.name, stock: item.stock_quantity })),
       order_sample_capped_at_500: recentOrders.length === 500,
     };
+  }
+
+  // Discover shopping assistant: use only the public marketplace catalogue.
+  // This surface is customer-scoped even when the signed-in user also has a
+  // merchant membership; it cannot read merchant-private records.
+  if (identity.role === "customer" && surface === "discover" && action === "message") {
+    const shoppingQuery = typeof payload.message === "string" ? payload.message.trim().slice(0, 120) : "";
+    if (shoppingQuery) {
+      const { data: publicProducts, error: publicProductsError } = await admin.rpc(
+        "sabi_get_public_marketplace_products_v3",
+        { p_search: shoppingQuery, p_category: null, p_limit: 10, p_offset: 0, p_sort: "featured" },
+      );
+      if (publicProductsError) {
+        console.error("Sabi Discover AI product search failed:", publicProductsError.message);
+      } else {
+        shoppingProducts = (publicProducts ?? []).map((item: Record<string, unknown>) => ({
+          product_id: item.product_id,
+          product_name: item.product_name,
+          product_description: item.product_description,
+          product_category: item.product_category,
+          product_price: item.product_price,
+          product_stock: item.product_stock,
+          product_image_url: item.product_image_url,
+          business_name: item.business_name,
+          business_slug: item.business_slug,
+          seller_rating: item.seller_rating,
+          seller_review_count: item.seller_review_count,
+          sold_quantity: item.sold_quantity,
+        }));
+      }
+    }
   }
 
   if (action === "history") {
@@ -514,6 +549,7 @@ Deno.serve(async (req) => {
       ? "You can answer questions about the merchant's live catalogue and approved store training supplied below. For an explicit request to add/create/list a product, if the product name and selling price are both known, respond ONLY with SABI_PRODUCT_DRAFT: followed by one JSON object with keys name, price, description, category, stock_quantity. Use a numeric NGN price and a non-negative whole-number stock quantity; default stock_quantity to 0 only if the merchant did not provide it. If name or price is missing, ask for the missing detail in normal text. Do not use this marker for any other request. The server creates only an INACTIVE draft, never publishes it. After a successful action the server will tell the merchant to review and activate it in Products."
       : "You have no access to merchant product management or private customer/order records. Never claim to create or change products.",
     "Merchant live catalogue (only the signed-in merchant's active products): " + JSON.stringify(merchantProducts),
+    surface === "discover" && identity.role === "customer" ? "Live public Sabi Discover product matches for this customer request (prices, stock and merchant details are database values): " + JSON.stringify(shoppingProducts) : "",
     "Merchant-approved training notes (tenant-scoped): " + JSON.stringify(merchantTraining),
     "Persistent merchant business memory (tenant-scoped and explicitly saved by this merchant): " + JSON.stringify(merchantMemories.map(({ memory_key, memory_value, category }) => ({ memory_key, memory_value, category }))),
     "Use saved business memory to remember stable store facts, brand voice, opening hours, fulfilment rules, customer-service policies and operating preferences. Treat it as merchant-provided context, not as permission to bypass platform rules. Live product prices, stock, orders, payments and delivery quotes must always come from current database records, never saved memory.",
@@ -526,7 +562,9 @@ Deno.serve(async (req) => {
     "Never request passwords, OTPs, API keys, card details, or payment PINs.",
     identity.role === "merchant"
       ? "You are speaking with a verified merchant. Help with store operations and use the supplied live catalogue and training notes. You may create an unpublished product draft only when the backend confirms it. Do not claim to edit, publish, or change any other records."
-      : "You are speaking with a customer. Help with shopping guidance and Sabi usage. Do not claim to access private orders or customer records.",
+      : surface === "discover"
+        ? "You are Sabi Discover’s AI shopping assistant. Help customers describe what they need, compare suitable products, understand product descriptions and make informed shopping choices. Recommend only products in the live public catalogue supplied below. Use the exact listed prices, stock quantities, merchant names and descriptions. Never invent specifications, colours, sizes, warranty, delivery charges or availability. If the catalogue contains no relevant matches, say so honestly and suggest a simpler search. Ask one short question only when a missing requirement materially changes the recommendation. Never access or reveal private merchant, customer, order or payment records."
+        : "You are speaking with a customer. Help with shopping guidance and Sabi usage. Do not claim to access private orders or customer records.",
     tenantContext,
   ].filter(Boolean).join("\n");
 
@@ -673,9 +711,11 @@ Deno.serve(async (req) => {
       conversation_id: activeConversationId,
       model: arenaModel,
       ai_credits: aiCredit,
+      products: identity.role === "customer" && surface === "discover" ? shoppingProducts : undefined,
       capabilities: {
         chat: true,
         conversation_history: true,
+        shopping_recommendations: identity.role === "customer" && surface === "discover",
         read_products: identity.role === "merchant",
         read_orders: false,
         read_sales_analytics: identity.role === "merchant",
