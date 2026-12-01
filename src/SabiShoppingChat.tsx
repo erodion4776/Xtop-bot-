@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Bot, Check, ChevronDown, Compass, Menu, MessageSquare, Plus, Search, Send, ShoppingBag, Sparkles, Store, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Compass, Menu, MessageSquare, Plus, Search, ShoppingBag, Sparkles, Store, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import "./SabiShoppingChat.css";
 
