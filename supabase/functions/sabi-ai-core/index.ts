@@ -104,7 +104,7 @@ function buildSabiCatalogueReply(
   const available = products.filter((item) => Number(item.product_stock || 0) > 0);
   const inStockOnly = /\b(in stock|available|availability)\b/i.test(message);
   const matches = (broadStockQuestion || inStockOnly) ? available : products;
-  const selected = matches.slice(0, 4);
+  const selected = matches.slice(0, broadStockQuestion ? 4 : 6);
   if (!selected.length) {
     return {
       reply: broadStockQuestion || inStockOnly
