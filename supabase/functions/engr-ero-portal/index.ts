@@ -125,7 +125,7 @@ async function finishExam(session: any, attempt: any) {
     sb.from("students").select("phone").eq("id", session.student_id).maybeSingle(),
     sb.from("courses").select("course_code,course_name").eq("id", session.course_id).maybeSingle(),
   ]);
-  if (student?.phone) {
+  if (student?.phone && session.payload_json?.source !== "WEB_CHAT") {
     await sendTextMessage(student.phone,
       `🏁 *CBT EXAM COMPLETED*\n\nCourse: *${course?.course_code || "CBT"} — ${course?.course_name || ""}*\nScore: *${score}/${questions.length || attempt.total_questions || 50}*\nPercentage: *${percentage}%*\nResult: *${percentage >= 50 ? "PASSED" : "FAILED"}*\n\nYour result has been saved by Engr. Ero Learning Centre.`);
   }
@@ -704,7 +704,7 @@ Deno.serve(async (req: Request) => {
             context_json: { ...(conversation?.context_json || {}), step: "COURSE_FINAL_READY", learningUnlocked: true },
           }).eq("id", session.conversation_id);
         }
-        if (student?.phone) await sendTextMessage(student.phone,
+        if (student?.phone && session.payload_json?.access_channel !== "WEB_CHAT") await sendTextMessage(student.phone,
           `🎉 You have completed all the online lectures for *${course?.course_code || "your course"}*. Return to this WhatsApp chat and choose *Final CBT Exam* when you are ready. CBT payment and exam access remain managed here on WhatsApp.`);
         return response({ course_complete: true, total: lessons.length });
       }
