@@ -232,7 +232,7 @@ export default function App() {
       }
 
       registeredUser.current = userId;
-      setTenantId(data.tenant_id);
+      setTenantId(String(responseData.tenant_id));
       setRegistering(false);
     }
 
