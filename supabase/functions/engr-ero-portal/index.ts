@@ -278,25 +278,30 @@ Deno.serve(async (req: Request) => {
         if (error) throw error;
         student = created;
       }
-      const { data: enrollment, error: enrollmentError } = await sb.from("student_courses")
-        .select("id,status").eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
+      let { data: enrollment, error: enrollmentError } = await sb.from("student_courses")
+        .select("id,status,web_access_started_at,web_access_expires_at").eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
       if (enrollmentError) throw enrollmentError;
       if (enrollment && String(enrollment.status).toUpperCase() !== "ACTIVE") {
         return response({ error: "Your enrollment is not active. Please contact the Learning Centre." }, 403);
       }
       if (!enrollment) {
-        const { error } = await sb.from("student_courses").insert({
+        const { data: createdEnrollment, error } = await sb.from("student_courses").insert({
           student_id: student.id, course_id: course.id, status: "ACTIVE", progress: {}
-        });
+        }).select("id,status,web_access_started_at,web_access_expires_at").single();
         if (error) throw error;
+        enrollment = createdEnrollment;
+      }
+      if (enrollment.web_access_expires_at && new Date(enrollment.web_access_expires_at).getTime() <= Date.now()) {
+        return response({ error: "Your 48-hour classroom access has ended. Your registration and results remain on record. Contact the Learning Centre if you need assistance." }, 403);
       }
       const sessionToken = randomSecret();
       const deviceHash = await hash(deviceId);
       const { error: sessionError } = await sb.from("engr_ero_portal_sessions").insert({
         session_token_hash: await hash(sessionToken), device_hash: deviceHash,
         purpose: "LESSON", student_id: student.id, course_id: course.id,
-        lesson_order: 1, payload_json: { access_channel: "WEB_CHAT", level, matric_number: matric, ...(courseCode === "ELA401" ? { course_mode: "ELA401_MTM_CLASSROOM" } : {}) },
-        otp_attempts: 0, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString()
+        lesson_order: 1, started_at: enrollment.web_access_started_at || null,
+        payload_json: { access_channel: "WEB_CHAT", level, matric_number: matric, ...(courseCode === "ELA401" ? { course_mode: "ELA401_MTM_CLASSROOM" } : {}) },
+        otp_attempts: 0, expires_at: enrollment.web_access_expires_at || new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString()
       });
       if (sessionError) throw sessionError;
       return response({ success: true, session_token: sessionToken, purpose: "LESSON",
@@ -532,11 +537,29 @@ Deno.serve(async (req: Request) => {
     if (session.purpose === "LESSON" && action === "lesson" && !session.started_at) {
       const startedAt = new Date().toISOString();
       const expiresAt = new Date(Date.now() + 48 * 60 * 60_000).toISOString();
-      const { error: startError } = await sb.from("engr_ero_portal_sessions")
-        .update({ started_at: startedAt, expires_at: expiresAt }).eq("id", session.id).is("started_at", null);
-      if (startError) throw startError;
-      session.started_at = startedAt;
-      session.expires_at = expiresAt;
+      const { data: enrollment, error: startError } = await sb.from("student_courses")
+        .select("id,web_access_started_at,web_access_expires_at")
+        .eq("student_id", session.student_id).eq("course_id", session.course_id).maybeSingle();
+      if (startError || !enrollment) throw startError || new Error("Student course enrollment is missing.");
+      const effectiveStart = enrollment.web_access_started_at || startedAt;
+      const effectiveExpiry = enrollment.web_access_expires_at || new Date(new Date(effectiveStart).getTime() + 48 * 60 * 60_000).toISOString();
+      if (new Date(effectiveExpiry).getTime() <= Date.now()) return response({ error: "Your 48-hour classroom access has ended. Your registration and results remain on record." }, 403);
+      if (!enrollment.web_access_started_at) {
+        const { error: lockError } = await sb.from("student_courses").update({
+          web_access_started_at: effectiveStart, web_access_expires_at: effectiveExpiry
+        }).eq("id", enrollment.id).is("web_access_started_at", null);
+        if (lockError) throw lockError;
+      }
+      const { data: lockedEnrollment } = await sb.from("student_courses")
+        .select("web_access_started_at,web_access_expires_at").eq("id", enrollment.id).maybeSingle();
+      const finalStart = lockedEnrollment?.web_access_started_at || effectiveStart;
+      const finalExpiry = lockedEnrollment?.web_access_expires_at || effectiveExpiry;
+      if (new Date(finalExpiry).getTime() <= Date.now()) return response({ error: "Your 48-hour classroom access has ended. Your registration and results remain on record." }, 403);
+      const { error: sessionStartError } = await sb.from("engr_ero_portal_sessions")
+        .update({ started_at: finalStart, expires_at: finalExpiry }).eq("id", session.id).is("started_at", null);
+      if (sessionStartError) throw sessionStartError;
+      session.started_at = finalStart;
+      session.expires_at = finalExpiry;
     }
 
     if (session.purpose === "LESSON" && action === "lesson") {
