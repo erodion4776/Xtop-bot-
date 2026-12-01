@@ -121,7 +121,7 @@
 
   function showClassroomWaiting(data) {
     contentEl.classList.remove("hidden");
-    const opens = new Date(data.opens_at || "2026-12-08T00:00:00+01:00");
+    const opens = new Date(data.opens_at || "2027-01-14T00:00:00+01:00");
     const openingText = new Intl.DateTimeFormat("en-NG", {
       weekday: "long", day: "numeric", month: "long", year: "numeric",
       hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos"
@@ -137,7 +137,7 @@
         </div>
         <p class="muted">Keep this browser and your student details safe. Return to this same classroom link on the opening date to begin.</p>
       </article>`;
-    status("Registration complete. Your classroom opens Tuesday, 8 December 2026.", false);
+    status("Registration complete. Your classroom opens " + openingText + ".", false);
   }
 
   async function loadLesson() {
