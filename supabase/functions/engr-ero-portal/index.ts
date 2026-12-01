@@ -244,7 +244,7 @@ Deno.serve(async (req: Request) => {
       const courseCode = level === "300" ? "ELA301" : "ELA401";
       const { data: course, error: courseError } = await sb.from("courses").select("id,course_code,course_name,status")
         .eq("course_code", courseCode).eq("is_archived", false).maybeSingle();
-      if (courseError || !course || String(course.status).toUpperCase() !== "ACTIVE") {
+      if (courseError || !course || !["ACTIVE","OPEN"].includes(String(course.status).toUpperCase())) {
         return response({ error: courseError?.message || courseCode + " is not currently open for registration." }, 404);
       }
       const { data: existingMatric, error: matricError } = await sb.from("students").select("id,phone")
