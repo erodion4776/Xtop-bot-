@@ -33,7 +33,7 @@ type Conversation = {
 
 const money = (value: number) => `₦${value.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 function renderInline(text: string, keyPrefix: string) {
-  const normalized = text.replace(/\\\\\\*\\\\\\*/g, "**").replace(/\\\\\\*/g, "*");
+  const normalized = text.replaceAll("\\\\*\\\\*", "**").replaceAll("\\\\*", "*");
   const parts = normalized.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|\x60[^\x60]+\x60)/g);
   return parts.map((part, index) => {
     const key = keyPrefix + "-" + index;
