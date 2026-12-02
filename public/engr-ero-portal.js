@@ -54,9 +54,10 @@
       "Thank you. What is your matriculation number?",
       "Which phone number can the Learning Centre use as your student contact reference?",
       "Which department are you studying in?",
-      "Which academic level are you currently in?"
+      "Which academic level are you currently in?",
+      "What is your class serial number (S/N) on the departmental class list?"
     ];
-    const fields = ["studentName","matricNumber","studentPhone","studentDepartment","studentLevel"];
+    const fields = ["studentName","matricNumber","studentPhone","studentDepartment","studentLevel","studentSerialNumber"];
     const chatLog = document.getElementById("chatLog");
     registrationForm.querySelectorAll(".chat-step").forEach((step, index) => {
       const control = step.querySelector("input,select");
@@ -98,6 +99,7 @@
           phone: document.getElementById("studentPhone").value.trim(),
           department: document.getElementById("studentDepartment").value.trim(),
           level: document.getElementById("studentLevel").value,
+          serial_number: document.getElementById("studentSerialNumber").value.trim(),
           device_id: deviceId
         });
         sessionToken = result.session_token;
@@ -107,8 +109,8 @@
         localStorage.setItem("engr_ero_session_" + accessToken, sessionToken);
         localStorage.setItem("engr_ero_purpose_" + accessToken, sessionPurpose);
         verifyEl.classList.add("hidden");
-        addChatMessage("Registration complete. I have opened " + result.course.course_code + " for you. Let's begin with your lesson summary.");
-        status("Welcome " + result.student.name + ". Your " + result.course.course_code + " classroom is ready.");
+        addChatMessage("Registration complete. Your class serial number is " + result.student.serial_number + ". I have registered you for " + result.course.course_code + ".");
+        status("Welcome " + result.student.name + ". Your " + result.course.course_code + " registration is saved. Class S/N: " + result.student.serial_number + ".");
         await loadLesson();
       } catch (error) {
         status(error.message, true);
