@@ -232,7 +232,6 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "web_register") {
-      return response({ error: "Registration is now closed. No additional students are being accepted for this class. Please contact the Learning Centre if you believe you should already be registered." }, 403);
       const name = String(body.name || "").trim().replace(/\\s+/g, " ").slice(0, 120);
       const matric = String(body.matric_number || "").trim().toUpperCase().replace(/\\s+/g, "");
       let phone = normalPhone(body.phone);
@@ -240,11 +239,15 @@ Deno.serve(async (req: Request) => {
       if (phone.startsWith("2340") && phone.length === 14) phone = "234" + phone.slice(4);
       const level = String(body.level || "").replace(/\\D/g, "");
       const department = String(body.department || "Production Engineering").trim().slice(0, 120);
+      const serialNumber = String(body.serial_number || "").trim().slice(0, 40);
       const deviceId = String(body.device_id || "");
-      if (name.length < 3 || matric.length < 4 || phone.length < 10 || deviceId.length < 12 || !["300","400"].includes(level)) {
-        return response({ error: "Enter your full name, matriculation number, valid phone number and level." }, 400);
+      if (level !== "300") {
+        return response({ error: "Registration for this new intake is currently open to 300 Level students (ELA301) only. Please contact the Learning Centre for other levels." }, 403);
       }
-      const courseCode = level === "300" ? "ELA301" : "ELA401";
+      if (name.length < 3 || matric.length < 4 || phone.length < 10 || deviceId.length < 12 || serialNumber.length < 1) {
+        return response({ error: "Enter your full name, matriculation number, valid phone number and class serial number." }, 400);
+      }
+      const courseCode = "ELA301";
       const { data: course, error: courseError } = await sb.from("courses").select("id,course_code,course_name,status")
         .eq("course_code", courseCode).eq("is_archived", false).maybeSingle();
       if (courseError || !course || !["ACTIVE","OPEN"].includes(String(course.status).toUpperCase())) {
@@ -269,14 +272,14 @@ Deno.serve(async (req: Request) => {
       if (student) {
         const { data: updated, error } = await sb.from("students").update({
           name, first_name: name.split(" ")[0], last_name: name.split(" ").slice(1).join(" "),
-          phone, matric_number: matric, department, level, status: "ACTIVE", updated_at: new Date().toISOString()
+          phone, matric_number: matric, department, level, serial_number: serialNumber, status: "ACTIVE", updated_at: new Date().toISOString()
         }).eq("id", student.id).select("id").single();
         if (error) throw error;
         student = updated;
       } else {
         const { data: created, error } = await sb.from("students").insert({
           name, first_name: name.split(" ")[0], last_name: name.split(" ").slice(1).join(" "),
-          phone, matric_number: matric, department, level, status: "ACTIVE", registration_date: new Date().toISOString()
+          phone, matric_number: matric, department, level, serial_number: serialNumber, status: "ACTIVE", registration_date: new Date().toISOString()
         }).select("id").single();
         if (error) throw error;
         student = created;
@@ -313,7 +316,7 @@ Deno.serve(async (req: Request) => {
       });
       if (sessionError) throw sessionError;
       return response({ success: true, session_token: sessionToken, purpose: "LESSON",
-        student: { name, matric_number: matric, level }, course: { course_code: course.course_code, course_name: course.course_name } });
+        student: { name, matric_number: matric, level, serial_number: serialNumber }, course: { course_code: course.course_code, course_name: course.course_name } });
     }
 
     if (action === "web_create_cbt_payment") {
