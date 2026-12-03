@@ -87,8 +87,55 @@ async function requireSession(body: any) {
     isEla401Classroom = String(course?.course_code || "").toUpperCase() === "ELA401";
   }
   const completedLessonReadAllowed = isEla401Classroom && body.action === "lesson";
-  if (error || !data || (data.completed_at && data.purpose !== "EXAM" && !["save_mtm_simulation","web_create_cbt_payment","web_verify_cbt_payment"].includes(String(body.action || "")) && !completedLessonReadAllowed)) throw new Error("Your secure classroom session has expired or has already been completed. Contact the Learning Centre if you need assistance.");
-  if (new Date(data.expires_at).getTime() <= Date.now() && !(data.purpose === "EXAM" && data.attempt_id)) throw new Error("Your 48-hour classroom access has expired. Your records remain saved.");
+  if (error || !data) throw new Error("Your secure classroom session has expired or is not valid. Reopen the Engr. Ero classroom on this device.");
+  if (data.completed_at && data.purpose !== "EXAM" && !["save_mtm_simulation","web_create_cbt_payment","web_verify_cbt_payment"].includes(String(body.action || "")) && !completedLessonReadAllowed) {
+    throw new Error("Your secure classroom session has already been completed. Contact the Learning Centre if you need assistance.");
+  }
+
+  // For web lesson sessions, student_courses is the source of truth for the
+  // 48-hour classroom window. Older browser sessions may carry an earlier
+  // expires_at value from before the enrolment timer was synchronized.
+  // Reconcile that stale session deadline against the student's own course row.
+  if (data.purpose === "LESSON" && data.student_id && data.course_id) {
+    const { data: enrollment, error: enrollmentError } = await sb.from("student_courses")
+      .select("id,status,web_access_started_at,web_access_expires_at")
+      .eq("student_id", data.student_id).eq("course_id", data.course_id).maybeSingle();
+    if (enrollmentError) throw enrollmentError;
+    if (!enrollment || String(enrollment.status || "").toUpperCase() !== "ACTIVE") {
+      throw new Error("Your course registration is not active. Contact the Learning Centre.");
+    }
+
+    if (enrollment.web_access_started_at) {
+      const authoritativeExpiry = enrollment.web_access_expires_at ||
+        new Date(new Date(enrollment.web_access_started_at).getTime() + 48 * 60 * 60_000).toISOString();
+      if (new Date(authoritativeExpiry).getTime() <= Date.now()) {
+        throw new Error("Your 48-hour classroom access has expired. Your records remain saved.");
+      }
+      if (data.expires_at !== authoritativeExpiry || data.started_at !== enrollment.web_access_started_at) {
+        const { error: syncError } = await sb.from("engr_ero_portal_sessions").update({
+          started_at: enrollment.web_access_started_at,
+          expires_at: authoritativeExpiry
+        }).eq("id", data.id);
+        if (syncError) throw syncError;
+        data.started_at = enrollment.web_access_started_at;
+        data.expires_at = authoritativeExpiry;
+      }
+    } else {
+      // An unstarted registration has no 48-hour lecture deadline yet.
+      // Refresh only the temporary browser-session lease; do not start the
+      // student's 48-hour clock until the first lesson request.
+      if (new Date(data.expires_at).getTime() <= Date.now()) {
+        const refreshedExpiry = new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString();
+        const { error: refreshError } = await sb.from("engr_ero_portal_sessions")
+          .update({ started_at: null, expires_at: refreshedExpiry }).eq("id", data.id);
+        if (refreshError) throw refreshError;
+        data.started_at = null;
+        data.expires_at = refreshedExpiry;
+      }
+    }
+  } else if (new Date(data.expires_at).getTime() <= Date.now() && !(data.purpose === "EXAM" && data.attempt_id)) {
+    throw new Error("Your secure classroom session has expired. Reopen the classroom or contact the Learning Centre.");
+  }
   return data;
 }
 async function finishExam(session: any, attempt: any) {
