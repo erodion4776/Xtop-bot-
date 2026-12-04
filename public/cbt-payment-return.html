@@ -4,18 +4,38 @@ const API="https://mldywarnnwjitfvqpgis.supabase.co/functions/v1/engr-ero-portal
 const ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1sZHl3YXJubndqaXRmdnFwZ2lzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwMjg0OTYsImV4cCI6MjEwNTYwNDQ5Nn0.wCYnY-7wlxg0hN9GYIytfpr9mIMc2rURlqM3g2_aN-U";
 const key="engr_ero_session_";const params=new URLSearchParams(location.search);const reference=params.get("reference")||params.get("trxref")||"";
 const message=document.getElementById("message"),error=document.getElementById("error"),spinner=document.getElementById("spinner"),retry=document.getElementById("retry");
+function getReturnSession(){
+  let token=localStorage.getItem("engr_ero_cbt_return_session")||"";
+  let device=localStorage.getItem("engr_ero_cbt_return_device")||localStorage.getItem("engr_ero_device")||"";
+  if(token.length>=30&&device.length>=12)return {token,device};
+  // Backward compatibility for students who began payment before this fix:
+  // find the original LESSON session saved under its access-link token.
+  const candidates=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(!k||!k.startsWith(key))continue;
+    const suffix=k.slice(key.length);
+    const value=localStorage.getItem(k)||"";
+    if(value.length>=30&&localStorage.getItem("engr_ero_purpose_"+suffix)==="LESSON"){
+      candidates.push({token:value,device:localStorage.getItem("engr_ero_device")||""});
+    }
+  }
+  return candidates.length===1?candidates[0]:{token:"",device};
+}
 async function verify(){
 error.textContent="";retry.style.display="none";spinner.style.display="block";
-const token=localStorage.getItem(key)||"",device=localStorage.getItem("engr_ero_device")||"";
-if(!token||device.length<12||!reference){spinner.style.display="none";error.textContent="The original classroom session or Paystack reference is missing. Return to the classroom on the same device and contact the Learning Centre if you need help.";retry.style.display="block";return;}
+const saved=getReturnSession(),token=saved.token,device=saved.device;
+if(!token||device.length<12||!reference){spinner.style.display="none";error.textContent="The original classroom session or Paystack reference could not be matched on this device. Do not pay again. Return to the classroom or contact the Learning Centre for help.";retry.style.display="block";return;}
 try{
 const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON},body:JSON.stringify({action:"web_verify_cbt_payment",reference,session_token:token,device_id:device})});
 const d=await r.json().catch(()=>({}));
 if(!r.ok||d.error)throw Error(d.error||"Payment verification could not be completed.");
 if(d.access_expired){spinner.style.display="none";message.textContent=d.message||"Your payment was verified, but the 48-hour access window has ended.";retry.style.display="none";return;}
 localStorage.setItem(key,d.session_token);localStorage.setItem("engr_ero_purpose_",d.purpose);
+localStorage.setItem("engr_ero_cbt_return_session",d.session_token);
+localStorage.setItem("engr_ero_cbt_return_device",device);
 message.textContent="Payment verified. Opening your examination…";spinner.style.display="none";
-setTimeout(()=>location.href="/engr-ero-portal.html",700);
+setTimeout(()=>location.replace("/engr-ero-portal.html"),700);
 }catch(e){spinner.style.display="none";error.textContent=e.message;message.textContent="Your payment has not yet been confirmed. Do not pay again if your bank account has already been debited.";retry.style.display="block";}
 }
 retry.addEventListener("click",verify);verify();
