@@ -3,13 +3,13 @@ import {
   Activity, AlertCircle, BadgeCheck, MessageCircle, Send, BrainCircuit,
   CheckCircle2, ChevronRight, CircleDollarSign, CreditCard, LayoutDashboard,
   LogOut, Menu, MessageSquare, Package, RefreshCw, Search, ShieldCheck,
-  ShoppingBag, Store, Users, Wallet, X, Ban, PlayCircle, Mail
+  ShoppingBag, Store, Users, Wallet, X, Ban, PlayCircle, Mail, GraduationCap
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import "./SuperAdmin.css";
 import DropshippingAdmin from "./DropshippingAdmin";
 
-type Page = "Overview" | "Merchants" | "Orders & Payments" | "Paystack Webhooks" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping" | "AI Training Centre";
+type Page = "Overview" | "Merchants" | "Orders & Payments" | "Paystack Webhooks" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping" | "AI Training Centre" | "Engr. Ero Hub";
 type AIUsageRow = { id: string; tenant_id: string | null; provider: string; model: string; source: string; input_tokens: number; output_tokens: number; cached_input_tokens: number; total_tokens: number; estimated_cost_usd: number | string | null; pricing_status: string; created_at: string };
 type WhatsAppUsageRow = {
   phone_number_id: string; billing_month: string; source_app: string;
@@ -57,6 +57,7 @@ const pages: { label: Page; icon: any }[] = [
   { label: "WhatsApp Usage", icon: MessageSquare },
   { label: "Platform Controls", icon: ShieldCheck },
   { label: "AI Training Centre", icon: BrainCircuit },
+  { label: "Engr. Ero Hub", icon: GraduationCap },
   { label: "Platform Email", icon: Mail },
   { label: "Delivery Model", icon: Package },
   { label: "Dropshipping", icon: Package },
@@ -524,6 +525,27 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
                     </div>
                   </div>
                   <p style={{fontSize:12,opacity:.7,marginTop:12}}>This inbox refreshes when you tap Refresh. Keep this page open while handling the customer. The customer’s automated experience remains paused until you select Return to bot.</p>
+                </div>
+              )}
+              {page === "Engr. Ero Hub" && (
+                <div className="sa-panel">
+                  <div className="sa-panel-head">
+                    <div>
+                      <h2>Engr. Ero Learning Centre</h2>
+                      <p>Open the lecturer administration workspace without leaving the Sabi Super Admin console. Manage course previews and review the restricted ELA401 ₦2,000 access-payment records.</p>
+                    </div>
+                    <a href="/engr-ero-admin.html" target="_blank" rel="noreferrer" className="sa-action good" style={{textDecoration:"none"}}>Open in new tab</a>
+                  </div>
+                  <div className="sa-control-warning">
+                    <ShieldCheck size={18}/>
+                    <span>Engr. Ero uses its existing secure lecturer email sign-in. Sign in with the authorized lecturer account inside the panel. This does not change student access rules or the separate ₦1,000 CBT payment.</span>
+                  </div>
+                  <iframe
+                    title="Engr. Ero Learning Centre administration"
+                    src="/engr-ero-admin.html"
+                    style={{width:"100%",height:"min(78vh, 980px)",minHeight:620,border:"1px solid #e5e7eb",borderRadius:12,background:"#f3f6f4"}}
+                    loading="lazy"
+                  />
                 </div>
               )}
               {page === "Dropshipping" && <DropshippingAdmin callAdmin={callAdmin} />}
