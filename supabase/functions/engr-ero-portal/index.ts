@@ -460,8 +460,8 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action || "");
 
     if (action.startsWith("admin_")) {
-      await requireAdmin(req);
-      return await adminPreview(action, body, await requireAdmin(req));
+      const adminUser = await requireAdmin(req);
+      return await adminPreview(action, body, adminUser);
     }
 
     if (action === "sweep_expired_exams") {
