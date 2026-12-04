@@ -394,12 +394,13 @@ async function adminPreview(action: string, body: any, user: any) {
     const attemptId = String(body.attempt_id || "");
     const score = Number(body.score);
     const totalMarks = Number(body.total_marks);
-    if (!attemptId || !Number.isFinite(score) || !Number.isFinite(totalMarks) || totalMarks <= 0 || score < 0 || score > totalMarks) {
+    if (!attemptId || !Number.isInteger(score) || !Number.isInteger(totalMarks) || totalMarks <= 0 || score < 0 || score > totalMarks) {
       return response({ error: "Enter a valid score within the total marks." }, 400);
     }
     const { data: before, error: readError } = await sb.from("exam_attempts").select("*").eq("id", attemptId).maybeSingle();
     if (readError) throw readError;
     if (!before) return response({ error: "CBT attempt not found." }, 404);
+    if (!before.submitted_at) return response({ error: "Only submitted CBT attempts can have their score corrected." }, 409);
     const percentage = Math.round((score / totalMarks) * 10000) / 100;
     const passStatus = percentage >= 50 ? "PASS" : "FAIL";
     const { data: updated, error } = await sb.from("exam_attempts").update({
