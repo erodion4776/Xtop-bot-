@@ -203,8 +203,11 @@ async function requireAdmin(req: Request) {
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new Error("Admin sign-in is required.");
   const { data, error } = await sb.auth.getUser(match[1]);
-  if (error || !data?.user || String(data.user.email || "").toLowerCase() !== ADMIN_EMAIL) {
-    throw new Error("This account is not authorized for lecturer preview.");
+  const superAdminIds = (Deno.env.get("SUPER_ADMIN_USER_IDS") || "").split(",").map((id) => id.trim()).filter(Boolean);
+  const isLecturer = String(data?.user?.email || "").toLowerCase() === ADMIN_EMAIL;
+  const isSuperAdmin = Boolean(data?.user?.id && superAdminIds.includes(data.user.id));
+  if (error || !data?.user || (!isLecturer && !isSuperAdmin)) {
+    throw new Error("This account is not authorized to manage Engr. Ero Learning Centre.");
   }
   return data.user;
 }
@@ -264,7 +267,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "POST required" }, 405);
   const origin = req.headers.get("Origin") || "";
-  const allowedOrigins = new Set(["https://xtopbot.netlify.app", "https://engr.sabibyxtop.com.ng"]);
+  const allowedOrigins = new Set(["https://xtopbot.netlify.app", "https://engr.sabibyxtop.com.ng", "https://admin.sabibyxtop.com.ng"]);
   if (origin && !allowedOrigins.has(origin)) return response({ error: "Origin not allowed" }, 403);
   try {
     const body = await req.json();
