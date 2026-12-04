@@ -198,6 +198,13 @@ async function requireAdmin(req: Request) {
   return data.user;
 }
 async function adminPreview(action: string, body: any) {
+  if (action === "admin_access_payments") {
+    const { data, error } = await sb.from("engr_ero_access_payments")
+      .select("id,student_id,course_id,amount_ngn,reference,status,paid_at,created_at,paystack_transaction_id,metadata,students(name,matric_number,department,level),courses(course_code)")
+      .order("created_at", { ascending: false }).limit(200);
+    if (error) throw error;
+    return response({ payments: data || [] });
+  }
   if (action === "admin_courses") {
     const { data, error } = await sb.from("courses")
       .select("id,course_code,course_name,status").order("course_code", { ascending: true });
@@ -322,11 +329,14 @@ Deno.serve(async (req: Request) => {
         }
         student = byPhone;
       }
+      let requiresAccessPayment = false;
       if (student) {
         const { data: existingAccess, error: accessCheckError } = await sb.from("student_course_access").select("access_status")
           .eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
         if (accessCheckError) throw accessCheckError;
-        if (String(existingAccess?.access_status || "").toUpperCase() === "BLOCKED") {
+        requiresAccessPayment = level === "400" && courseCode === "ELA401" &&
+          String(existingAccess?.access_status || "").toUpperCase() === "BLOCKED";
+        if (String(existingAccess?.access_status || "").toUpperCase() === "BLOCKED" && !requiresAccessPayment) {
           return response({ error: "Your access to this course has been blocked by the lecturer. Contact the Learning Centre; registration cannot override this block." }, 403);
         }
         const { data: existingEnrollment, error: existingEnrollmentError } = await sb.from("student_courses").select("status")
@@ -381,7 +391,79 @@ Deno.serve(async (req: Request) => {
       });
       if (sessionError) throw sessionError;
       return response({ success: true, session_token: sessionToken, purpose: "LESSON",
+        payment_required: Boolean(requiresAccessPayment),
         student: { name, matric_number: matric, level, serial_number: serialNumber }, course: { course_code: course.course_code, course_name: course.course_name } });
+    }
+
+    if (action === "web_create_access_payment") {
+      const session = await requireSession(body);
+      if (session.purpose !== "LESSON") return response({ error: "Open your classroom registration before paying for access." }, 403);
+      const [{ data: student }, { data: course }, { data: access }] = await Promise.all([
+        sb.from("students").select("name,matric_number,phone,level").eq("id", session.student_id).maybeSingle(),
+        sb.from("courses").select("course_code,course_name").eq("id", session.course_id).maybeSingle(),
+        sb.from("student_course_access").select("access_status").eq("student_id", session.student_id).eq("course_id", session.course_id).maybeSingle()
+      ]);
+      if (!student || !course || String(course.course_code).toUpperCase() !== "ELA401" || String(student.level) !== "400") {
+        return response({ error: "This one-time access payment is only available to eligible 400-level ELA401 students." }, 403);
+      }
+      if (String(access?.access_status || "").toUpperCase() !== "BLOCKED") return response({ success: true, already_unblocked: true });
+      const { data: paid } = await sb.from("engr_ero_access_payments").select("id")
+        .eq("student_id", session.student_id).eq("course_id", session.course_id).eq("status", "PAID").maybeSingle();
+      if (paid) {
+        await sb.from("student_course_access").update({ access_status: "ACTIVE", granted_at: new Date().toISOString(), granted_by: "PAYSTACK_2000", updated_at: new Date().toISOString() })
+          .eq("student_id", session.student_id).eq("course_id", session.course_id);
+        return response({ success: true, already_unblocked: true });
+      }
+      const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+      if (!secret) return response({ error: "Paystack is temporarily unavailable. Please contact the Learning Centre." }, 503);
+      const reference = "ENGR-ERO-ACCESS-" + crypto.randomUUID().replace(/-/g, "");
+      const phone = normalPhone(student.phone);
+      const email = phone.length >= 10 ? phone + "@student.engr.sabibyxtop.com.ng" : String(student.matric_number).toLowerCase().replace(/[^a-z0-9]/g, "") + "@student.engr.sabibyxtop.com.ng";
+      const init = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST", headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, amount: 200000, currency: "NGN", reference,
+          callback_url: "https://engr.sabibyxtop.com.ng/engr-ero-portal.html?token=" + encodeURIComponent(String(body.token || "")),
+          metadata: { student_id: session.student_id, course_id: session.course_id, course_code: "ELA401",
+            student_name: student.name, matric_number: student.matric_number, fee_type: "ONE_TIME_CLASSROOM_ACCESS", amount_naira: 2000 } })
+      });
+      const initData = await init.json().catch(() => ({}));
+      if (!init.ok || !initData.status || !initData.data?.authorization_url) return response({ error: "Paystack could not create your access payment link. Please try again." }, 502);
+      const { error: insertError } = await sb.from("engr_ero_access_payments").insert({
+        student_id: session.student_id, course_id: session.course_id, reference, amount_ngn: 2000,
+        status: "PENDING", metadata: { student_name: student.name, matric_number: student.matric_number, phone: student.phone }
+      });
+      if (insertError) throw insertError;
+      return response({ success: true, payment_url: initData.data.authorization_url, reference, amount: 2000 });
+    }
+
+    if (action === "web_verify_access_payment") {
+      const session = await requireSession(body);
+      if (session.purpose !== "LESSON") return response({ error: "Your classroom session is not valid for this payment." }, 403);
+      const reference = String(body.reference || "").trim();
+      if (!reference) return response({ error: "The Paystack reference is missing." }, 400);
+      const { data: payment, error: paymentError } = await sb.from("engr_ero_access_payments").select("*")
+        .eq("reference", reference).eq("student_id", session.student_id).eq("course_id", session.course_id).maybeSingle();
+      if (paymentError) throw paymentError;
+      if (!payment || Number(payment.amount_ngn) !== 2000) return response({ error: "No matching ₦2,000 classroom access payment was found." }, 404);
+      if (payment.status !== "PAID") {
+        const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+        if (!secret) return response({ error: "Payment verification is temporarily unavailable." }, 503);
+        const verify = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + secret } });
+        const verified = await verify.json().catch(() => ({}));
+        const tx = verified.data;
+        if (!verify.ok || !verified.status || tx?.status !== "success" || String(tx.currency).toUpperCase() !== "NGN" || Number(tx.amount) !== 200000 || tx.reference !== reference) {
+          return response({ error: "Paystack has not confirmed your ₦2,000 payment yet. If you were debited, wait briefly and verify again." }, 402);
+        }
+        const { error: updateError } = await sb.from("engr_ero_access_payments").update({
+          status: "PAID", paystack_transaction_id: String(tx.id || ""), paid_at: new Date().toISOString(), updated_at: new Date().toISOString()
+        }).eq("id", payment.id);
+        if (updateError) throw updateError;
+      }
+      const { error: unlockError } = await sb.from("student_course_access").update({
+        access_status: "ACTIVE", granted_at: new Date().toISOString(), granted_by: "PAYSTACK_2000", updated_at: new Date().toISOString()
+      }).eq("student_id", session.student_id).eq("course_id", session.course_id).eq("access_status", "BLOCKED");
+      if (unlockError) throw unlockError;
+      return response({ success: true, access_unlocked: true, message: "Your one-time payment is confirmed. Your ELA401 classroom access is now active." });
     }
 
     if (action === "web_create_cbt_payment") {
