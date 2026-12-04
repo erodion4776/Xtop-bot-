@@ -340,7 +340,6 @@ async function adminPreview(action: string, body: any, user: any) {
     const eligible = (enrollments || []).map((e: any) => e.student_id);
     if (!eligible.length) return response({ error: "None of the selected students are enrolled in this course." }, 400);
     const now = new Date().toISOString();
-    const nextEnrollmentStatus = mode === "BLOCK" ? "SUSPENDED" : "ACTIVE";
     const nextAccessStatus = mode === "BLOCK" ? "BLOCKED" : "ACTIVE";
     if (mode === "BLOCK") {
       const { error: updateEnrollmentError } = await sb.from("student_courses").update({ status: "SUSPENDED" })
