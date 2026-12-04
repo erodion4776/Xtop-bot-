@@ -288,13 +288,13 @@ Deno.serve(async (req: Request) => {
       const department = String(body.department || "Production Engineering").trim().slice(0, 120);
       const serialNumber = String(body.serial_number || "").trim().slice(0, 40);
       const deviceId = String(body.device_id || "");
-      if (level !== "300") {
-        return response({ error: "Registration for this new intake is currently open to 300 Level students (ELA301) only. Please contact the Learning Centre for other levels." }, 403);
+      if (!["300", "400"].includes(level)) {
+        return response({ error: "Please select either 300 Level or 400 Level." }, 400);
       }
       if (name.length < 3 || matric.length < 4 || phone.length < 10 || deviceId.length < 12 || serialNumber.length < 1) {
         return response({ error: "Enter your full name, matriculation number, valid phone number and class serial number." }, 400);
       }
-      const courseCode = "ELA301";
+      const courseCode = level === "400" ? "ELA401" : "ELA301";
       const { data: course, error: courseError } = await sb.from("courses").select("id,course_code,course_name,status")
         .eq("course_code", courseCode).eq("is_archived", false).maybeSingle();
       if (courseError || !course || !["ACTIVE","OPEN"].includes(String(course.status).toUpperCase())) {
