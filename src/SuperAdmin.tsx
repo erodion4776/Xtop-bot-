@@ -8,6 +8,7 @@ import {
 import { supabase } from "./lib/supabase";
 import "./SuperAdmin.css";
 import DropshippingAdmin from "./DropshippingAdmin";
+import EngrEroAdmin from "./EngrEroAdmin";
 
 type Page = "Overview" | "Merchants" | "Orders & Payments" | "Paystack Webhooks" | "Live Support" | "Activity Log" | "WhatsApp Usage" | "Platform Controls" | "Platform Email" | "Delivery Model" | "Dropshipping" | "AI Training Centre" | "Engr. Ero Hub";
 type AIUsageRow = { id: string; tenant_id: string | null; provider: string; model: string; source: string; input_tokens: number; output_tokens: number; cached_input_tokens: number; total_tokens: number; estimated_cost_usd: number | string | null; pricing_status: string; created_at: string };
@@ -181,26 +182,6 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
   }, [callAdmin, page, paystackStatus]);
 
   useEffect(() => { void loadPage(page); }, [page, loadPage]);
-
-  // The embedded Engr. Ero panel requests the session after its own listener is ready.
-  // This avoids losing the one-time token message while the iframe is initializing.
-  useEffect(() => {
-    const handleEngrEroReady = async (event: MessageEvent) => {
-      if (event.origin !== window.location.origin ||
-          event.data?.type !== "SABI_SUPER_ADMIN_READY" ||
-          !event.source) return;
-      const { data } = await supabase.auth.getSession();
-      const accessToken = data.session?.access_token;
-      if (accessToken) {
-        (event.source as Window).postMessage(
-          { type: "SABI_SUPER_ADMIN_SESSION", accessToken },
-          event.origin
-        );
-      }
-    };
-    window.addEventListener("message", handleEngrEroReady);
-    return () => window.removeEventListener("message", handleEngrEroReady);
-  }, []);
 
   const filteredMerchants = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -547,34 +528,7 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
                   <p style={{fontSize:12,opacity:.7,marginTop:12}}>This inbox refreshes when you tap Refresh. Keep this page open while handling the customer. The customer’s automated experience remains paused until you select Return to bot.</p>
                 </div>
               )}
-              {page === "Engr. Ero Hub" && (
-                <div className="sa-panel">
-                  <div className="sa-panel-head">
-                    <div>
-                      <h2>Engr. Ero Learning Centre</h2>
-                      <p>Open the lecturer administration workspace without leaving the Sabi Super Admin console. Manage course previews and review the restricted ELA401 ₦2,000 access-payment records.</p>
-                    </div>
-                    
-                  </div>
-                  <div className="sa-control-warning">
-                    <ShieldCheck size={18}/>
-                    <span>Your authenticated Sabi Super Admin session is securely passed to this panel. Access is checked again by the Engr. Ero server; no separate lecturer sign-in is required. Student access and the separate ₦1,000 CBT payment remain unchanged.</span>
-                  </div>
-                  <iframe
-                    title="Engr. Ero Learning Centre administration"
-                    src="/engr-ero-admin.html"
-                    style={{width:"100%",height:"min(78vh, 980px)",minHeight:620,border:"1px solid #e5e7eb",borderRadius:12,background:"#f3f6f4"}}
-                    loading="eager"
-                    onLoad={async (event) => {
-                      const { data } = await supabase.auth.getSession();
-                      const accessToken = data.session?.access_token;
-                      if (accessToken) event.currentTarget.contentWindow?.postMessage(
-                        { type: "SABI_SUPER_ADMIN_SESSION", accessToken }, window.location.origin
-                      );
-                    }}
-                  />
-                </div>
-              )}
+              {page === "Engr. Ero Hub" && <EngrEroAdmin />}
               {page === "Dropshipping" && <DropshippingAdmin callAdmin={callAdmin} />}
               {page === "Delivery Model" && (
                 <div className="sa-panel">
