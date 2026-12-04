@@ -1,43 +1,31 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b2d"><title>Verifying CBT payment | Engr. Ero Learning Centre"><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f4f1e9;color:#1b2638;font-family:system-ui,sans-serif}.card{width:min(100%,520px);background:#fff;border:1px solid #e7e0d3;border-radius:22px;padding:30px;box-shadow:0 20px 60px #16243a14}.mark{font-size:11px;letter-spacing:.16em;color:#9a7435;font-weight:800}.spinner{width:38px;height:38px;border:4px solid #e9e2d5;border-top-color:#b38b46;border-radius:50%;animation:spin .8s linear infinite;margin:25px 0}@keyframes spin{to{transform:rotate(360deg)}}h1{font-family:Georgia,serif;font-size:29px;margin:12px 0}p{color:#647084;line-height:1.7;font-size:14px}button{display:none;width:100%;border:0;border-radius:12px;background:#b38b46;color:#182337;font-weight:800;padding:15px;margin-top:15px;font-size:14px}#error{color:#a3332c}</style></head><body><main class="card"><div class="mark">ENGR. ERO LEARNING CENTRE</div><h1>Confirming your CBT payment</h1><div class="spinner" id="spinner"></div><p id="message">We are checking the transaction directly with Paystack. Please keep this page open.</p><p id="error"></p><button id="retry">Try verification again</button></main><script>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b2d"><title>Confirming CBT payment | Engr. Ero Learning Centre</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f4f1e9;color:#1b2638;font-family:system-ui,sans-serif}.card{width:min(100%,520px);background:#fff;border:1px solid #e7e0d3;border-radius:22px;padding:30px;box-shadow:0 20px 60px #16243a14}.mark{font-size:11px;letter-spacing:.16em;color:#9a7435;font-weight:800}.spinner{width:38px;height:38px;border:4px solid #e9e2d5;border-top-color:#b38b46;border-radius:50%;animation:spin .8s linear infinite;margin:25px 0}@keyframes spin{to{transform:rotate(360deg)}}h1{font-family:Georgia,serif;font-size:29px;margin:12px 0}p{color:#647084;line-height:1.7;font-size:14px}button{display:none;width:100%;border:0;border-radius:12px;background:#b38b46;color:#182337;font-weight:800;padding:15px;margin-top:15px;font-size:14px}#error{color:#a3332c}</style></head>
+<body><main class="card"><div class="mark">ENGR. ERO LEARNING CENTRE</div><h1>Confirming your CBT payment</h1><div class="spinner" id="spinner"></div><p id="message">We are securely matching your payment and restoring your examination. Please keep this page open.</p><p id="error" role="alert"></p><button id="retry" type="button">Try again</button></main>
+<script>
 (async()=>{
 const API="https://mldywarnnwjitfvqpgis.supabase.co/functions/v1/engr-ero-portal";
 const ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1sZHl3YXJubndqaXRmdnFwZ2lzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwMjg0OTYsImV4cCI6MjEwNTYwNDQ5Nn0.wCYnY-7wlxg0hN9GYIytfpr9mIMc2rURlqM3g2_aN-U";
-const key="engr_ero_session_";const params=new URLSearchParams(location.search);const reference=params.get("reference")||params.get("trxref")||"";
+const params=new URLSearchParams(location.search),reference=params.get("reference")||params.get("trxref")||"";
 const message=document.getElementById("message"),error=document.getElementById("error"),spinner=document.getElementById("spinner"),retry=document.getElementById("retry");
-function getReturnSession(){
-  let token=localStorage.getItem("engr_ero_cbt_return_session")||"";
-  let device=localStorage.getItem("engr_ero_cbt_return_device")||localStorage.getItem("engr_ero_device")||"";
-  if(token.length>=30&&device.length>=12)return {token,device};
-  // Backward compatibility for students who began payment before this fix:
-  // find the original LESSON session saved under its access-link token.
-  const candidates=[];
-  for(let i=0;i<localStorage.length;i++){
-    const k=localStorage.key(i);
-    if(!k||!k.startsWith(key))continue;
-    const suffix=k.slice(key.length);
-    const value=localStorage.getItem(k)||"";
-    if(value.length>=30&&localStorage.getItem("engr_ero_purpose_"+suffix)==="LESSON"){
-      candidates.push({token:value,device:localStorage.getItem("engr_ero_device")||""});
-    }
-  }
-  return candidates.length===1?candidates[0]:{token:"",device};
-}
+function device(){let v=localStorage.getItem("engr_ero_device");if(!v){v=crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2);localStorage.setItem("engr_ero_device",v)}return v}
 async function verify(){
-error.textContent="";retry.style.display="none";spinner.style.display="block";
-const saved=getReturnSession(),token=saved.token,device=saved.device;
-if(!token||device.length<12||!reference){spinner.style.display="none";error.textContent="The original classroom session or Paystack reference could not be matched on this device. Do not pay again. Return to the classroom or contact the Learning Centre for help.";retry.style.display="block";return;}
-try{
-const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON},body:JSON.stringify({action:"web_verify_cbt_payment",reference,session_token:token,device_id:device})});
-const d=await r.json().catch(()=>({}));
-if(!r.ok||d.error)throw Error(d.error||"Payment verification could not be completed.");
-if(d.access_expired){spinner.style.display="none";message.textContent=d.message||"Your payment was verified, but the 48-hour access window has ended.";retry.style.display="none";return;}
-localStorage.setItem(key,d.session_token);localStorage.setItem("engr_ero_purpose_",d.purpose);
-localStorage.setItem("engr_ero_cbt_return_session",d.session_token);
-localStorage.setItem("engr_ero_cbt_return_device",device);
-message.textContent="Payment verified. Opening your examination…";spinner.style.display="none";
-setTimeout(()=>location.replace("/engr-ero-portal.html"),700);
-}catch(e){spinner.style.display="none";error.textContent=e.message;message.textContent="Your payment has not yet been confirmed. Do not pay again if your bank account has already been debited.";retry.style.display="block";}
+ error.textContent="";retry.style.display="none";spinner.style.display="block";
+ if(!reference){spinner.style.display="none";error.textContent="The Paystack reference is missing. Your payment is not cancelled. Contact the Learning Centre and do not pay again.";return}
+ try{
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON},body:JSON.stringify({action:"web_recover_cbt_payment",reference,device_id:device()})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.error)throw new Error(d.error||"We could not restore your examination. Your payment remains recorded; do not pay again.");
+  if(d.access_expired){spinner.style.display="none";message.textContent=d.message||"Your payment is verified, but the classroom access period has ended.";return}
+  if(!d.session_token)throw new Error("Payment was matched, but the exam session was not returned. Contact the Learning Centre; do not pay again.");
+  localStorage.setItem("engr_ero_session_",d.session_token);
+  localStorage.setItem("engr_ero_purpose_","EXAM");
+  localStorage.setItem("engr_ero_cbt_return_session",d.session_token);
+  localStorage.setItem("engr_ero_cbt_return_device",device());
+  message.textContent="Payment confirmed. Opening your examination…";spinner.style.display="none";
+  setTimeout(()=>location.replace("/engr-ero-portal.html"),500);
+ }catch(e){spinner.style.display="none";error.textContent=e.message;message.textContent="Your CBT payment will not be charged again by this verification. Please contact the Learning Centre if this message remains.";retry.style.display="block"}
 }
 retry.addEventListener("click",verify);verify();
-})();</script><script src="/christmas-season.js" defer></script>
-</body></html>
+})();
+</script></body></html>
