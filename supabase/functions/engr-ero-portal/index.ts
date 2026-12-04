@@ -277,19 +277,24 @@ async function adminPreview(action: string, body: any, user: any) {
     const err = studentError || enrollmentError || accessError || attemptError || cbtError || accessPaymentError || videoError || attendanceError;
     if (err) throw err;
     if (!student) return response({ error: "Student not found." }, 404);
-    const courseIds = [...new Set([...(enrollments || []).map((x: any) => x.course_id), ...(attempts || []).map((x: any) => x.course_id)])];
-    const { data: courses, error: coursesError } = courseIds.length
-      ? await sb.from("courses").select("id,course_code,course_name").in("id", courseIds)
-      : { data: [], error: null };
-    if (coursesError) throw coursesError;
+    const courseIds = [...new Set([...(enrollments || []).map((x: any) => x.course_id), ...(attempts || []).map((x: any) => x.course_id), ...(cbtPayments || []).map((x: any) => x.course_id), ...(accessPayments || []).map((x: any) => x.course_id)])];
+    const slideIds = [...new Set((videos || []).map((x: any) => x.lesson_id).filter(Boolean))];
+    const [{ data: courses, error: coursesError }, { data: slides, error: slidesError }] = await Promise.all([
+      courseIds.length ? sb.from("courses").select("id,course_code,course_name").in("id", courseIds) : Promise.resolve({ data: [], error: null }),
+      slideIds.length ? sb.from("module_slides").select("id,title,module_id,order_index").in("id", slideIds) : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (coursesError || slidesError) throw coursesError || slidesError;
     const courseMap = new Map((courses || []).map((c: any) => [c.id, c]));
+    const slideMap = new Map((slides || []).map((x: any) => [x.id, x]));
     return response({
       student,
       enrollments: (enrollments || []).map((e: any) => ({ ...e, course: courseMap.get(e.course_id) || e.courses || null })),
-      access: access || [],
+      access: (access || []).map((a: any) => ({ ...a, course: courseMap.get(a.course_id) || a.courses || null })),
       attempts: (attempts || []).map((a: any) => ({ ...a, course: courseMap.get(a.course_id) || null })),
-      cbt_payments: cbtPayments || [], classroom_access_payments: accessPayments || [],
-      video_progress: videos || [], attendance: attendance || [],
+      cbt_payments: (cbtPayments || []).map((p: any) => ({ ...p, course: courseMap.get(p.course_id) || null })),
+      classroom_access_payments: (accessPayments || []).map((p: any) => ({ ...p, course: courseMap.get(p.course_id) || null })),
+      video_progress: (videos || []).map((v: any) => ({ ...v, lesson: slideMap.get(v.lesson_id) || null })),
+      attendance: (attendance || []).map((a: any) => ({ ...a, course: courseMap.get(a.course_id) || null })),
     });
   }
   if (action === "admin_results") {
