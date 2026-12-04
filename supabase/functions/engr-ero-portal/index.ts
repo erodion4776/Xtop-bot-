@@ -525,6 +525,69 @@ Deno.serve(async (req: Request) => {
       return response({ success: true, payment_url: initData.data.authorization_url, reference, amount: 1000 });
     }
 
+    if (action === "web_recover_cbt_payment") {
+      const reference = String(body.reference || "").trim();
+      const deviceId = String(body.device_id || "");
+      if (!/^ENGR-ERO-CBT-[0-9]+-[0-9]{4}$/.test(reference) || deviceId.length < 12) {
+        return response({ error: "The payment reference or browser identifier is invalid." }, 400);
+      }
+      const { data: payment, error: paymentError } = await sb.from("payment_transactions").select("*")
+        .eq("reference", reference).maybeSingle();
+      if (paymentError) throw paymentError;
+      if (!payment || Number(payment.amount) !== 1000) return response({ error: "No matching ₦1,000 CBT payment was found. Do not pay again; contact the Learning Centre." }, 404);
+      if (payment.status !== "SUCCESSFUL") {
+        const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+        if (!secret) return response({ error: "Payment verification is temporarily unavailable. Do not pay again." }, 503);
+        const verify = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+          headers: { Authorization: "Bearer " + secret }
+        });
+        const verified = await verify.json().catch(() => ({}));
+        const tx = verified.data;
+        if (!verify.ok || !verified.status || tx?.status !== "success" || String(tx.currency).toUpperCase() !== "NGN" ||
+          Number(tx.amount) !== 100000 || tx.reference !== reference) {
+          return response({ error: "Paystack has not confirmed this ₦1,000 payment. If debited, do not pay again; contact the Learning Centre." }, 402);
+        }
+        const { error: updateError } = await sb.from("payment_transactions").update({ status: "SUCCESSFUL", updated_at: new Date().toISOString() })
+          .eq("id", payment.id).eq("status", "PENDING");
+        if (updateError) throw updateError;
+      }
+      const [{ data: enrollment, error: enrollmentError }, { data: course, error: courseError }, { data: student, error: studentError }] = await Promise.all([
+        sb.from("student_courses").select("status,web_access_expires_at,web_access_started_at").eq("student_id", payment.student_id).eq("course_id", payment.course_id).maybeSingle(),
+        sb.from("courses").select("course_code,course_name").eq("id", payment.course_id).maybeSingle(),
+        sb.from("students").select("status").eq("id", payment.student_id).maybeSingle()
+      ]);
+      if (enrollmentError || courseError || studentError) throw enrollmentError || courseError || studentError;
+      if (!enrollment || String(enrollment.status).toUpperCase() !== "ACTIVE" ||
+          !course || !["ELA301","ELA401"].includes(String(course.course_code).toUpperCase()) ||
+          !student || String(student.status || "ACTIVE").toUpperCase() !== "ACTIVE") {
+        return response({ error: "Your payment is recorded, but your course registration needs Learning Centre assistance. Do not pay again." }, 403);
+      }
+      const { data: access } = await sb.from("student_course_access").select("access_status")
+        .eq("student_id", payment.student_id).eq("course_id", payment.course_id).maybeSingle();
+      if (String(access?.access_status || "").toUpperCase() === "BLOCKED") {
+        return response({ error: "Your payment is recorded, but course access is currently restricted. Contact the Learning Centre. Do not pay again." }, 403);
+      }
+      const expiry = enrollment.web_access_expires_at ||
+        (enrollment.web_access_started_at ? new Date(new Date(enrollment.web_access_started_at).getTime() + 48 * 60 * 60_000).toISOString() : null);
+      if (!expiry || new Date(expiry).getTime() <= Date.now()) {
+        return response({ success: true, access_expired: true, message: "Your ₦1,000 CBT payment is verified and recorded, but your 48-hour classroom access has ended. Contact the Learning Centre." });
+      }
+      const { data: questions, error: questionError } = await sb.from("course_questions")
+        .select("id,question,option_a,option_b,option_c,option_d,correct_answer,marks")
+        .eq("course_id", payment.course_id).eq("status", "ACTIVE").order("question_order", { ascending: true }).limit(50);
+      if (questionError) throw questionError;
+      if (!questions || questions.length !== 50) return response({ error: "Your payment is recorded, but the 50-question CBT bank is not ready. Contact the Learning Centre. Do not pay again." }, 409);
+      const examToken = randomSecret();
+      const { error: examError } = await sb.from("engr_ero_portal_sessions").insert({
+        session_token_hash: await hash(examToken), device_hash: await hash(deviceId),
+        purpose: "EXAM", student_id: payment.student_id, course_id: payment.course_id,
+        payload_json: { questions: questions.map((q: any) => ({ ...q, marks: Number(q.marks || 1) })), source: "WEB_CHAT" },
+        payment_reference: reference, otp_attempts: 0, expires_at: expiry
+      });
+      if (examError) throw examError;
+      return response({ success: true, session_token: examToken, purpose: "EXAM", course_code: course.course_code });
+    }
+
     if (action === "web_verify_cbt_payment") {
       const lessonToken = String(body.session_token || "");
       const deviceId = String(body.device_id || "");
