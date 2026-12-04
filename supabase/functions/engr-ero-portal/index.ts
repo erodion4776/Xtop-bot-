@@ -259,7 +259,8 @@ async function adminPreview(action: string, body: any, user: any) {
     const [{ data: student, error: studentError }, { data: enrollments, error: enrollmentError },
       { data: access, error: accessError }, { data: attempts, error: attemptError },
       { data: cbtPayments, error: cbtError }, { data: accessPayments, error: accessPaymentError },
-      { data: videos, error: videoError }, { data: attendance, error: attendanceError }] = await Promise.all([
+      { data: videos, error: videoError }, { data: attendance, error: attendanceError },
+      { data: sessions, error: sessionError }] = await Promise.all([
       sb.from("students").select("*").eq("id", studentId).maybeSingle(),
       sb.from("student_courses").select("*,courses(course_code,course_name)").eq("student_id", studentId),
       sb.from("student_course_access").select("*,courses(course_code,course_name)").eq("student_id", studentId),
@@ -273,8 +274,10 @@ async function adminPreview(action: string, body: any, user: any) {
         .eq("student_id", studentId).order("last_watched_at", { ascending: false }).limit(200),
       sb.from("attendance").select("id,course_id,attendance_date,session_date,session_label,status,recorded_at")
         .eq("student_id", studentId).order("session_date", { ascending: false }).limit(100),
+      sb.from("engr_ero_portal_sessions").select("id,course_id,purpose,lesson_order,payload_json,started_at,expires_at,completed_at,created_at,attempt_id")
+        .eq("student_id", studentId).order("created_at", { ascending: false }).limit(100),
     ]);
-    const err = studentError || enrollmentError || accessError || attemptError || cbtError || accessPaymentError || videoError || attendanceError;
+    const err = studentError || enrollmentError || accessError || attemptError || cbtError || accessPaymentError || videoError || attendanceError || sessionError;
     if (err) throw err;
     if (!student) return response({ error: "Student not found." }, 404);
     const courseIds = [...new Set([...(enrollments || []).map((x: any) => x.course_id), ...(attempts || []).map((x: any) => x.course_id), ...(cbtPayments || []).map((x: any) => x.course_id), ...(accessPayments || []).map((x: any) => x.course_id)])];
@@ -295,6 +298,7 @@ async function adminPreview(action: string, body: any, user: any) {
       classroom_access_payments: (accessPayments || []).map((p: any) => ({ ...p, course: courseMap.get(p.course_id) || null })),
       video_progress: (videos || []).map((v: any) => ({ ...v, lesson: slideMap.get(v.lesson_id) || null })),
       attendance: (attendance || []).map((a: any) => ({ ...a, course: courseMap.get(a.course_id) || null })),
+      sessions: (sessions || []).map((x: any) => ({ ...x, course: courseMap.get(x.course_id) || null })),
     });
   }
   if (action === "admin_results") {
