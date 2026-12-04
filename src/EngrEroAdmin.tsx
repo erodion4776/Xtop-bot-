@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
-import { Activity, BookOpen, CreditCard, GraduationCap, Lock, RefreshCw, Search, ShieldCheck, Unlock, Users } from "lucide-react";
+import { Activity, BookOpen, CreditCard, GraduationCap, Lock, RefreshCw, ShieldCheck, Unlock, Users } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Course={id:string;course_code:string;course_name:string};
