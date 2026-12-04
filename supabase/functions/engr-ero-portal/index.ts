@@ -579,7 +579,7 @@ Deno.serve(async (req: Request) => {
       if (!questions || questions.length !== 50) return response({ error: "Your payment is recorded, but the 50-question CBT bank is not ready. Contact the Learning Centre. Do not pay again." }, 409);
       const examToken = randomSecret();
       const { error: examError } = await sb.from("engr_ero_portal_sessions").insert({
-        session_token_hash: await hash(examToken), device_hash: await hash(deviceId),
+        session_token_hash: await hash(examToken), access_token_hash: await hash(randomSecret()), device_hash: await hash(deviceId),
         purpose: "EXAM", student_id: payment.student_id, course_id: payment.course_id,
         payload_json: { questions: questions.map((q: any) => ({ ...q, marks: Number(q.marks || 1) })), source: "WEB_CHAT" },
         payment_reference: reference, otp_attempts: 0, expires_at: expiry
