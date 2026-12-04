@@ -182,6 +182,26 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
 
   useEffect(() => { void loadPage(page); }, [page, loadPage]);
 
+  // The embedded Engr. Ero panel requests the session after its own listener is ready.
+  // This avoids losing the one-time token message while the iframe is initializing.
+  useEffect(() => {
+    const handleEngrEroReady = async (event: MessageEvent) => {
+      if (event.origin !== window.location.origin ||
+          event.data?.type !== "SABI_SUPER_ADMIN_READY" ||
+          !event.source) return;
+      const { data } = await supabase.auth.getSession();
+      const accessToken = data.session?.access_token;
+      if (accessToken) {
+        (event.source as Window).postMessage(
+          { type: "SABI_SUPER_ADMIN_SESSION", accessToken },
+          event.origin
+        );
+      }
+    };
+    window.addEventListener("message", handleEngrEroReady);
+    return () => window.removeEventListener("message", handleEngrEroReady);
+  }, []);
+
   const filteredMerchants = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return merchants;
