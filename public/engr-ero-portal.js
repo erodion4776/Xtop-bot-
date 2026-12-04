@@ -326,6 +326,12 @@
       status("Preparing your secure ₦1,000 CBT payment…");
       const result = await api("web_create_cbt_payment");
       if (!result.payment_url) throw new Error("Paystack did not return a payment link.");
+      // Preserve the exact classroom session across Paystack's same-device redirect.
+      // The callback page has no original access-token query parameter.
+      localStorage.setItem("engr_ero_cbt_return_session", sessionToken);
+      localStorage.setItem("engr_ero_cbt_return_device", deviceId);
+      localStorage.setItem("engr_ero_session_", sessionToken);
+      localStorage.setItem("engr_ero_purpose_", "LESSON");
       contentEl.innerHTML = `<article class="panel"><h2>CBT payment ready</h2><p class="muted">Your ₦1,000 examination fee is ready. Complete payment on Paystack. Your classroom access window continues while you pay.</p><p><strong>Reference:</strong> ${escapeHtml(result.reference)}</p><a href="${escapeHtml(result.payment_url)}" style="display:block;text-align:center;text-decoration:none;background:#146b4a;color:white;padding:15px;border-radius:12px;font-weight:700;margin-top:16px">Pay ₦1,000 securely with Paystack</a></article>`;
       statusEl.classList.add("hidden");
     } catch (error) { status(error.message, true); }
