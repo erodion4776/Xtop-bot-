@@ -110,6 +110,11 @@
         localStorage.setItem("engr_ero_purpose_" + accessToken, sessionPurpose);
         verifyEl.classList.add("hidden");
         addChatMessage("Registration complete. Your class serial number is " + result.student.serial_number + ". I have registered you for " + result.course.course_code + ".");
+        if (result.payment_required) {
+          status("Your ELA401 classroom access is restricted. Complete the one-time ₦2,000 access payment to restore it.");
+          await renderAccessPayment();
+          return;
+        }
         status("Welcome " + result.student.name + ". Your " + result.course.course_code + " registration is saved. Class S/N: " + result.student.serial_number + ".");
         await loadLesson();
       } catch (error) {
@@ -119,6 +124,45 @@
         addChatMessage("I couldn't complete your registration. Please check the details and try again.");
       }
     });
+  }
+
+  async function renderAccessPayment() {
+    contentEl.classList.remove("hidden");
+    contentEl.innerHTML = '<article class="panel"><h2>Restore your ELA401 classroom access</h2>' +
+      '<p class="muted">Your lecturer has restricted this classroom account. Eligible restricted 400-level students can restore access with a one-time payment of <strong>₦2,000</strong>.</p>' +
+      '<p><strong>One-time payment: ₦2,000</strong></p>' +
+      '<p class="muted">This is separate from the ₦1,000 CBT examination fee. Your classroom access will be restored automatically after Paystack confirms payment.</p>' +
+      '<button id="payAccess">Pay ₦2,000 securely with Paystack</button><p id="accessPaymentStatus" class="muted" aria-live="polite"></p></article>';
+    document.getElementById("payAccess").addEventListener("click", async () => {
+      const button = document.getElementById("payAccess");
+      const message = document.getElementById("accessPaymentStatus");
+      button.disabled = true; button.textContent = "Preparing secure payment…";
+      try {
+        const result = await api("web_create_access_payment");
+        if (result.already_unblocked) {
+          message.textContent = "Your access is already active. Opening classroom…";
+          await loadLesson();
+          return;
+        }
+        if (!result.payment_url) throw new Error("Paystack did not return a payment link.");
+        message.textContent = "Reference: " + result.reference + ". Redirecting to Paystack…";
+        location.href = result.payment_url;
+      } catch (error) {
+        message.textContent = error.message || "Could not start payment.";
+        button.disabled = false; button.textContent = "Try payment again";
+      }
+    });
+  }
+
+  async function verifyAccessPaymentReturn(reference) {
+    status("Verifying your ₦2,000 payment with Paystack…");
+    const result = await api("web_verify_access_payment", { reference });
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete("reference");
+    cleanUrl.searchParams.delete("trxref");
+    history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search);
+    status(result.message || "Payment confirmed. Opening your classroom…");
+    await loadLesson();
   }
 
   async function loadLesson() {
@@ -562,9 +606,11 @@
         <p class="muted">${passed ? "Congratulations. You have passed this CBT." : "You did not reach the pass mark. Contact the Learning Centre about retake eligibility."}</p>
       </article>`;
   }
+  const paymentReturnReference = params.get("reference") || params.get("trxref") || "";
   if (sessionToken) {
     verifyEl.classList.add("hidden");
-    if (sessionPurpose === "EXAM") restoreExam();
+    if (paymentReturnReference) verifyAccessPaymentReturn(paymentReturnReference).catch(error => status(error.message, true));
+    else if (sessionPurpose === "EXAM") restoreExam();
     else if (activeCourseCode === "ELA401" && localStorage.getItem(portalStageKey) === "SIMULATION") showMtmSimulation();
     else loadLesson().catch(error => {
       localStorage.removeItem("engr_ero_session_" + accessToken);
