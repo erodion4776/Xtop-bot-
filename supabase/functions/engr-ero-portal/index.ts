@@ -266,9 +266,9 @@ async function adminPreview(action: string, body: any) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "POST required" }, 405);
-  const origin = req.headers.get("Origin") || "";
-  const allowedOrigins = new Set(["https://xtopbot.netlify.app", "https://engr.sabibyxtop.com.ng", "https://admin.sabibyxtop.com.ng"]);
-  if (origin && !allowedOrigins.has(origin)) return response({ error: "Origin not allowed" }, 403);
+  // Origin is not an authentication boundary. Admin actions validate the Supabase
+  // access token and authorized user in requireAdmin(); student actions validate
+  // their short-lived, device-bound portal session. CORS is handled separately.
   try {
     const body = await req.json();
     const action = String(body.action || "");
