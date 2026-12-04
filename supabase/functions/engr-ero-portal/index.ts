@@ -280,7 +280,7 @@ async function adminPreview(action: string, body: any, user: any) {
     const err = studentError || enrollmentError || accessError || attemptError || cbtError || accessPaymentError || videoError || attendanceError || sessionError;
     if (err) throw err;
     if (!student) return response({ error: "Student not found." }, 404);
-    const courseIds = [...new Set([...(enrollments || []).map((x: any) => x.course_id), ...(attempts || []).map((x: any) => x.course_id), ...(cbtPayments || []).map((x: any) => x.course_id), ...(accessPayments || []).map((x: any) => x.course_id)])];
+    const courseIds = [...new Set([...(enrollments || []).map((x: any) => x.course_id), ...(attempts || []).map((x: any) => x.course_id), ...(cbtPayments || []).map((x: any) => x.course_id), ...(accessPayments || []).map((x: any) => x.course_id), ...(videos || []).map((x: any) => x.course_id), ...(attendance || []).map((x: any) => x.course_id), ...(sessions || []).map((x: any) => x.course_id)].filter(Boolean))];
     const slideIds = [...new Set((videos || []).map((x: any) => x.lesson_id).filter(Boolean))];
     const [{ data: courses, error: coursesError }, { data: slides, error: slidesError }] = await Promise.all([
       courseIds.length ? sb.from("courses").select("id,course_code,course_name").in("id", courseIds) : Promise.resolve({ data: [], error: null }),
@@ -307,7 +307,7 @@ async function adminPreview(action: string, body: any, user: any) {
       sb.from("exam_attempts").select("id,student_id,course_id,score,total_questions,total_marks,percentage,passed,pass_status,started_at,submitted_at,created_at,is_locked")
         .order("created_at", { ascending: false }).limit(500),
       sb.from("payment_transactions").select("id,student_id,course_id,amount,status,reference,created_at,updated_at")
-        .order("created_at", { ascending: false }).limit(500),
+        .eq("amount", 1000).order("created_at", { ascending: false }).limit(500),
       sb.from("engr_ero_access_payments").select("id,student_id,course_id,amount_ngn,status,reference,paid_at,created_at")
         .order("created_at", { ascending: false }).limit(500),
     ]);
@@ -333,7 +333,7 @@ async function adminPreview(action: string, body: any, user: any) {
     if (!courseId || !ids.length || !["BLOCK", "UNBLOCK"].includes(mode)) return response({ error: "Choose a course, at least one student and a valid access action." }, 400);
     const [{ data: course, error: courseError }, { data: enrollments, error: enrollmentError }] = await Promise.all([
       sb.from("courses").select("id,course_code").eq("id", courseId).maybeSingle(),
-      sb.from("student_courses").select("id,student_id,status").eq("course_id", courseId).in("student_id", ids),
+      sb.from("student_courses").select("id,student_id,status,completed_at").eq("course_id", courseId).in("student_id", ids),
     ]);
     if (courseError || enrollmentError) throw courseError || enrollmentError;
     if (!course) return response({ error: "Course not found." }, 404);
@@ -342,16 +342,25 @@ async function adminPreview(action: string, body: any, user: any) {
     const now = new Date().toISOString();
     const nextEnrollmentStatus = mode === "BLOCK" ? "SUSPENDED" : "ACTIVE";
     const nextAccessStatus = mode === "BLOCK" ? "BLOCKED" : "ACTIVE";
-    const { error: updateEnrollmentError } = await sb.from("student_courses").update({ status: nextEnrollmentStatus })
-      .eq("course_id", courseId).in("student_id", eligible);
-    if (updateEnrollmentError) throw updateEnrollmentError;
+    if (mode === "BLOCK") {
+      const { error: updateEnrollmentError } = await sb.from("student_courses").update({ status: "SUSPENDED" })
+        .eq("course_id", courseId).in("student_id", eligible);
+      if (updateEnrollmentError) throw updateEnrollmentError;
+    } else {
+      const restoreRows = (enrollments || []).filter((e: any) => String(e.status).toUpperCase() === "SUSPENDED");
+      for (const enrollment of restoreRows) {
+        const restoredStatus = enrollment.completed_at ? "COMPLETED" : "ACTIVE";
+        const { error: restoreError } = await sb.from("student_courses").update({ status: restoredStatus }).eq("id", enrollment.id);
+        if (restoreError) throw restoreError;
+      }
+    }
     const { data: existingAccess, error: accessReadError } = await sb.from("student_course_access")
       .select("id,student_id,access_status").eq("course_id", courseId).in("student_id", eligible);
     if (accessReadError) throw accessReadError;
     const existingIds = new Set((existingAccess || []).map((x: any) => x.student_id));
     const { error: accessUpdateError } = await sb.from("student_course_access").update({
       access_status: nextAccessStatus, granted_by: mode === "BLOCK" ? "ADMIN_BLOCK" : "ADMIN_UNBLOCK",
-      granted_at: mode === "UNBLOCK" ? now : null, updated_at: now,
+      ...(mode === "UNBLOCK" ? { granted_at: now } : {}), updated_at: now,
     }).eq("course_id", courseId).in("student_id", eligible);
     if (accessUpdateError) throw accessUpdateError;
     const missing = eligible.filter((id: string) => !existingIds.has(id));
