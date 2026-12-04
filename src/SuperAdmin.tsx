@@ -534,17 +534,24 @@ export default function SuperAdmin({ email, onLogout }: { email: string; onLogou
                       <h2>Engr. Ero Learning Centre</h2>
                       <p>Open the lecturer administration workspace without leaving the Sabi Super Admin console. Manage course previews and review the restricted ELA401 ₦2,000 access-payment records.</p>
                     </div>
-                    <a href="/engr-ero-admin.html" target="_blank" rel="noreferrer" className="sa-action good" style={{textDecoration:"none"}}>Open in new tab</a>
+                    
                   </div>
                   <div className="sa-control-warning">
                     <ShieldCheck size={18}/>
-                    <span>Engr. Ero uses its existing secure lecturer email sign-in. Sign in with the authorized lecturer account inside the panel. This does not change student access rules or the separate ₦1,000 CBT payment.</span>
+                    <span>Your authenticated Sabi Super Admin session is securely passed to this panel. Access is checked again by the Engr. Ero server; no separate lecturer sign-in is required. Student access and the separate ₦1,000 CBT payment remain unchanged.</span>
                   </div>
                   <iframe
                     title="Engr. Ero Learning Centre administration"
                     src="/engr-ero-admin.html"
                     style={{width:"100%",height:"min(78vh, 980px)",minHeight:620,border:"1px solid #e5e7eb",borderRadius:12,background:"#f3f6f4"}}
-                    loading="lazy"
+                    loading="eager"
+                    onLoad={async (event) => {
+                      const { data } = await supabase.auth.getSession();
+                      const accessToken = data.session?.access_token;
+                      if (accessToken) event.currentTarget.contentWindow?.postMessage(
+                        { type: "SABI_SUPER_ADMIN_SESSION", accessToken }, window.location.origin
+                      );
+                    }}
                   />
                 </div>
               )}
