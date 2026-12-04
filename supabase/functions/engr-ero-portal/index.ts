@@ -569,9 +569,12 @@ Deno.serve(async (req: Request) => {
       }
       const expiry = enrollment.web_access_expires_at ||
         (enrollment.web_access_started_at ? new Date(new Date(enrollment.web_access_started_at).getTime() + 48 * 60 * 60_000).toISOString() : null);
-      if (!expiry || new Date(expiry).getTime() <= Date.now()) {
-        return response({ success: true, access_expired: true, message: "Your ₦1,000 CBT payment is verified and recorded, but your 48-hour classroom access has ended. Contact the Learning Centre." });
-      }
+      // A verified CBT payment grants exam access independently of the 48-hour lesson window.
+      // Keep the exam session alive for at least 24 hours so a paid student can complete the CBT.
+      const examExpiry = new Date(Math.max(
+        expiry ? new Date(expiry).getTime() : 0,
+        Date.now() + 24 * 60 * 60_000
+      )).toISOString();
       const { data: questions, error: questionError } = await sb.from("course_questions")
         .select("id,question,option_a,option_b,option_c,option_d,correct_answer,marks")
         .eq("course_id", payment.course_id).eq("status", "ACTIVE").order("question_order", { ascending: true }).limit(50);
@@ -582,7 +585,7 @@ Deno.serve(async (req: Request) => {
         session_token_hash: await hash(examToken), access_token_hash: await hash(randomSecret()), device_hash: await hash(deviceId),
         purpose: "EXAM", student_id: payment.student_id, course_id: payment.course_id,
         payload_json: { questions: questions.map((q: any) => ({ ...q, marks: Number(q.marks || 1) })), source: "WEB_CHAT" },
-        payment_reference: reference, otp_attempts: 0, expires_at: expiry
+        payment_reference: reference, otp_attempts: 0, expires_at: examExpiry
       });
       if (examError) throw examError;
       return response({ success: true, session_token: examToken, purpose: "EXAM", course_code: course.course_code });
