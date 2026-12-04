@@ -421,8 +421,14 @@ Deno.serve(async (req: Request) => {
       const { data: paid } = await sb.from("engr_ero_access_payments").select("id")
         .eq("student_id", session.student_id).eq("course_id", session.course_id).eq("status", "PAID").maybeSingle();
       if (paid) {
-        await sb.from("student_course_access").update({ access_status: "ACTIVE", granted_at: new Date().toISOString(), granted_by: "PAYSTACK_2000", updated_at: new Date().toISOString() })
-          .eq("student_id", session.student_id).eq("course_id", session.course_id);
+        const { error: paidEnrollmentError } = await sb.from("student_courses").update({
+          status: "ACTIVE", web_access_started_at: null, web_access_expires_at: null
+        }).eq("student_id", session.student_id).eq("course_id", session.course_id);
+        if (paidEnrollmentError) throw paidEnrollmentError;
+        const { error: paidAccessError } = await sb.from("student_course_access").update({
+          access_status: "ACTIVE", granted_at: new Date().toISOString(), granted_by: "PAYSTACK_2000", updated_at: new Date().toISOString()
+        }).eq("student_id", session.student_id).eq("course_id", session.course_id);
+        if (paidAccessError) throw paidAccessError;
         return response({ success: true, already_unblocked: true });
       }
       const secret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
