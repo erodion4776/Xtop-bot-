@@ -300,26 +300,44 @@ Deno.serve(async (req: Request) => {
       if (courseError || !course || !["ACTIVE","OPEN"].includes(String(course.status).toUpperCase())) {
         return response({ error: courseError?.message || courseCode + " is not currently open for registration." }, 404);
       }
-      const { data: existingMatric, error: matricError } = await sb.from("students").select("id,phone")
+      const { data: existingMatric, error: matricError } = await sb.from("students").select("id,phone,status")
         .eq("matric_number", matric).maybeSingle();
       if (matricError) throw matricError;
+      if (existingMatric && String(existingMatric.status || "ACTIVE").toUpperCase() !== "ACTIVE") {
+        return response({ error: "Your student registration is blocked or inactive. Contact the Learning Centre; this registration will not restore blocked access." }, 403);
+      }
       if (existingMatric && normalPhone(existingMatric.phone) !== phone) {
         return response({ error: "This matriculation number is already registered with another phone number. Contact the Learning Centre for assistance." }, 409);
       }
       let student = existingMatric;
       if (!student) {
-        const { data: byPhone, error: phoneError } = await sb.from("students").select("id,matric_number")
+        const { data: byPhone, error: phoneError } = await sb.from("students").select("id,matric_number,status")
           .eq("phone", phone).maybeSingle();
         if (phoneError) throw phoneError;
+        if (byPhone && String(byPhone.status || "ACTIVE").toUpperCase() !== "ACTIVE") {
+          return response({ error: "Your student registration is blocked or inactive. Contact the Learning Centre; this registration will not restore blocked access." }, 403);
+        }
         if (byPhone && byPhone.matric_number && byPhone.matric_number !== matric) {
           return response({ error: "This phone number is already linked to another student record. Contact the Learning Centre." }, 409);
         }
         student = byPhone;
       }
       if (student) {
+        const { data: existingAccess, error: accessCheckError } = await sb.from("student_course_access").select("access_status")
+          .eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
+        if (accessCheckError) throw accessCheckError;
+        if (String(existingAccess?.access_status || "").toUpperCase() === "BLOCKED") {
+          return response({ error: "Your access to this course has been blocked by the lecturer. Contact the Learning Centre; registration cannot override this block." }, 403);
+        }
+        const { data: existingEnrollment, error: existingEnrollmentError } = await sb.from("student_courses").select("status")
+          .eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
+        if (existingEnrollmentError) throw existingEnrollmentError;
+        if (existingEnrollment && String(existingEnrollment.status || "").toUpperCase() !== "ACTIVE") {
+          return response({ error: "Your course enrollment is suspended or inactive. Contact the Learning Centre." }, 403);
+        }
         const { data: updated, error } = await sb.from("students").update({
           name, first_name: name.split(" ")[0], last_name: name.split(" ").slice(1).join(" "),
-          phone, matric_number: matric, department, level, serial_number: serialNumber, status: "ACTIVE", updated_at: new Date().toISOString()
+          phone, matric_number: matric, department, level, serial_number: serialNumber, updated_at: new Date().toISOString()
         }).eq("id", student.id).select("id").single();
         if (error) throw error;
         student = updated;
