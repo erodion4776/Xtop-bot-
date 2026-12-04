@@ -101,8 +101,19 @@ async function requireSession(body: any) {
       .select("id,status,web_access_started_at,web_access_expires_at")
       .eq("student_id", data.student_id).eq("course_id", data.course_id).maybeSingle();
     if (enrollmentError) throw enrollmentError;
-    if (!enrollment || String(enrollment.status || "").toUpperCase() !== "ACTIVE") {
+    const isAccessPaymentAction = ["web_create_access_payment", "web_verify_access_payment"].includes(String(body.action || ""));
+    if (!enrollment || (String(enrollment.status || "").toUpperCase() !== "ACTIVE" && !isAccessPaymentAction)) {
       throw new Error("Your course registration is not active. Contact the Learning Centre.");
+    }
+    if (enrollment && String(enrollment.status || "").toUpperCase() !== "ACTIVE" && isAccessPaymentAction) {
+      const [{ data: courseForPayment }, { data: blockedAccess }] = await Promise.all([
+        sb.from("courses").select("course_code").eq("id", data.course_id).maybeSingle(),
+        sb.from("student_course_access").select("access_status").eq("student_id", data.student_id).eq("course_id", data.course_id).maybeSingle()
+      ]);
+      if (String(courseForPayment?.course_code || "").toUpperCase() !== "ELA401" ||
+        String(blockedAccess?.access_status || "").toUpperCase() !== "BLOCKED") {
+        throw new Error("Only students specifically blocked from ELA401 can use the one-time classroom access payment.");
+      }
     }
 
     if (enrollment.web_access_started_at) {
@@ -342,7 +353,7 @@ Deno.serve(async (req: Request) => {
         const { data: existingEnrollment, error: existingEnrollmentError } = await sb.from("student_courses").select("status")
           .eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
         if (existingEnrollmentError) throw existingEnrollmentError;
-        if (existingEnrollment && String(existingEnrollment.status || "").toUpperCase() !== "ACTIVE") {
+        if (existingEnrollment && String(existingEnrollment.status || "").toUpperCase() !== "ACTIVE" && !requiresAccessPayment) {
           return response({ error: "Your course enrollment is suspended or inactive. Contact the Learning Centre." }, 403);
         }
         const { data: updated, error } = await sb.from("students").update({
@@ -362,7 +373,7 @@ Deno.serve(async (req: Request) => {
       let { data: enrollment, error: enrollmentError } = await sb.from("student_courses")
         .select("id,status,web_access_started_at,web_access_expires_at").eq("student_id", student.id).eq("course_id", course.id).maybeSingle();
       if (enrollmentError) throw enrollmentError;
-      if (enrollment && String(enrollment.status).toUpperCase() !== "ACTIVE") {
+      if (enrollment && String(enrollment.status).toUpperCase() !== "ACTIVE" && !requiresAccessPayment) {
         return response({ error: "Your enrollment is not active. Please contact the Learning Centre." }, 403);
       }
       if (!enrollment) {
@@ -459,6 +470,10 @@ Deno.serve(async (req: Request) => {
         }).eq("id", payment.id);
         if (updateError) throw updateError;
       }
+      const { error: enrollmentUnlockError } = await sb.from("student_courses").update({
+        status: "ACTIVE", web_access_started_at: null, web_access_expires_at: null
+      }).eq("student_id", session.student_id).eq("course_id", session.course_id);
+      if (enrollmentUnlockError) throw enrollmentUnlockError;
       const { error: unlockError } = await sb.from("student_course_access").update({
         access_status: "ACTIVE", granted_at: new Date().toISOString(), granted_by: "PAYSTACK_2000", updated_at: new Date().toISOString()
       }).eq("student_id", session.student_id).eq("course_id", session.course_id).eq("access_status", "BLOCKED");
