@@ -211,19 +211,205 @@ async function requireAdmin(req: Request) {
   }
   return data.user;
 }
-async function adminPreview(action: string, body: any) {
+async function writeAdminAudit(user: any, action: string, entity: string, entityId: string, metadata: any = {}) {
+  const { error } = await sb.from("audit_logs").insert({
+    admin_user: String(user?.email || user?.id || "Sabi Super Admin"),
+    action, entity, entity_id: entityId, metadata,
+  });
+  if (error) console.error("Engr Ero audit log failed:", error.message);
+}
+async function adminPreview(action: string, body: any, user: any) {
   if (action === "admin_access_payments") {
     const { data, error } = await sb.from("engr_ero_access_payments")
       .select("id,student_id,course_id,amount_ngn,reference,status,paid_at,created_at,paystack_transaction_id,metadata,students(name,matric_number,department,level),courses(course_code)")
-      .order("created_at", { ascending: false }).limit(200);
+      .order("created_at", { ascending: false }).limit(500);
     if (error) throw error;
     return response({ payments: data || [] });
   }
   if (action === "admin_courses") {
     const { data, error } = await sb.from("courses")
-      .select("id,course_code,course_name,status").order("course_code", { ascending: true });
+      .select("id,course_code,course_name,status,level,department").order("course_code", { ascending: true });
     if (error) throw error;
     return response({ courses: data || [] });
+  }
+  if (action === "admin_students") {
+    const [{ data: students, error: studentError }, { data: courses, error: courseError }] = await Promise.all([
+      sb.from("students").select("id,name,first_name,last_name,matric_number,phone,email,department,level,serial_number,status,registration_date,created_at,updated_at")
+        .order("created_at", { ascending: false }).limit(1000),
+      sb.from("courses").select("id,course_code,course_name").order("course_code"),
+    ]);
+    if (studentError || courseError) throw studentError || courseError;
+    const ids = (students || []).map((s: any) => s.id);
+    if (!ids.length) return response({ students: [], courses: courses || [] });
+    const [{ data: enrollments, error: enrollmentError }, { data: access, error: accessError }] = await Promise.all([
+      sb.from("student_courses").select("id,student_id,course_id,status,progress,started_at,completed_at,web_access_started_at,web_access_expires_at").in("student_id", ids),
+      sb.from("student_course_access").select("id,student_id,course_id,access_status,granted_at,expires_at,granted_by").in("student_id", ids),
+    ]);
+    if (enrollmentError || accessError) throw enrollmentError || accessError;
+    const rows = (students || []).map((s: any) => ({
+      ...s,
+      enrollments: (enrollments || []).filter((e: any) => e.student_id === s.id),
+      course_access: (access || []).filter((a: any) => a.student_id === s.id),
+    }));
+    return response({ students: rows, courses: courses || [] });
+  }
+  if (action === "admin_student_detail") {
+    const studentId = String(body.student_id || "");
+    if (!studentId) return response({ error: "Student is required." }, 400);
+    const [{ data: student, error: studentError }, { data: enrollments, error: enrollmentError },
+      { data: access, error: accessError }, { data: attempts, error: attemptError },
+      { data: cbtPayments, error: cbtError }, { data: accessPayments, error: accessPaymentError },
+      { data: videos, error: videoError }, { data: attendance, error: attendanceError }] = await Promise.all([
+      sb.from("students").select("*").eq("id", studentId).maybeSingle(),
+      sb.from("student_courses").select("*,courses(course_code,course_name)").eq("student_id", studentId),
+      sb.from("student_course_access").select("*,courses(course_code,course_name)").eq("student_id", studentId),
+      sb.from("exam_attempts").select("id,course_id,score,total_questions,total_marks,percentage,passed,pass_status,started_at,submitted_at,created_at,is_locked,exam_id")
+        .eq("student_id", studentId).order("created_at", { ascending: false }).limit(100),
+      sb.from("payment_transactions").select("id,course_id,amount,status,reference,created_at,updated_at")
+        .eq("student_id", studentId).order("created_at", { ascending: false }).limit(100),
+      sb.from("engr_ero_access_payments").select("id,course_id,amount_ngn,status,reference,paid_at,created_at")
+        .eq("student_id", studentId).order("created_at", { ascending: false }).limit(100),
+      sb.from("engr_ero_video_progress").select("id,course_id,lesson_id,position_seconds,duration_seconds,progress_percent,started_at,last_watched_at,completed_at")
+        .eq("student_id", studentId).order("last_watched_at", { ascending: false }).limit(200),
+      sb.from("attendance").select("id,course_id,attendance_date,session_date,session_label,status,recorded_at")
+        .eq("student_id", studentId).order("session_date", { ascending: false }).limit(100),
+    ]);
+    const err = studentError || enrollmentError || accessError || attemptError || cbtError || accessPaymentError || videoError || attendanceError;
+    if (err) throw err;
+    if (!student) return response({ error: "Student not found." }, 404);
+    const courseIds = [...new Set([...(enrollments || []).map((x: any) => x.course_id), ...(attempts || []).map((x: any) => x.course_id)])];
+    const { data: courses, error: coursesError } = courseIds.length
+      ? await sb.from("courses").select("id,course_code,course_name").in("id", courseIds)
+      : { data: [], error: null };
+    if (coursesError) throw coursesError;
+    const courseMap = new Map((courses || []).map((c: any) => [c.id, c]));
+    return response({
+      student,
+      enrollments: (enrollments || []).map((e: any) => ({ ...e, course: courseMap.get(e.course_id) || e.courses || null })),
+      access: access || [],
+      attempts: (attempts || []).map((a: any) => ({ ...a, course: courseMap.get(a.course_id) || null })),
+      cbt_payments: cbtPayments || [], classroom_access_payments: accessPayments || [],
+      video_progress: videos || [], attendance: attendance || [],
+    });
+  }
+  if (action === "admin_results") {
+    const [{ data: attempts, error: attemptError }, { data: cbtPayments, error: paymentError },
+      { data: accessPayments, error: accessPaymentError }] = await Promise.all([
+      sb.from("exam_attempts").select("id,student_id,course_id,score,total_questions,total_marks,percentage,passed,pass_status,started_at,submitted_at,created_at,is_locked")
+        .order("created_at", { ascending: false }).limit(500),
+      sb.from("payment_transactions").select("id,student_id,course_id,amount,status,reference,created_at,updated_at")
+        .order("created_at", { ascending: false }).limit(500),
+      sb.from("engr_ero_access_payments").select("id,student_id,course_id,amount_ngn,status,reference,paid_at,created_at")
+        .order("created_at", { ascending: false }).limit(500),
+    ]);
+    if (attemptError || paymentError || accessPaymentError) throw attemptError || paymentError || accessPaymentError;
+    const ids = [...new Set([...(attempts || []).map((x: any) => x.student_id), ...(cbtPayments || []).map((x: any) => x.student_id), ...(accessPayments || []).map((x: any) => x.student_id)].filter(Boolean))];
+    const [{ data: students, error: studentError }, { data: courses, error: courseError }] = await Promise.all([
+      ids.length ? sb.from("students").select("id,name,matric_number,department,level").in("id", ids) : Promise.resolve({ data: [], error: null }),
+      sb.from("courses").select("id,course_code,course_name"),
+    ]);
+    if (studentError || courseError) throw studentError || courseError;
+    const sm = new Map((students || []).map((s: any) => [s.id, s]));
+    const cm = new Map((courses || []).map((c: any) => [c.id, c]));
+    return response({
+      attempts: (attempts || []).map((x: any) => ({ ...x, student: sm.get(x.student_id) || null, course: cm.get(x.course_id) || null })),
+      cbt_payments: (cbtPayments || []).map((x: any) => ({ ...x, student: sm.get(x.student_id) || null, course: cm.get(x.course_id) || null })),
+      classroom_access_payments: (accessPayments || []).map((x: any) => ({ ...x, student: sm.get(x.student_id) || null, course: cm.get(x.course_id) || null })),
+    });
+  }
+  if (action === "admin_bulk_access") {
+    const courseId = String(body.course_id || "");
+    const ids = Array.isArray(body.student_ids) ? [...new Set(body.student_ids.map((x: any) => String(x)).filter(Boolean))].slice(0, 200) : [];
+    const mode = String(body.mode || "").toUpperCase();
+    if (!courseId || !ids.length || !["BLOCK", "UNBLOCK"].includes(mode)) return response({ error: "Choose a course, at least one student and a valid access action." }, 400);
+    const [{ data: course, error: courseError }, { data: enrollments, error: enrollmentError }] = await Promise.all([
+      sb.from("courses").select("id,course_code").eq("id", courseId).maybeSingle(),
+      sb.from("student_courses").select("id,student_id,status").eq("course_id", courseId).in("student_id", ids),
+    ]);
+    if (courseError || enrollmentError) throw courseError || enrollmentError;
+    if (!course) return response({ error: "Course not found." }, 404);
+    const eligible = (enrollments || []).map((e: any) => e.student_id);
+    if (!eligible.length) return response({ error: "None of the selected students are enrolled in this course." }, 400);
+    const now = new Date().toISOString();
+    const nextEnrollmentStatus = mode === "BLOCK" ? "SUSPENDED" : "ACTIVE";
+    const nextAccessStatus = mode === "BLOCK" ? "BLOCKED" : "ACTIVE";
+    const { error: updateEnrollmentError } = await sb.from("student_courses").update({ status: nextEnrollmentStatus })
+      .eq("course_id", courseId).in("student_id", eligible);
+    if (updateEnrollmentError) throw updateEnrollmentError;
+    const { data: existingAccess, error: accessReadError } = await sb.from("student_course_access")
+      .select("id,student_id,access_status").eq("course_id", courseId).in("student_id", eligible);
+    if (accessReadError) throw accessReadError;
+    const existingIds = new Set((existingAccess || []).map((x: any) => x.student_id));
+    const { error: accessUpdateError } = await sb.from("student_course_access").update({
+      access_status: nextAccessStatus, granted_by: mode === "BLOCK" ? "ADMIN_BLOCK" : "ADMIN_UNBLOCK",
+      granted_at: mode === "UNBLOCK" ? now : null, updated_at: now,
+    }).eq("course_id", courseId).in("student_id", eligible);
+    if (accessUpdateError) throw accessUpdateError;
+    const missing = eligible.filter((id: string) => !existingIds.has(id));
+    if (missing.length) {
+      const { error: insertError } = await sb.from("student_course_access").insert(missing.map((student_id: string) => ({
+        student_id, course_id: courseId, access_status: nextAccessStatus,
+        granted_by: mode === "BLOCK" ? "ADMIN_BLOCK" : "ADMIN_UNBLOCK",
+        granted_at: mode === "UNBLOCK" ? now : null, updated_at: now,
+      })));
+      if (insertError) throw insertError;
+    }
+    await writeAdminAudit(user, mode === "BLOCK" ? "ENGR_ERO_BATCH_BLOCK" : "ENGR_ERO_BATCH_UNBLOCK",
+      "student_course", courseId, { course_code: course.course_code, selected_count: ids.length, affected_count: eligible.length, student_ids: eligible });
+    return response({ success: true, affected: eligible.length, skipped: ids.length - eligible.length, mode, course_code: course.course_code });
+  }
+  if (action === "admin_update_student") {
+    const studentId = String(body.student_id || "");
+    const name = String(body.name || "").trim().replace(/\s+/g, " ").slice(0, 120);
+    const matric = String(body.matric_number || "").trim().toUpperCase().replace(/\s+/g, "").slice(0, 40);
+    const department = String(body.department || "").trim().slice(0, 120);
+    const level = String(body.level || "").trim().slice(0, 10);
+    const phone = String(body.phone || "").trim().slice(0, 30);
+    const serial = String(body.serial_number || "").trim().slice(0, 40);
+    if (!studentId || name.length < 3 || matric.length < 4) return response({ error: "Enter a valid student name and matriculation number." }, 400);
+    const { data: before, error: readError } = await sb.from("students").select("*").eq("id", studentId).maybeSingle();
+    if (readError) throw readError;
+    if (!before) return response({ error: "Student not found." }, 404);
+    const { data: updated, error } = await sb.from("students").update({
+      name, first_name: name.split(" ")[0], last_name: name.split(" ").slice(1).join(" "),
+      matric_number: matric, department, level, phone, serial_number: serial, updated_at: new Date().toISOString(),
+    }).eq("id", studentId).select("*").single();
+    if (error) throw error;
+    await writeAdminAudit(user, "ENGR_ERO_STUDENT_CORRECTED", "student", studentId, {
+      before: { name: before.name, matric_number: before.matric_number, department: before.department, level: before.level, phone: before.phone, serial_number: before.serial_number },
+      after: { name, matric_number: matric, department, level, phone, serial_number: serial },
+    });
+    return response({ success: true, student: updated });
+  }
+  if (action === "admin_update_score") {
+    const attemptId = String(body.attempt_id || "");
+    const score = Number(body.score);
+    const totalMarks = Number(body.total_marks);
+    if (!attemptId || !Number.isFinite(score) || !Number.isFinite(totalMarks) || totalMarks <= 0 || score < 0 || score > totalMarks) {
+      return response({ error: "Enter a valid score within the total marks." }, 400);
+    }
+    const { data: before, error: readError } = await sb.from("exam_attempts").select("*").eq("id", attemptId).maybeSingle();
+    if (readError) throw readError;
+    if (!before) return response({ error: "CBT attempt not found." }, 404);
+    const percentage = Math.round((score / totalMarks) * 10000) / 100;
+    const passStatus = percentage >= 50 ? "PASS" : "FAIL";
+    const { data: updated, error } = await sb.from("exam_attempts").update({
+      score: Math.round(score), total_marks: Math.round(totalMarks), percentage,
+      pass_status: passStatus, passed: percentage >= 50,
+    }).eq("id", attemptId).select("*").single();
+    if (error) throw error;
+    await writeAdminAudit(user, "ENGR_ERO_CBT_SCORE_CORRECTED", "exam_attempt", attemptId, {
+      student_id: before.student_id, course_id: before.course_id,
+      before: { score: before.score, total_marks: before.total_marks, percentage: before.percentage, pass_status: before.pass_status },
+      after: { score: updated.score, total_marks: updated.total_marks, percentage: updated.percentage, pass_status: updated.pass_status },
+    });
+    return response({ success: true, attempt: updated });
+  }
+  if (action === "admin_activity") {
+    const { data, error } = await sb.from("audit_logs").select("id,admin_user,action,entity,entity_id,metadata,created_at")
+      .ilike("action", "ENGR_ERO_%").order("created_at", { ascending: false }).limit(200);
+    if (error) throw error;
+    return response({ activity: data || [] });
   }
   if (action === "admin_lessons") {
     const courseId = String(body.course_id || "");
@@ -275,7 +461,7 @@ Deno.serve(async (req: Request) => {
 
     if (action.startsWith("admin_")) {
       await requireAdmin(req);
-      return await adminPreview(action, body);
+      return await adminPreview(action, body, await requireAdmin(req));
     }
 
     if (action === "sweep_expired_exams") {
