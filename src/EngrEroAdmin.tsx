@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { BookOpen, CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
@@ -11,7 +12,7 @@ type Payment = {
   courses?: { course_code?: string };
 };
 
-const panel: React.CSSProperties = { background:"#fff", border:"1px solid #e5e7eb", borderRadius:14, padding:18, marginBottom:16 };
+const panel: CSSProperties = { background:"#fff", border:"1px solid #e5e7eb", borderRadius:14, padding:18, marginBottom:16 };
 const field: React.CSSProperties = { width:"100%", minWidth:0, padding:"12px 13px", border:"1px solid #cbd5e1", borderRadius:9, background:"#fff", color:"#172033", font:"inherit" };
 const action: React.CSSProperties = { border:0, borderRadius:9, padding:"11px 15px", background:"#145c3b", color:"#fff", fontWeight:700, cursor:"pointer" };
 
@@ -99,7 +100,7 @@ export default function EngrEroAdmin() {
           <select value={lessonId} onChange={e=>{setLessonId(e.target.value);setPreview(null);}} disabled={!courseId||busy} style={{...field,display:"block",marginTop:7}}><option value="">Choose a lecture</option>{lessons.map(l=><option key={l.id} value={l.id}>{l.order}. {l.title}</option>)}</select>
         </label>
       </div>
-      <button type="button" style={{...action,marginTop:8,opacity:!courseId||!lessonId||busy?.55:1}} disabled={!courseId||!lessonId||busy} onClick={()=>void openPreview()}>{busy?"Please wait…":"Preview lecture"}</button>
+      <button type="button" style={{...action,marginTop:8,opacity:!courseId||!lessonId||busy ? .55 : 1}} disabled={!courseId||!lessonId||busy} onClick={()=>void openPreview()}>{busy?"Please wait…":"Preview lecture"}</button>
     </section>
 
     <section style={panel}>
