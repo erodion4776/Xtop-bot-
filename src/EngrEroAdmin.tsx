@@ -1,133 +1,79 @@
-import { useCallback, useEffect, useState } from "react";
-import type { CSSProperties } from "react";
-import { BookOpen, CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties, FormEvent } from "react";
+import { Activity, BookOpen, CreditCard, GraduationCap, Lock, RefreshCw, Search, ShieldCheck, Unlock, Users } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
-type Course = { id: string; course_code: string; course_name: string };
-type Lesson = { id: string; order: number; title: string };
-type Payment = {
-  id?: string; amount_ngn?: number; status?: string; reference?: string; paid_at?: string | null;
-  metadata?: { student_name?: string; matric_number?: string };
-  students?: { name?: string; matric_number?: string; department?: string };
-  courses?: { course_code?: string };
-};
+type Course={id:string;course_code:string;course_name:string};
+type Student={id:string;name:string;matric_number:string;department?:string;level?:string;phone?:string;serial_number?:string;status?:string;enrollments?:any[];course_access?:any[]};
+type Tab="students"|"results"|"preview"|"activity";
+const panel:CSSProperties={background:"#fff",border:"1px solid #e5e7eb",borderRadius:14,padding:16,marginBottom:14};
+const field:CSSProperties={width:"100%",minWidth:0,padding:"10px 12px",border:"1px solid #cbd5e1",borderRadius:9,background:"#fff",color:"#172033",font:"inherit"};
+const btn:CSSProperties={border:0,borderRadius:9,padding:"10px 13px",background:"#145c3b",color:"#fff",fontWeight:700,cursor:"pointer"};
+const soft:CSSProperties={...btn,background:"#eef4f0",color:"#145c3b",border:"1px solid #d8e7de"};
+const red:CSSProperties={...btn,background:"#a52d2d"};
+const th:CSSProperties={textAlign:"left",padding:9,borderBottom:"1px solid #e5e7eb",whiteSpace:"nowrap",color:"#475569"};
+const td:CSSProperties={padding:9,borderBottom:"1px solid #eef2f7",whiteSpace:"nowrap",verticalAlign:"top"};
+const fmt=(v?:string|null)=>v?new Date(v).toLocaleString():"—";
+const naira=(v:any)=>"₦"+Number(v||0).toLocaleString("en-NG");
+function Tag({v}:{v:string}){const x=String(v||"UNKNOWN").toUpperCase();const c=["ACTIVE","SUCCESSFUL","PAID","PASS","COMPLETED"].includes(x)?"#166534":["BLOCKED","SUSPENDED","FAIL","FAILED"].includes(x)?"#991b1b":"#92400e";return <span style={{background:"#f1f5f9",color:c,borderRadius:20,padding:"3px 8px",fontSize:11,fontWeight:700}}>{x}</span>}
 
-const panel: CSSProperties = { background:"#fff", border:"1px solid #e5e7eb", borderRadius:14, padding:18, marginBottom:16 };
-const field: React.CSSProperties = { width:"100%", minWidth:0, padding:"12px 13px", border:"1px solid #cbd5e1", borderRadius:9, background:"#fff", color:"#172033", font:"inherit" };
-const action: React.CSSProperties = { border:0, borderRadius:9, padding:"11px 15px", background:"#145c3b", color:"#fff", fontWeight:700, cursor:"pointer" };
-
-export default function EngrEroAdmin() {
-  const [courses,setCourses]=useState<Course[]>([]);
-  const [lessons,setLessons]=useState<Lesson[]>([]);
-  const [courseId,setCourseId]=useState("");
-  const [lessonId,setLessonId]=useState("");
-  const [payments,setPayments]=useState<Payment[]>([]);
-  const [showPayments,setShowPayments]=useState(false);
-  const [preview,setPreview]=useState<any>(null);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  const [notice,setNotice]=useState("");
-
-  const request=useCallback(async(actionName:string,extra:Record<string,unknown>={})=>{
-    const {data,error:invokeError}=await supabase.functions.invoke("engr-ero-portal",{body:{action:actionName,...extra}});
-    if(invokeError){
-      let message=invokeError.message||"Could not complete the Engr. Ero request.";
-      try { const payload=await (invokeError as any).context?.json?.(); if(payload?.error) message=payload.error; } catch {}
-      throw new Error(message);
-    }
-    if(data?.error) throw new Error(data.error);
-    return data;
-  },[]);
-
-  const loadCourses=useCallback(async()=>{
-    setBusy(true);setError("");setNotice("");
-    try { const d=await request("admin_courses");setCourses(d.courses||[]);setNotice("Courses loaded."); }
-    catch(e){setError(e instanceof Error?e.message:"Could not load courses.");}
-    finally{setBusy(false);}
-  },[request]);
-
-  useEffect(()=>{void loadCourses();},[loadCourses]);
-
-  async function loadLessons(id:string){
-    setCourseId(id);setLessonId("");setLessons([]);setPreview(null);
-    if(!id)return;
-    setBusy(true);setError("");setNotice("");
-    try{const d=await request("admin_lessons",{course_id:id});setLessons(d.lessons||[]);}
-    catch(e){setError(e instanceof Error?e.message:"Could not load lectures.");}
-    finally{setBusy(false);}
-  }
-
-  async function openPreview(){
-    if(!courseId||!lessonId)return;
-    setBusy(true);setError("");setNotice("");setPreview(null);
-    try{const d=await request("admin_preview",{course_id:courseId,lesson_id:lessonId});setPreview(d);setNotice("Lecture preview loaded. Student completion, progress and CBT are not affected.");}
-    catch(e){setError(e instanceof Error?e.message:"Could not open lecture preview.");}
-    finally{setBusy(false);}
-  }
-
-  async function loadPayments(){
-    setBusy(true);setError("");setNotice("");
-    try{const d=await request("admin_access_payments");setPayments(d.payments||[]);setShowPayments(true);setNotice("Loaded "+(d.payments||[]).length+" access payment record(s).");}
-    catch(e){setError(e instanceof Error?e.message:"Could not load access payments.");}
-    finally{setBusy(false);}
-  }
-
-  const buttonDisabled=busy;
-  return <div>
-    <section style={panel}>
-      <div style={{display:"flex",gap:12,alignItems:"center",marginBottom:8}}>
-        <span style={{width:42,height:42,borderRadius:12,display:"grid",placeItems:"center",background:"#e8f4ee",color:"#145c3b"}}><BookOpen size={22}/></span>
-        <div><h2 style={{margin:"0 0 3px",fontSize:20}}>Engr. Ero Learning Centre</h2><p style={{margin:0,color:"#64748b",fontSize:13}}>Native Sabi Super Admin workspace · Lecturer administration</p></div>
-      </div>
-      <div style={{display:"flex",gap:9,alignItems:"flex-start",padding:12,borderRadius:10,background:"#f0f8f3",color:"#28543c",fontSize:13,lineHeight:1.5,marginTop:14}}>
-        <ShieldCheck size={18} style={{flexShrink:0,marginTop:1}}/>
-        <span>Access is authenticated with your existing Sabi Super Admin session. No separate lecturer login is required. Student registration, restricted-student access and the separate ₦1,000 CBT payment flow are not changed here.</span>
-      </div>
-    </section>
-
-    {(error||notice)&&<div role="status" style={{...panel,padding:12,marginBottom:14,borderColor:error?"#fecaca":"#bbf7d0",background:error?"#fef2f2":"#f0fdf4",color:error?"#991b1b":"#166534"}}>{error||notice}</div>}
-
-    <section style={panel}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-        <div><h3 style={{margin:"0 0 4px"}}>Course and lecture preview</h3><p style={{margin:0,color:"#64748b",fontSize:13}}>Preview published classroom material without changing student progress.</p></div>
-        <button type="button" style={{...action,background:"#eef4f0",color:"#145c3b"}} disabled={buttonDisabled} onClick={()=>void loadCourses()}><RefreshCw size={15} style={{verticalAlign:"middle",marginRight:6}}/>Refresh</button>
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,230px),1fr))",gap:12,marginTop:16}}>
-        <label style={{fontSize:13,fontWeight:700}}>Select course
-          <select value={courseId} onChange={e=>void loadLessons(e.target.value)} style={{...field,display:"block",marginTop:7}}><option value="">Choose a course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.course_code} — {c.course_name}</option>)}</select>
-        </label>
-        <label style={{fontSize:13,fontWeight:700}}>Select lecture
-          <select value={lessonId} onChange={e=>{setLessonId(e.target.value);setPreview(null);}} disabled={!courseId||busy} style={{...field,display:"block",marginTop:7}}><option value="">Choose a lecture</option>{lessons.map(l=><option key={l.id} value={l.id}>{l.order}. {l.title}</option>)}</select>
-        </label>
-      </div>
-      <button type="button" style={{...action,marginTop:8,opacity:!courseId||!lessonId||busy ? .55 : 1}} disabled={!courseId||!lessonId||busy} onClick={()=>void openPreview()}>{busy?"Please wait…":"Preview lecture"}</button>
-    </section>
-
-    <section style={panel}>
-      <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}><CreditCard size={20} color="#145c3b"/><h3 style={{margin:0}}>One-time classroom access payments</h3></div>
-      <p style={{margin:"4px 0 12px",color:"#64748b",fontSize:13}}>Read-only payment records for restricted 400-level ELA401 students and their ₦2,000 classroom access fee. Verified payments update access through the existing backend.</p>
-      <button type="button" style={action} disabled={buttonDisabled} onClick={()=>void loadPayments()}>{busy?"Loading…":"View access payment records"}</button>
-      {showPayments&&<div style={{overflowX:"auto",marginTop:14}}>
-        <table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:760}}>
-          <thead><tr>{["Student","Matric no.","Department","Course","Amount","Status","Reference","Paid at"].map(h=><th key={h} style={{textAlign:"left",padding:9,borderBottom:"1px solid #e5e7eb"}}>{h}</th>)}</tr></thead>
-          <tbody>{payments.map((p,i)=><tr key={p.id||p.reference||i}>{[
-            p.students?.name||p.metadata?.student_name||"—",p.students?.matric_number||p.metadata?.matric_number||"—",p.students?.department||"—",p.courses?.course_code||"ELA401","₦"+Number(p.amount_ngn||0).toLocaleString("en-NG"),p.status||"—",p.reference||"—",p.paid_at?new Date(p.paid_at).toLocaleString():"—"
-          ].map((v,j)=><td key={j} style={{padding:9,borderBottom:"1px solid #eef2f7",whiteSpace:"nowrap"}}>{v}</td>)}</tr>)}</tbody>
-        </table>
-        {!payments.length&&<p style={{color:"#64748b"}}>No access payment records yet.</p>}
-      </div>}
-    </section>
-
-    {preview&&<section style={panel}>
-      <div style={{color:"#64748b",fontSize:12}}>{preview.course?.course_code||""} · Lecture {preview.order} of {preview.total}</div>
-      <h3 style={{margin:"7px 0"}}>{preview.lesson?.title||"Lecture preview"}</h3>
-      {preview.lesson?.duration&&<p style={{color:"#64748b",fontSize:13}}>{preview.lesson.duration}</p>}
-      {preview.presentation_html?<iframe title="Lecture presentation preview" sandbox="allow-scripts allow-forms allow-modals" referrerPolicy="no-referrer" srcDoc={preview.presentation_html} style={{width:"100%",height:"70vh",minHeight:480,border:"1px solid #dce5df",borderRadius:12,background:"#fff"}}/>:<>
-        {preview.lesson?.objectives&&<p>{preview.lesson.objectives}</p>}
-        {(preview.sections||[]).map((s:any,i:number)=><div key={s.id||i} style={{padding:"14px 0",borderTop:"1px solid #e5e7eb"}}><h4 style={{margin:"0 0 8px"}}>{s.title}</h4><div style={{whiteSpace:"pre-wrap",lineHeight:1.7}}>{s.content}</div></div>)}
-        {(preview.media||[]).map((m:any,i:number)=><div key={m.id||i} style={{padding:"12px 0",borderTop:"1px solid #e5e7eb"}}>{m.file_url&&<img src={m.file_url} alt="" style={{maxWidth:"100%",borderRadius:10}}/>}<p>{m.caption||m.description||""}</p></div>)}
-      </>}
-      <p style={{fontSize:12,color:"#64748b",marginBottom:0}}>Preview mode: lesson completion, student progress and CBT are disabled.</p>
-    </section>}
-  </div>;
+export default function EngrEroAdmin(){
+ const [tab,setTab]=useState<Tab>("students"),[courses,setCourses]=useState<Course[]>([]),[students,setStudents]=useState<Student[]>([]);
+ const [detail,setDetail]=useState<any>(null),[selected,setSelected]=useState<string[]>([]),[courseFilter,setCourseFilter]=useState("");
+ const [level,setLevel]=useState(""),[dept,setDept]=useState(""),[accessFilter,setAccessFilter]=useState("ALL"),[search,setSearch]=useState("");
+ const [results,setResults]=useState<any>({attempts:[],cbt_payments:[],classroom_access_payments:[]}),[activity,setActivity]=useState<any[]>([]);
+ const [courseId,setCourseId]=useState(""),[lessonId,setLessonId]=useState(""),[lessons,setLessons]=useState<any[]>([]),[preview,setPreview]=useState<any>(null);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const request=useCallback(async(action:string,extra:Record<string,unknown>={})=>{const {data,error:e}=await supabase.functions.invoke("engr-ero-portal",{body:{action,...extra}});if(e){let m=e.message||"Request failed";try{const p=await (e as any).context?.json?.();if(p?.error)m=p.error;}catch{}throw new Error(m);}if(data?.error)throw new Error(data.error);return data;},[]);
+ const loadCourses=useCallback(async()=>{const d=await request("admin_courses");setCourses(d.courses||[]);if(!courseId&&d.courses?.length)setCourseId((d.courses.find((x:Course)=>x.course_code==="ELA401")||d.courses[0]).id);},[request,courseId]);
+ const loadStudents=useCallback(async()=>{setBusy(true);setError("");try{const d=await request("admin_students");setStudents(d.students||[]);setCourses(d.courses||[]);setSelected([]);setNotice("Student records refreshed.");}catch(e){setError(e instanceof Error?e.message:"Could not load students.");}finally{setBusy(false);}},[request]);
+ const loadResults=useCallback(async()=>{setBusy(true);setError("");try{const d=await request("admin_results");setResults({attempts:d.attempts||[],cbt_payments:d.cbt_payments||[],classroom_access_payments:d.classroom_access_payments||[]});setNotice("Results and payment records refreshed.");}catch(e){setError(e instanceof Error?e.message:"Could not load results.");}finally{setBusy(false);}},[request]);
+ const loadActivity=useCallback(async()=>{setBusy(true);setError("");try{const d=await request("admin_activity");setActivity(d.activity||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load activity.");}finally{setBusy(false);}},[request]);
+ useEffect(()=>{void loadCourses();void loadStudents();},[]);
+ useEffect(()=>{if(tab==="results")void loadResults();if(tab==="activity")void loadActivity();},[tab]);
+ async function openStudent(id:string){setBusy(true);setError("");try{setDetail(await request("admin_student_detail",{student_id:id}));}catch(e){setError(e instanceof Error?e.message:"Could not load student record.");}finally{setBusy(false);}}
+ async function batch(mode:"BLOCK"|"UNBLOCK"){if(!courseFilter||!selected.length)return;if(!window.confirm((mode==="BLOCK"?"Block ":"Unblock ")+selected.length+" selected student(s) for "+(courses.find(c=>c.id===courseFilter)?.course_code||"this course")+"?"))return;setBusy(true);setError("");try{const d=await request("admin_bulk_access",{course_id:courseFilter,student_ids:selected,mode});setNotice((mode==="BLOCK"?"Blocked ":"Unblocked ")+d.affected+" students. "+(d.skipped||0)+" skipped.");await loadStudents();}catch(e){setError(e instanceof Error?e.message:"Could not update access.");}finally{setBusy(false);}}
+ async function saveStudent(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!detail?.student)return;const f=new FormData(e.currentTarget);setBusy(true);setError("");try{const d=await request("admin_update_student",{student_id:detail.student.id,name:f.get("name"),matric_number:f.get("matric_number"),department:f.get("department"),level:f.get("level"),phone:f.get("phone"),serial_number:f.get("serial_number")});setDetail({...detail,student:d.student});setNotice("Student details saved and audit logged.");await loadStudents();}catch(e){setError(e instanceof Error?e.message:"Could not save student.");}finally{setBusy(false);}}
+ async function saveScore(a:any,score:string,total:string){setBusy(true);setError("");try{await request("admin_update_score",{attempt_id:a.id,score:Number(score),total_marks:Number(total)});setNotice("Score corrected and audit logged.");await openStudent(detail.student.id);if(tab==="results")await loadResults();}catch(e){setError(e instanceof Error?e.message:"Could not update score.");}finally{setBusy(false);}}
+ async function loadLessons(id:string){setCourseId(id);setLessonId("");setLessons([]);setPreview(null);if(!id)return;setBusy(true);setError("");try{const d=await request("admin_lessons",{course_id:id});setLessons(d.lessons||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load lectures.");}finally{setBusy(false);}}
+ async function openPreview(){setBusy(true);setError("");try{setPreview(await request("admin_preview",{course_id:courseId,lesson_id:lessonId}));}catch(e){setError(e instanceof Error?e.message:"Could not preview lecture.");}finally{setBusy(false);}}
+ const filtered=useMemo(()=>students.filter(s=>{const txt=[s.name,s.matric_number,s.phone,s.serial_number].join(" ").toLowerCase();if(search&&!txt.includes(search.toLowerCase()))return false;if(level&&String(s.level)!==level)return false;if(dept&&s.department!==dept)return false;if(courseFilter&&!(s.enrollments||[]).some(e=>e.course_id===courseFilter))return false;if(accessFilter!=="ALL"){const a=(s.course_access||[]).find(x=>x.course_id===courseFilter),e=(s.enrollments||[]).find(x=>x.course_id===courseFilter),st=String(a?.access_status||e?.status||"").toUpperCase();if(accessFilter==="BLOCKED"&&!["BLOCKED","SUSPENDED"].includes(st))return false;if(accessFilter==="ACTIVE"&&st!=="ACTIVE")return false;if(accessFilter==="COMPLETED"&&!e?.completed_at)return false;}return true;}),[students,search,level,dept,courseFilter,accessFilter]);
+ const departments=Array.from(new Set(students.map(s=>s.department).filter(Boolean))) as string[];
+ const blocked=filtered.filter(s=>{const a=(s.course_access||[]).find(x=>x.course_id===courseFilter),e=(s.enrollments||[]).find(x=>x.course_id===courseFilter);return ["BLOCKED","SUSPENDED"].includes(String(a?.access_status||e?.status||"").toUpperCase());}).length;
+ const active=filtered.length-blocked,completed=filtered.filter(s=>(s.enrollments||[]).some(e=>e.course_id===courseFilter&&e.completed_at)).length;
+ const nav:[Tab,string,any][]=[["students","Students & Access",Users],["results","CBT, Scores & Payments",CreditCard],["preview","Classroom & Lectures",BookOpen],["activity","Admin Activity",Activity]];
+ return <div>
+  <section style={panel}><div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><span style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",background:"#e8f4ee",color:"#145c3b"}}><GraduationCap size={23}/></span><div><h2 style={{margin:"0 0 3px",fontSize:21}}>Engr. Ero Learning Centre</h2><p style={{margin:0,color:"#64748b",fontSize:13}}>Full student administration · Sabi Super Admin</p></div><button style={{...soft,marginLeft:"auto"}} disabled={busy} onClick={()=>tab==="students"?void loadStudents():tab==="results"?void loadResults():tab==="activity"?void loadActivity():void loadCourses()}><RefreshCw size={14} style={{verticalAlign:"middle",marginRight:5}}/>Refresh</button></div><div style={{display:"flex",gap:8,padding:12,marginTop:13,borderRadius:10,background:"#f0f8f3",color:"#28543c",fontSize:13,lineHeight:1.5}}><ShieldCheck size={18}/>Authorized admin controls. Batch access applies to the selected course. Student edits, score corrections and access changes are audit logged. CBT ₦1,000 and classroom access ₦2,000 remain separate.</div></section>
+  {(error||notice)&&<div style={{...panel,padding:12,borderColor:error?"#fecaca":"#bbf7d0",background:error?"#fef2f2":"#f0fdf4",color:error?"#991b1b":"#166534"}}>{error||notice}</div>}
+  <div style={{display:"flex",gap:7,overflowX:"auto",marginBottom:12}}>{nav.map(([id,label,Icon])=><button key={id} style={{...soft,whiteSpace:"nowrap",background:tab===id?"#145c3b":"#eef4f0",color:tab===id?"white":"#145c3b"}} onClick={()=>setTab(id)}><Icon size={14} style={{verticalAlign:"middle",marginRight:5}}/>{label}</button>)}</div>
+  {tab==="students"&&<>
+   <section style={panel}><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10}}>
+    <label style={{fontSize:12,fontWeight:700}}>Course<select value={courseFilter} onChange={e=>{setCourseFilter(e.target.value);setSelected([]);}} style={{...field,display:"block",marginTop:5}}><option value="">All courses</option>{courses.map(c=><option key={c.id} value={c.id}>{c.course_code} — {c.course_name}</option>)}</select></label>
+    <label style={{fontSize:12,fontWeight:700}}>Search<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name, matric, phone, serial" style={{...field,display:"block",marginTop:5}}/></label>
+    <label style={{fontSize:12,fontWeight:700}}>Level<select value={level} onChange={e=>setLevel(e.target.value)} style={{...field,display:"block",marginTop:5}}><option value="">All levels</option><option value="300">300 Level</option><option value="400">400 Level</option></select></label>
+    <label style={{fontSize:12,fontWeight:700}}>Department<select value={dept} onChange={e=>setDept(e.target.value)} style={{...field,display:"block",marginTop:5}}><option value="">All departments</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</select></label>
+    <label style={{fontSize:12,fontWeight:700}}>Status<select value={accessFilter} onChange={e=>setAccessFilter(e.target.value)} style={{...field,display:"block",marginTop:5}}><option value="ALL">All students</option><option value="ACTIVE">Active</option><option value="BLOCKED">Blocked</option><option value="COMPLETED">Completed</option></select></label>
+   </div></section>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:9,marginBottom:13}}>{[["Students",filtered.length],["Active",active],["Blocked",blocked],["Completed",completed]].map(([k,v])=><div key={String(k)} style={{...panel,margin:0,padding:12}}><div style={{fontSize:12,color:"#64748b"}}>{k}</div><b style={{fontSize:23}}>{v}</b></div>)}</div>
+   <section style={panel}><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:12}}><b>{selected.length} selected</b><button style={red} disabled={busy||!selected.length||!courseFilter} onClick={()=>void batch("BLOCK")}><Lock size={14} style={{verticalAlign:"middle",marginRight:4}}/>Batch block</button><button style={soft} disabled={busy||!selected.length||!courseFilter} onClick={()=>void batch("UNBLOCK")}><Unlock size={14} style={{verticalAlign:"middle",marginRight:4}}/>Batch unblock</button><span style={{fontSize:12,color:"#64748b"}}>Choose a course to activate batch actions.</span></div>
+    <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:850}}><thead><tr><th style={th}><input type="checkbox" checked={filtered.length>0&&filtered.every(s=>selected.includes(s.id))} onChange={e=>setSelected(e.target.checked?Array.from(new Set([...selected,...filtered.map(s=>s.id)])):selected.filter(id=>!filtered.some(s=>s.id===id)))}/></th>{["Student","Matric","Department","Level","Serial","Access","Class progress",""].map(x=><th style={th} key={x}>{x}</th>)}</tr></thead><tbody>{filtered.map(s=>{const e=(s.enrollments||[]).find(x=>!courseFilter||x.course_id===courseFilter),a=(s.course_access||[]).find(x=>!courseFilter||x.course_id===courseFilter),st=String(a?.access_status||e?.status||s.status||"ACTIVE");return <tr key={s.id}><td style={td}><input type="checkbox" checked={selected.includes(s.id)} onChange={ev=>setSelected(ev.target.checked?[...selected,s.id]:selected.filter(x=>x!==s.id))}/></td><td style={td}><b>{s.name}</b><div style={{color:"#64748b"}}>{s.phone||"No phone"}</div></td><td style={td}>{s.matric_number}</td><td style={td}>{s.department||"—"}</td><td style={td}>{s.level||"—"}</td><td style={td}>{s.serial_number||"—"}</td><td style={td}><Tag v={st}/></td><td style={td}>{e?.completed_at?"Completed":e?.progress&&Object.keys(e.progress||{}).length?"Progress recorded":"No activity recorded"}</td><td style={td}><button style={soft} disabled={busy} onClick={()=>void openStudent(s.id)}>View</button></td></tr>;})}</tbody></table>{!filtered.length&&<p style={{color:"#64748b"}}>No matching student records.</p>}</div>
+   </section>
+   {detail&&<section style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><div><h3 style={{margin:"0 0 3px"}}>{detail.student.name}</h3><p style={{margin:"0 0 12px",fontSize:12,color:"#64748b"}}>{detail.student.matric_number} · {detail.student.department} · {detail.student.level} Level</p></div><button style={soft} onClick={()=>setDetail(null)}>Close record</button></div>
+    <form onSubmit={saveStudent} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:9}}>{[["name","Full name"],["matric_number","Matric number"],["department","Department"],["level","Level"],["phone","Phone"],["serial_number","Serial number"]].map(([n,l])=><label key={n} style={{fontSize:12,fontWeight:700}}>{l}<input name={n} defaultValue={detail.student[n]||""} style={{...field,display:"block",marginTop:4}}/></label>)}<button style={btn} type="submit" disabled={busy}>Save student corrections</button></form>
+    <h4>Course access and class progress</h4><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}><thead><tr>{["Course","Enrollment","Access","Started","Completed","Access expiry"].map(x=><th style={th} key={x}>{x}</th>)}</tr></thead><tbody>{(detail.enrollments||[]).map((e:any)=><tr key={e.id}><td style={td}>{e.course?.course_code||"—"}</td><td style={td}><Tag v={e.status}/></td><td style={td}><Tag v={(detail.access||[]).find((a:any)=>a.course_id===e.course_id)?.access_status||"—"}/></td><td style={td}>{fmt(e.web_access_started_at||e.started_at)}</td><td style={td}>{fmt(e.completed_at)}</td><td style={td}>{fmt(e.web_access_expires_at)}</td></tr>)}</tbody></table></div>
+    <h4>Lecture/video progress</h4><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}><thead><tr>{["Lecture","Progress","Position","Last watched","Completed"].map(x=><th style={th} key={x}>{x}</th>)}</tr></thead><tbody>{(detail.video_progress||[]).map((v:any)=><tr key={v.id}><td style={td}>{v.lesson?.title||"Lecture"}</td><td style={td}>{Number(v.progress_percent||0).toFixed(1)}%</td><td style={td}>{Math.floor(Number(v.position_seconds||0)/60)} / {Math.ceil(Number(v.duration_seconds||0)/60)} min</td><td style={td}>{fmt(v.last_watched_at)}</td><td style={td}>{fmt(v.completed_at)}</td></tr>)}</tbody></table>{!detail.video_progress?.length&&<p>No video activity recorded.</p>}</div>
+    <h4>CBT attempts and score corrections</h4>{(detail.attempts||[]).map((a:any)=><ScoreEditor key={a.id} a={a} busy={busy} onSave={saveScore}/>)}{!detail.attempts?.length&&<p>No CBT attempts recorded.</p>}
+    <h4>CBT payments — ₦1,000</h4><PaymentTable rows={detail.cbt_payments||[]} amount="amount"/>
+    <h4>Classroom access payments — ₦2,000</h4><PaymentTable rows={detail.classroom_access_payments||[]} amount="amount_ngn"/>
+    <h4>Attendance</h4><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}><thead><tr>{["Course","Session","Date","Status"].map(x=><th style={th} key={x}>{x}</th>)}</tr></thead><tbody>{(detail.attendance||[]).map((a:any)=><tr key={a.id}><td style={td}>{a.course?.course_code||"—"}</td><td style={td}>{a.session_label||"Class"}</td><td style={td}>{a.session_date||a.attendance_date||"—"}</td><td style={td}><Tag v={a.status}/></td></tr>)}</tbody></table></div>
+   </section>}
+  </>}
+  {tab==="results"&&<><section style={panel}><h3>CBT results and payment monitoring</h3><p style={{fontSize:13,color:"#64748b"}}>CBT ₦1,000 and restricted classroom access ₦2,000 are displayed separately.</p><div style={{display:"flex",gap:20,flexWrap:"wrap"}}><b>{results.attempts.length} CBT attempts</b><b>{results.attempts.filter((a:any)=>a.submitted_at).length} submitted</b><b>{results.cbt_payments.filter((p:any)=>p.status==="SUCCESSFUL").length} successful CBT payments</b><b>{results.classroom_access_payments.length} classroom access payments</b></div></section>
+   <section style={panel}><h3>CBT scores</h3><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:700}}><thead><tr>{["Student","Matric","Course","Score","Percent","Result","Submitted",""].map(x=><th style={th} key={x}>{x}</th>)}</tr></thead><tbody>{results.attempts.map((a:any)=><tr key={a.id}><td style={td}>{a.student?.name||"—"}</td><td style={td}>{a.student?.matric_number||"—"}</td><td style={td}>{a.course?.course_code||"—"}</td><td style={td}>{a.score||0}/{a.total_marks||a.total_questions||"—"}</td><td style={td}>{Number(a.percentage||0).toFixed(1)}%</td><td style={td}><Tag v={a.pass_status||"PENDING"}/></td><td style={td}>{fmt(a.submitted_at)}</td><td style={td}><button style={soft} onClick={()=>{setTab("students");void openStudent(a.student_id);}}>View / correct</button></td></tr>)}</tbody></table></div></section>
+   <section style={panel}><h3>CBT payments — ₦1,000</h3><PaymentTable rows={results.cbt_payments} amount="amount"/></section><section style={panel}><h3>Restricted classroom access — ₦2,000</h3><PaymentTable rows={results.classroom_access_payments} amount="amount_ngn"/></section></>}
+  {tab==="preview"&&<><section style={panel}><h3>Course and lecture preview</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:10}}><label>Course<select value={courseId} onChange={e=>void loadLessons(e.target.value)} style={{...field,display:"block",marginTop:5}}><option value="">Select course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.course_code} — {c.course_name}</option>)}</select></label><label>Lecture<select value={lessonId} onChange={e=>setLessonId(e.target.value)} style={{...field,display:"block",marginTop:5}}><option value="">Select lecture</option>{lessons.map(l=><option key={l.id} value={l.id}>{l.order}. {l.title}</option>)}</select></label></div><button style={{...btn,marginTop:10}} disabled={!courseId||!lessonId||busy} onClick={()=>void openPreview()}>Preview lecture</button></section>{preview&&<section style={panel}><small>{preview.course?.course_code} · Lecture {preview.order} of {preview.total}</small><h3>{preview.lesson?.title}</h3>{preview.presentation_html?<iframe title="Lecture preview" sandbox="allow-scripts allow-forms allow-modals" referrerPolicy="no-referrer" srcDoc={preview.presentation_html} style={{width:"100%",height:"70vh",minHeight:460,border:"1px solid #dce5df",borderRadius:12}}/>:<>{(preview.sections||[]).map((s:any)=><div key={s.id} style={{padding:"12px 0",borderTop:"1px solid #e5e7eb"}}><h4>{s.title}</h4><div style={{whiteSpace:"pre-wrap",lineHeight:1.7}}>{s.content}</div></div>)}</>}</section>}</>}
+  {tab==="activity"&&<section style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:10}}><h3>Engr. Ero admin audit trail</h3><button style={soft} onClick={()=>void loadActivity()}>Refresh</button></div><p style={{fontSize:13,color:"#64748b"}}>Batch block/unblock, profile edits and score corrections.</p><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}><thead><tr>{["Date","Admin","Action","Record","Details"].map(x=><th style={th} key={x}>{x}</th>)}</tr></thead><tbody>{activity.map(a=><tr key={a.id}><td style={td}>{fmt(a.created_at)}</td><td style={td}>{a.admin_user}</td><td style={td}>{a.action}</td><td style={td}>{a.entity} · {String(a.entity_id).slice(0,10)}</td><td style={{...td,whiteSpace:"normal"}}>{JSON.stringify(a.metadata||{})}</td></tr>)}</tbody></table>{!activity.length&&<p>No admin changes recorded yet.</p>}</div></section>}
+ </div>;
 }
+function ScoreEditor({a,busy,onSave}:{a:any;busy:boolean;onSave:(a:any,s:string,t:string)=>void}){const [score,setScore]=useState(String(a.score??0)),[total,setTotal]=useState(String(a.total_marks||a.total_questions||50));return <div style={{border:"1px solid #e5e7eb",borderRadius:10,padding:11,marginBottom:8}}><b>{a.course?.course_code||"CBT"} · {a.pass_status||"Not graded"}</b><div style={{fontSize:12,color:"#64748b",margin:"4px 0 8px"}}>Current {a.score??0}/{a.total_marks||a.total_questions||50} · {Number(a.percentage||0).toFixed(1)}% · {fmt(a.submitted_at||a.created_at)}</div><div style={{display:"flex",gap:8,alignItems:"end",flexWrap:"wrap"}}><label style={{fontSize:12}}>Correct score<input type="number" min="0" value={score} onChange={e=>setScore(e.target.value)} style={{...field,width:100,display:"block"}}/></label><label style={{fontSize:12}}>Total marks<input type="number" min="1" value={total} onChange={e=>setTotal(e.target.value)} style={{...field,width:100,display:"block"}}/></label><button style={btn} disabled={busy||!a.submitted_at} onClick={()=>onSave(a,score,total)}>Save score correction</button>{!a.submitted_at&&<small>Unsubmitted attempt cannot be corrected.</small>}</div></div>}
+function PaymentTable({rows,amount}:{rows:any[];amount:string}){return <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:550}}><thead><tr>{["Student","Course","Amount","Status","Reference","Date"].map(x=><th style={th} key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(p=><tr key={p.id}><td style={td}>{p.student?.name||"Student record"}</td><td style={td}>{p.course?.course_code||"—"}</td><td style={td}>{naira(p[amount])}</td><td style={td}><Tag v={p.status}/></td><td style={td}>{p.reference}</td><td style={td}>{fmt(p.paid_at||p.created_at)}</td></tr>)}</tbody></table>{!rows.length&&<p style={{color:"#64748b"}}>No payment records found.</p>}</div>}
