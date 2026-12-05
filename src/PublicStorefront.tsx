@@ -287,7 +287,7 @@ export default function PublicStorefront() {
         .sabi-store-card-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; line-height:1.35; min-height:2.7em; }
       `}</style>
       <header className="sabi-store-header sabi-store-layout" style={styles.header}>
-        <a href="/" style={styles.brand}><img src={LOGO_URL} alt="Sabi by XTOP" style={styles.brandImg}/><span><strong>Sabi</strong><small>BUSINESS WEBSITE</small></span></a>
+        <a href="/" style={styles.brand}>{store.business_logo ? <img src={store.business_logo} alt={store.business_name} style={styles.brandImg}/> : <span style={{ ...styles.storeLogoPlaceholder, width: 42, height: 42, minWidth: 42, minHeight: 42, maxWidth: 42, maxHeight: 42, flex: "0 0 42px", borderRadius: 10, background: brandColor }}><Store size={20} color="#fff"/></span>}<span><strong>{store.business_name}</strong><small>OFFICIAL WEBSITE</small></span></a>
         <div style={styles.headerRight}>
           <a href="/" className="sabi-store-back" style={styles.back}><ArrowLeft size={15}/> Back to shop</a>
           <a href="/?cart=1" aria-label={`Open cart, ${cartCount} items`} style={styles.cartLink}><ShoppingCart size={19}/><span>Cart</span>{cartCount > 0 && <b style={styles.cartBadge}>{cartCount > 99 ? "99+" : cartCount}</b>}</a>
