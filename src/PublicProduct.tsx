@@ -252,7 +252,7 @@ export default function PublicProduct() {
     const productPrice = money(Number(product.product_price || 0));
     const stockSummary = Number(product.product_stock || 0) > 0 ? "In stock and available to order." : "Currently out of stock.";
     const description = [
-      `Shop ${product.product_name} from ${product.business_name} on Sabi Discover.`,
+      `Shop ${product.product_name} from ${product.business_name} on the business website.`,
       productSummary,
       `Price: ${productPrice}.`,
       stockSummary
@@ -274,7 +274,7 @@ export default function PublicProduct() {
     setMeta('meta[property="og:title"]', "og:title", title);
     setMeta('meta[property="og:description"]', "og:description", description);
     setMeta('meta[property="og:url"]', "og:url", pageUrl);
-    setMeta('meta[property="og:site_name"]', "og:site_name", "Sabi Discover");
+    setMeta('meta[property="og:site_name"]', "og:site_name", product.business_name);
     setMeta('meta[property="product:price:amount"]', "product:price:amount", Number(product.product_price || 0).toFixed(2));
     setMeta('meta[property="product:price:currency"]', "product:price:currency", "NGN");
     setMeta('meta[property="og:image"]', "og:image", product.product_image_url || "https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png");
@@ -320,7 +320,7 @@ export default function PublicProduct() {
     const url = `https://${product.business_slug}.sabibyxtop.com.ng/share/product/${encodeURIComponent(product.product_id)}`;
     const shareData = {
       title: product.product_name,
-      text: `Check out ${product.product_name} from ${product.business_name} on Sabi Discover.`,
+      text: `Check out ${product.product_name} from ${product.business_name} on the business website.`,
       url
     };
     try {
@@ -510,7 +510,7 @@ export default function PublicProduct() {
       <header style={styles.header}>
         <a href="/" style={styles.brand}>
           <img src="https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png" alt="Sabi by XTOP" style={styles.logo} />
-          <span><strong style={{display:"block",fontSize:18,color:"#176b4b"}}>Sabi</strong><small style={{fontSize:9,letterSpacing:1.2,color:"#64748b"}}>DISCOVER</small></span>
+          <span><strong style={{display:"block",fontSize:16,color:"#176b4b"}}>{product.business_name}</strong><small style={{fontSize:9,letterSpacing:1.2,color:"#64748b"}}>OFFICIAL WEBSITE</small></span>
         </a>
 
         <div style={styles.headerActions}>
@@ -523,7 +523,7 @@ export default function PublicProduct() {
       </header>
 
       <nav aria-label="Breadcrumb" style={{width:"min(100% - 32px,1200px)",boxSizing:"border-box",padding:"0 0",margin:"18px auto 12px",fontSize:12,color:"#64748b",display:"flex",alignItems:"center",gap:4,flexWrap:"wrap",minWidth:0}}>
-        <a href="/" style={{color:"#176b4b",textDecoration:"none",fontWeight:600}}>Sabi Discover</a>
+        <a href="/" style={{color:"#176b4b",textDecoration:"none",fontWeight:600}}>Business website</a>
         <span>›</span>
         <a href={`https://${product.business_slug}.sabibyxtop.com.ng/`} style={{color:"#176b4b",textDecoration:"none",fontWeight:600}}>{product.business_name}</a>
         {product.product_category && product.product_category.trim().toLowerCase() !== product.product_name.trim().toLowerCase() && <><span>›</span><span>{product.product_category}</span></>}
@@ -829,7 +829,7 @@ export default function PublicProduct() {
 
       <section style={{width:"min(100% - 32px,1200px)",margin:"0 auto 28px",background:"#fff",border:"1px solid #e5e7eb",borderRadius:10,padding:20,boxSizing:"border-box"}}>
         <h2 style={{fontSize:18,margin:"0 0 12px"}}>About this product</h2>
-        <p style={{fontSize:14,lineHeight:1.7,color:"#526b5d",margin:0,whiteSpace:"pre-line"}}>{displayDescription || `Buy ${product.product_name} from ${product.business_name} on Sabi Discover.`}</p>
+        <p style={{fontSize:14,lineHeight:1.7,color:"#526b5d",margin:0,whiteSpace:"pre-line"}}>{displayDescription || `Buy ${product.product_name} from ${product.business_name} on the business website.`}</p>
         <p style={{fontSize:12,color:"#64748b",margin:"12px 0 0"}}>Product information provided by the seller. Contact the merchant for more details.</p>
       </section>
 
@@ -850,8 +850,8 @@ export default function PublicProduct() {
               <small style={{color:"#94a3b8"}}>{new Date(review.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"})}</small></div>
             {review.review_text && <p style={{fontSize:13,lineHeight:1.65,color:"#526b5d",margin:"8px 0 0",whiteSpace:"pre-wrap"}}>{review.review_text}</p>}</article>) : <p style={{margin:0,padding:14,background:"#f7faf8",borderRadius:9,fontSize:13,color:"#64748b"}}>No seller reviews yet. Reviews from verified, completed orders will appear here.</p>}
         </div>
-        <p style={{margin:"16px 0 0",paddingTop:13,borderTop:"1px solid #edf1ee",fontSize:12,lineHeight:1.6,color:"#64748b"}}>Only customers with a paid and completed order can submit a seller rating. Sign in to your Sabi Discover customer account and open your order reviews after delivery.</p>
-        <a href="/" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",marginTop:10,minHeight:40,padding:"0 15px",borderRadius:8,background:"#176b4b",color:"#fff",fontSize:12,fontWeight:800,textDecoration:"none"}}>Go to Sabi Discover</a>
+        <p style={{margin:"16px 0 0",paddingTop:13,borderTop:"1px solid #edf1ee",fontSize:12,lineHeight:1.6,color:"#64748b"}}>Only customers with a paid and completed order can submit a seller rating. Sign in to your customer account and open your order reviews after delivery.</p>
+        <a href="/" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",marginTop:10,minHeight:40,padding:"0 15px",borderRadius:8,background:"#176b4b",color:"#fff",fontSize:12,fontWeight:800,textDecoration:"none"}}>Return to business website</a>
       </section>
       <footer style={styles.pageFooter}>
         <span>© {new Date().getFullYear()} {product.business_name}</span>
