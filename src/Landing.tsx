@@ -43,7 +43,8 @@ function getVideoEmbed(url: string) {
 }
 
 const benefits = [
-  { icon: Bot, title: "An AI sales assistant for every shop", body: "Every merchant gets an AI assistant that understands its published products, answers customer questions and recommends suitable items." },
+  { icon: Store, title: "Your own business website", body: "Every merchant gets a branded landing page, online storefront and direct website link to share with customers." },
+  { icon: Bot, title: "A dedicated AI sales assistant", body: "Your business gets an AI assistant that understands its published products, answers customer questions and recommends suitable items." },
   { icon: ShoppingBag, title: "A product catalogue customers can browse", body: "Show clear product photos, prices and availability, and let customers ask the shop’s AI assistant for product details." },
   { icon: CreditCard, title: "Payments and orders in one workspace", body: "Accept supported online payments, review order records and offer pay-on-delivery when your business has enabled it." },
   { icon: BarChart3, title: "A dashboard that keeps you organised", body: "Manage products, follow customer orders and keep important business details easier to find."
@@ -52,8 +53,8 @@ const benefits = [
 
 const steps = [
   ["01", "Create your merchant account", "Set up your Sabi dashboard and business details. Start on the free Starter plan or choose a paid plan for a larger monthly AI allowance."],
-  ["02", "Add your products", "Upload product names, photos, prices and stock. You can prepare your shop before WhatsApp is connected."],
-  ["03", "Connect WhatsApp (optional)", "Add the optional WhatsApp integration only if you want it. Your AI shop assistant and web checkout work without it."]
+  ["02", "Build your website and add products", "Set up your branded business page, then upload product names, photos, prices and stock to your online storefront."],
+  ["03", "Share your website and let AI assist", "Customers visit your own website, browse your products and chat with your dedicated AI assistant. WhatsApp is optional."]
 ];
 
 const faqs = [
@@ -109,7 +110,7 @@ export default function Landing() {
           <p className="lp-hero-lead">
             You work hard to find customers. You post on Facebook, reply to messages,
             send prices, confirm orders and chase delivery details. Sabi by XTOP helps
-            bring product discovery, intelligent recommendations, product questions and orders into one simple web-based shopping experience. Every merchant gets an AI shop assistant trained on its published catalogue. WhatsApp is optional.
+            give every merchant a branded business landing page, online storefront and dedicated AI assistant. Customers can browse the catalogue, ask product questions and place orders on the merchant’s own website. WhatsApp is optional.
           </p>
           <div className="lp-hero-actions">
             <a className="lp-button lp-button-primary" href={DASHBOARD_SIGNUP_URL}>Register your business <ArrowRight size={18} /></a>
