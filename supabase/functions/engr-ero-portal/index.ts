@@ -88,6 +88,19 @@ async function requireSession(body: any) {
   }
   const completedLessonReadAllowed = isEla401Classroom && body.action === "lesson";
   if (error || !data) throw new Error("Your secure classroom session has expired or is not valid. Reopen the Engr. Ero classroom on this device.");
+  if (data.purpose === "EXAM" && data.student_id && data.course_id) {
+    const [{ data: examEnrollment, error: examEnrollmentError }, { data: examAccess, error: examAccessError }] = await Promise.all([
+      sb.from("student_courses").select("status").eq("student_id", data.student_id).eq("course_id", data.course_id).maybeSingle(),
+      sb.from("student_course_access").select("access_status").eq("student_id", data.student_id).eq("course_id", data.course_id).maybeSingle(),
+    ]);
+    if (examEnrollmentError || examAccessError) throw examEnrollmentError || examAccessError;
+    const enrollmentStatus = String(examEnrollment?.status || "").toUpperCase();
+    const accessStatus = String(examAccess?.access_status || "").toUpperCase();
+    if (!examEnrollment || enrollmentStatus === "SUSPENDED" || enrollmentStatus === "BLOCKED" ||
+        accessStatus === "BLOCKED" || accessStatus === "SUSPENDED") {
+      throw new Error("Your classroom and CBT access has been blocked by the Learning Centre. Contact the administrator.");
+    }
+  }
   if (data.completed_at && data.purpose !== "EXAM" && !["save_mtm_simulation","web_create_cbt_payment","web_verify_cbt_payment"].includes(String(body.action || "")) && !completedLessonReadAllowed) {
     throw new Error("Your secure classroom session has already been completed. Contact the Learning Centre if you need assistance.");
   }
