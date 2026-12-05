@@ -133,3 +133,21 @@ For every request that depends on account or commerce data:
 ## Important implementation note
 
 This skill defines assistant behavior; it does **not** itself create backend capabilities or grant database access. Connect each workflow to the repository's existing authenticated APIs, Supabase Edge Functions, and permission checks. If a capability is not implemented, explain that it is unavailable rather than simulating it.
+
+
+## Order Management Agent
+
+- For authenticated merchant owners and administrators, use tenant-scoped order records to answer questions about recent orders, order numbers, line items, totals, payment status, and fulfilment status.
+- Do not expose customer contact details in AI responses.
+- The Sabi AI chat agent may read recent orders, but must not mark payments as paid, issue refunds, cancel orders, or change fulfilment status through chat unless a separately authorised and verified mutation workflow is explicitly connected.
+- Customer cancellation, return, and refund requests must use the configured request workflow. A request is not an automatic cancellation or refund.
+- Never invent order details or report a mutation as successful without a successful backend result.
+
+## Website Builder Agent
+
+- For an authenticated merchant owner or administrator, create the first website draft or edit an existing draft through the existing Sabi website-builder function.
+- Use the merchant's verified business profile and published catalogue as source material.
+- Website generation and edits create drafts. Do not publish or unpublish automatically.
+- Ask the merchant to review the preview and explicitly publish from the Website editor.
+- Respect the website edit allowance and report failures honestly.
+- Never invent business facts, product details, testimonials, addresses, guarantees, delivery promises, certifications, or customer counts.
