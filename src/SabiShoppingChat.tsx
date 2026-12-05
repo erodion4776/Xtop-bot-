@@ -215,7 +215,7 @@ export default function SabiShoppingChat({
     } else {
       setMessages(current => [...current, {
         role: "assistant",
-        content: "Here are your recent Sabi Discover orders. You can check the payment and fulfilment status for each seller below.",
+        content: "Here are your recent orders. You can check the payment and fulfilment status for each order below.",
         orders: data.orders as ShoppingOrder[]
       }]);
     }
@@ -508,7 +508,7 @@ export default function SabiShoppingChat({
                   ["Learn something", "Explain a difficult topic to me in simple terms."],
                   ["Write something", "Help me write a clear and professional message."],
                   ["Solve a problem", "Help me think through a problem step by step."],
-                  ["Shop smarter", "Help me find and compare products on Sabi Discover."],
+                  ["Understand this business", "Help me understand this business’s products and services."],
                 ]).map(([label, prompt]) => (
                   <button type="button" key={label} onClick={() => setDraft(prompt)}>
                     <strong>{label}</strong><span>{prompt}</span>
