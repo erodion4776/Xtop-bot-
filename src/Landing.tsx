@@ -44,6 +44,7 @@ function getVideoEmbed(url: string) {
 
 const benefits = [
   { icon: Store, title: "Your own business website", body: "Every merchant gets a branded landing page, online storefront and direct website link to share with customers." },
+  { icon: Zap, title: "An AI website designer", body: "Describe changes in everyday language and Sabi AI redesigns your landing page. Starter includes 10 one-time edits; paid subscriptions include 40 edits each billing month." },
   { icon: Bot, title: "A dedicated AI sales assistant", body: "Your business gets an AI assistant that understands its published products, answers customer questions and recommends suitable items." },
   { icon: ShoppingBag, title: "A product catalogue customers can browse", body: "Show clear product photos, prices and availability, and let customers ask the shop’s AI assistant for product details." },
   { icon: CreditCard, title: "Payments and orders in one workspace", body: "Accept supported online payments, review order records and offer pay-on-delivery when your business has enabled it." },
@@ -53,14 +54,14 @@ const benefits = [
 
 const steps = [
   ["01", "Create your merchant account", "Set up your Sabi dashboard and business details. Start on the free Starter plan or choose a paid plan for a larger monthly AI allowance."],
-  ["02", "Build your website and add products", "Set up your branded business page, then upload product names, photos, prices and stock to your online storefront."],
+  ["02", "Let AI build your website", "Sabi generates a tailored landing page from your business details. Prompt the AI to change the design, content and sections, then add products to your storefront."],
   ["03", "Share your website and let AI assist", "Customers visit your own website, browse your products and chat with your dedicated AI assistant. WhatsApp is optional."]
 ];
 
 const faqs = [
   ["What does Sabi charge per transaction?", "For online marketplace orders, Sabi's merchant commission is calculated separately for each seller on that seller's product subtotal plus delivery: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500 and below ₦10,000 = ₦130; ₦10,000 and above = ₦250. For pay-on-delivery orders, the commission basis is the delivery fee only. A ₦50 Sabi Service Fee and the applicable Paystack processing fee are shown separately where applicable. The checkout displays the exact customer total before payment."],
   ["Are there any WhatsApp or Meta charges?", "Meta/WhatsApp may apply third-party messaging charges under its current pricing and account rules. Those charges are separate from Sabi subscription fees and AI credits. Paystack processing fees are also separate and are shown in the checkout summary."],
-  ["What are the Sabi subscription plans?", "Starter is free at ₦0 with 50 AI credits per billing month. Growth is ₦5,000 monthly or ₦50,000 annually with 500 credits. Business Pro is ₦12,000 monthly or ₦120,000 annually with 2,000 credits. Enterprise is ₦30,000 monthly or ₦300,000 annually with 10,000 credits. One AI-generated assistant response uses one credit. Eligible merchants may be manually offered a 14-day Growth trial with 250 credits; it does not start automatically. WhatsApp/Meta and payment-processing charges are separate."],
+  ["What are the Sabi subscription plans?", "Starter is free at ₦0 with 50 AI credits per billing month. Growth is ₦5,000 monthly or ₦50,000 annually with 500 credits. Business Pro is ₦12,000 monthly or ₦120,000 annually with 2,000 credits. Enterprise is ₦30,000 monthly or ₦300,000 annually with 10,000 credits. One AI-generated assistant response uses one credit. Website editing is a separate allowance: Starter receives 10 AI website edits once, while any active paid subscription receives 40 website edits per billing month. Initial website generation, previewing and manual product updates do not use website edit credits. Eligible merchants may be manually offered a 14-day Growth trial with 250 credits; it does not start automatically. WhatsApp/Meta and payment-processing charges are separate."],
   ["Is WhatsApp required to sell on Sabi?", "No. Customers can discover products, chat with each merchant’s AI shop assistant and place orders through each merchant’s own website. WhatsApp is optional. Merchants who choose to connect it can use the additional messaging integration, subject to Meta’s charges and approval."],
   ["How does my shop get its AI assistant?", "Sabi creates a shop-specific assistant that uses your published product catalogue. Keep product names, descriptions, prices and stock accurate so the assistant can answer customers correctly."],
   ["Do customers need WhatsApp to shop?", "No. Customers can visit the merchant’s own Sabi website in their web browser to chat with Sabi, ask a merchant’s AI assistant questions, browse products and complete checkout. WhatsApp is optional."],
