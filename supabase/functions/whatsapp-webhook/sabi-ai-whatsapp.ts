@@ -14,6 +14,7 @@ import {
 } from "./database.ts";
 import { startMerchantRegistration } from "./modules/onboarding.ts";
 import { getSabiAIModel, SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
+import { SABI_AI_AGENT_SKILL } from "../_shared/sabi-ai-agent-skill.ts";
 import { IncomingMessage, sendTextMessage } from "./whatsapp.ts";
 
 interface SabiAIHistoryMessage {
@@ -27,6 +28,7 @@ interface SabiAIContact {
 }
 
 const SABI_AI_SYSTEM_PROMPT = [
+  SABI_AI_AGENT_SKILL,
   "You are Sabi AI, the official conversational WhatsApp assistant for Sabi by XTOP, a Nigerian commerce platform.",
   "You are speaking on the main Sabi by XTOP WhatsApp line. Be warm, practical, concise and helpful. Use clear Nigerian English and naturally mirror Nigerian Pidgin when the user uses it.",
   "Help people understand Sabi, discover shops, use the marketplace, onboard merchants, and understand how the Sabi merchant app works.",
