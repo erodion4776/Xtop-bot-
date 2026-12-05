@@ -140,10 +140,10 @@ export default function PublicStorefront() {
     const description = [
       `Shop ${store.business_name}`,
       industryText ? `(${industryText})` : "",
-      `on Sabi Discover. Browse ${products.length} available ${products.length === 1 ? "product" : "products"}.`,
+      `on this business website. Browse ${products.length} available ${products.length === 1 ? "product" : "products"}.`,
       catalogueText
     ].filter(Boolean).join(" ").slice(0, 300);
-    const title = `${store.business_name} Store | Shop ${industryText || "products"} on Sabi Discover`;
+    const title = `${store.business_name} Store | Shop ${industryText || "products"} online`;
     document.title = title;
     const setMeta = (selector: string, attribute: string, value: string) => {
       let element = document.head.querySelector(selector) as HTMLMetaElement | null;
@@ -160,9 +160,9 @@ export default function PublicStorefront() {
     setMeta('meta[property="og:title"]', "og:title", title);
     setMeta('meta[property="og:description"]', "og:description", description);
     setMeta('meta[property="og:url"]', "og:url", storeUrl);
-    setMeta('meta[property="og:site_name"]', "og:site_name", "Sabi Discover");
+    setMeta('meta[property="og:site_name"]', "og:site_name", "${store.business_name}");
     setMeta('meta[property="og:image"]', "og:image", store.business_logo || LOGO_URL);
-    setMeta('meta[property="og:image:alt"]', "og:image:alt", `${store.business_name} store on Sabi Discover`);
+    setMeta('meta[property="og:image:alt"]', "og:image:alt", `${store.business_name} store website`);
     setMeta('meta[name="twitter:card"]', "twitter:card", "summary_large_image");
     setMeta('meta[name="twitter:title"]', "twitter:title", title);
     setMeta('meta[name="twitter:description"]', "twitter:description", description);
@@ -230,7 +230,7 @@ export default function PublicStorefront() {
     const url = `https://${store.business_slug}.sabibyxtop.com.ng/share/store/${encodeURIComponent(store.business_slug)}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: store.business_name, text: `Shop ${store.business_name} on Sabi Discover.`, url });
+        await navigator.share({ title: store.business_name, text: `Shop ${store.business_name} online.`, url });
         setShareMessage("Store shared.");
       } else {
         await navigator.clipboard.writeText(url);
@@ -243,7 +243,7 @@ export default function PublicStorefront() {
   }
 
   if (loading) return <main style={styles.center}><div style={styles.spinner} /><p>Loading store...</p></main>;
-  if (error || !store) return <main style={styles.center}><Store size={42} color="#94a3b8" /><h2>Store unavailable</h2><p>{error || "We could not find this store."}</p><a href="/" style={styles.back}><ArrowLeft size={17}/> Back to Sabi Discover</a></main>;
+  if (error || !store) return <main style={styles.center}><Store size={42} color="#94a3b8" /><h2>Store unavailable</h2><p>{error || "We could not find this store."}</p><a href="/" style={styles.back}><ArrowLeft size={17}/> Back to shop</a></main>;
 
   const brandColor = store.brand_color || "#176b4b";
   const rating = Number(store.seller_rating || 0);
@@ -251,7 +251,7 @@ export default function PublicStorefront() {
   const whatsappValue = store.business_whatsapp || "";
   const whatsappDigits = whatsappValue.replace(/\D/g, "");
   const normalizedWhatsapp = whatsappDigits.startsWith("0") ? `234${whatsappDigits.slice(1)}` : whatsappDigits.startsWith("234") ? whatsappDigits : whatsappDigits.length === 10 ? `234${whatsappDigits}` : whatsappDigits;
-  const whatsappMessage = `Hello ${store.business_name}, I found your shop on Sabi Discover. I would like to ask about your products and place an order.`;
+  const whatsappMessage = `Hello ${store.business_name}, I found your business website. I would like to ask about your products and place an order.`;
   const whatsappLink = normalizedWhatsapp.length >= 12 && normalizedWhatsapp.length <= 15 ? `https://wa.me/${normalizedWhatsapp}?text=${encodeURIComponent(whatsappMessage)}` : "";
   const shopAssistantLink = `https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(store.business_slug)}`;
 
@@ -287,9 +287,9 @@ export default function PublicStorefront() {
         .sabi-store-card-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; line-height:1.35; min-height:2.7em; }
       `}</style>
       <header className="sabi-store-header sabi-store-layout" style={styles.header}>
-        <a href="/" style={styles.brand}><img src={LOGO_URL} alt="Sabi by XTOP" style={styles.brandImg}/><span><strong>Sabi</strong><small>DISCOVER</small></span></a>
+        <a href="/" style={styles.brand}><img src={LOGO_URL} alt="Sabi by XTOP" style={styles.brandImg}/><span><strong>Sabi</strong><small>BUSINESS WEBSITE</small></span></a>
         <div style={styles.headerRight}>
-          <a href="/" className="sabi-store-back" style={styles.back}><ArrowLeft size={15}/> Back to Discover</a>
+          <a href="/" className="sabi-store-back" style={styles.back}><ArrowLeft size={15}/> Back to shop</a>
           <a href="/?cart=1" aria-label={`Open cart, ${cartCount} items`} style={styles.cartLink}><ShoppingCart size={19}/><span>Cart</span>{cartCount > 0 && <b style={styles.cartBadge}>{cartCount > 99 ? "99+" : cartCount}</b>}</a>
         </div>
       </header>
@@ -302,7 +302,7 @@ export default function PublicStorefront() {
             <span style={styles.eyebrow}>OFFICIAL SABI STORE</span>
             <h1>{store.business_name}</h1>
             {store.industry && <p style={styles.industry}>{store.industry}</p>}
-            <div style={styles.rating}>{products.length} {products.length === 1 ? "product" : "products"} · {reviewCount > 0 ? <><Star size={13} fill="#f59e0b" color="#f59e0b"/> {rating.toFixed(1)} · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</> : "New store on Sabi Discover"}</div>
+            <div style={styles.rating}>{products.length} {products.length === 1 ? "product" : "products"} · {reviewCount > 0 ? <><Star size={13} fill="#f59e0b" color="#f59e0b"/> {rating.toFixed(1)} · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</> : "New online store"}</div>
           </div>
         </div>
         </div>
@@ -364,7 +364,7 @@ export default function PublicStorefront() {
         {cartMessage && <p role="status" style={styles.status}>{cartMessage} <a href="/?cart=1">View cart</a></p>}
       </section>
 
-      <footer style={styles.footer}>Store powered by <strong>Sabi by XTOP</strong> · <a href="/" style={styles.footerLink}>Discover more Nigerian businesses</a></footer>
+      <footer style={styles.footer}>Store powered by <strong>Sabi by XTOP</strong></footer>
     </main>
   );
 }
