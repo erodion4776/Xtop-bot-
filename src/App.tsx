@@ -759,7 +759,7 @@ function Dashboard({
               <p className="eyebrow">SABI MERCHANT CENTRE</p>
               <h1>{activePage}</h1>
               <p className="welcome-description">
-                Manage your business and WhatsApp commerce from one place.
+                Manage your website, storefront, AI assistant and orders from one place.
               </p>
             </div>
 
@@ -969,9 +969,6 @@ function Dashboard({
                   {merchantStoreSlug && <a href={`https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(merchantStoreSlug)}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", marginTop: 8, borderRadius: 10, background: "#edf5e9", color: "#245d39", fontWeight: 700, textDecoration: "none" }}>
                     <Bot size={18} /> Preview my AI shop assistant
                   </a>}
-                  <a href="https://discover.sabibyxtop.com.ng" target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", marginTop: 8, borderRadius: 10, background: "#e8f4ee", color: "#145c3b", fontWeight: 700, textDecoration: "none" }}>
-                    <Store size={18} /> Open Sabi Discover <span style={{ marginLeft: "auto" }}>↗</span>
-                  </a>
                 </div>
               </div>
             </>
