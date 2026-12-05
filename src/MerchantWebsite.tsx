@@ -66,7 +66,8 @@ export default function MerchantWebsite({ tenantId, onGoSettings }: { tenantId: 
         <span style={{ width: 42, height: 42, borderRadius: 12, background: "#eaf5ee", color: "#176b4b", display: "grid", placeItems: "center" }}><Globe size={22}/></span>
         <h3 style={{ margin: "13px 0 7px", fontSize: 17 }}>Business landing page</h3>
         <p style={{ color: "#687970", fontSize: 13, lineHeight: 1.6 }}>Your public page introduces your business, displays your brand and gives customers a direct way to contact and shop with you.</p>
-        <p style={{ marginTop: 12, fontSize: 12, fontWeight: 700, color: profile.isPublished ? "#176b4b" : "#9a6b24" }}>{profile.isPublished ? "Website published and publicly accessible" : "Website not published yet"}</p>\n        {!profile.isPublished && <button style={{ ...action, marginTop: 10 }} onClick={onGoSettings}><Settings size={15}/> Publish my website</button>}
+        <p style={{ marginTop: 12, fontSize: 12, fontWeight: 700, color: profile.isPublished ? "#176b4b" : "#9a6b24" }}>{profile.isPublished ? "Website published and publicly accessible" : "Website not published yet"}</p>
+        {!profile.isPublished && <button style={{ ...action, marginTop: 10 }} onClick={onGoSettings}><Settings size={15}/> Publish my website</button>}
       </section>
       <section style={card}>
         <span style={{ width: 42, height: 42, borderRadius: 12, background: "#eaf5ee", color: "#176b4b", display: "grid", placeItems: "center" }}><Package size={22}/></span>
