@@ -89,7 +89,7 @@ export default function MerchantWebsite({ tenantId, onGoSettings }: { tenantId: 
     <section style={card}>
       <h3 style={{ fontSize: 16, marginBottom: 8 }}>Your website address</h3>
       {storeUrl ? <p style={{ color: "#176b4b", fontWeight: 750, overflowWrap: "anywhere" }}>{storeUrl}</p> : <p style={{ color: "#687970", fontSize: 13 }}>Your store address will appear here after your merchant profile is created.</p>}
-      <p style={{ color: "#687970", fontSize: 12, lineHeight: 1.6, marginTop: 8 }}>You can connect a domain you already own. Domain search and paid registration will be added as a separate merchant-paid service. Sabi will not pay domain registration or renewal costs on your behalf.</p>
+      <p style={{ color: "#687970", fontSize: 12, lineHeight: 1.6, marginTop: 8 }}>Custom-domain connection and domain purchasing are planned additions. Domain registration and renewal will be paid separately by the merchant; Sabi will not finance those costs.</p>
     </section>
   </div>;
 }
