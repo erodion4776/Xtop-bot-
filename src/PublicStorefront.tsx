@@ -301,8 +301,8 @@ export default function PublicStorefront() {
           <div style={{minWidth:0}}>
             <span style={styles.eyebrow}>OFFICIAL SABI STORE</span>
             <h1>{store.business_name}</h1>
-            {store.industry && <p style={styles.industry}>{store.industry}</p>
-            {store.welcome_greeting && <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{store.welcome_greeting}</p>}}
+            {store.industry && <p style={styles.industry}>{store.industry}</p>}
+            {store.welcome_greeting && <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{store.welcome_greeting}</p>}
             <div style={styles.rating}>{products.length} {products.length === 1 ? "product" : "products"} · {reviewCount > 0 ? <><Star size={13} fill="#f59e0b" color="#f59e0b"/> {rating.toFixed(1)} · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</> : "New online store"}</div>
           </div>
         </div>
