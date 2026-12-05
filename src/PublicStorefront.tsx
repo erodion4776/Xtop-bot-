@@ -50,6 +50,7 @@ export default function PublicStorefront() {
   const reservedStoreSubdomains = new Set(["www", "app", "discover", "admin", "connect", "engr", "r", "mail", "api", "status", "help", "support", "auth", "assets"]);
   const slug = !reservedStoreSubdomains.has(hostSlug) && hostSlug ? hostSlug : (new URLSearchParams(window.location.search).get("store") || "");
   const [store, setStore] = useState<StorefrontRow | null>(null);
+  const [websitePage, setWebsitePage] = useState<any>(null);
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -97,6 +98,8 @@ export default function PublicStorefront() {
       }
       const first = rows[0];
       setStore(first);
+      const { data: generatedPage } = await supabase.rpc("sabi_get_public_merchant_website_page", { p_slug: slug });
+      if (!cancelled) setWebsitePage(generatedPage || null);
       setProducts(rows.filter(row => row.product_id && row.product_name).map(row => ({
         product_id: row.product_id as string,
         product_name: row.product_name as string,
@@ -245,7 +248,7 @@ export default function PublicStorefront() {
   if (loading) return <main style={styles.center}><div style={styles.spinner} /><p>Loading store...</p></main>;
   if (error || !store) return <main style={styles.center}><Store size={42} color="#94a3b8" /><h2>Store unavailable</h2><p>{error || "We could not find this store."}</p><a href="/" style={styles.back}><ArrowLeft size={17}/> Back to shop</a></main>;
 
-  const brandColor = store.brand_color || "#176b4b";
+  const brandColor = websitePage?.theme?.primary || store.brand_color || "#176b4b";
   const rating = Number(store.seller_rating || 0);
   const reviewCount = Number(store.seller_review_count || 0);
   const whatsappValue = store.business_whatsapp || "";
@@ -299,10 +302,9 @@ export default function PublicStorefront() {
         <div style={styles.storeIdentity}>
           {store.business_logo ? <span style={styles.storeLogoFrame}><img src={store.business_logo} alt={store.business_name} style={styles.storeLogo}/></span> : <div style={{...styles.storeLogoPlaceholder, background: brandColor}}><Store size={34} color="#fff"/></div>}
           <div style={{minWidth:0}}>
-            <span style={styles.eyebrow}>OFFICIAL SABI STORE</span>
-            <h1>{store.business_name}</h1>
-            {store.industry && <p style={styles.industry}>{store.industry}</p>}
-            {store.welcome_greeting && <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{store.welcome_greeting}</p>}
+            <span style={styles.eyebrow}>{websitePage?.hero?.eyebrow || "OFFICIAL SABI STORE"}</span>
+            <h1>{websitePage?.hero?.title || store.business_name}</h1>
+            {websitePage?.hero?.subtitle ? <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{websitePage.hero.subtitle}</p> : <>{store.industry && <p style={styles.industry}>{store.industry}</p>}{store.welcome_greeting && <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{store.welcome_greeting}</p>}</>}
             <div style={styles.rating}>{products.length} {products.length === 1 ? "product" : "products"} · {reviewCount > 0 ? <><Star size={13} fill="#f59e0b" color="#f59e0b"/> {rating.toFixed(1)} · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</> : "New online store"}</div>
           </div>
         </div>
@@ -316,6 +318,8 @@ export default function PublicStorefront() {
         </div>
         {shareMessage && <p role="status" style={styles.status}>{shareMessage}</p>}
       </section>
+
+      {Array.isArray(websitePage?.sections) && websitePage.sections.length > 0 && <section className="sabi-store-layout" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14,paddingTop:18,paddingBottom:18}}>{websitePage.sections.map((section:any,index:number)=><article key={index} style={{background:"#fff",border:"1px solid #e5ece7",borderRadius:14,padding:20}}><small style={{color:brandColor,fontWeight:800,textTransform:"uppercase",letterSpacing:1}}>{section.type}</small><h2 style={{fontSize:20,margin:"8px 0",color:"#183329"}}>{section.title}</h2><p style={{fontSize:14,lineHeight:1.7,color:"#61736a",whiteSpace:"pre-wrap"}}>{section.body}</p>{Array.isArray(section.items)&&section.items.length>0&&<ul style={{paddingLeft:20,color:"#42564b",fontSize:13,lineHeight:1.8}}>{section.items.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>}{section.type==="cta"&&<a href="#store-products" style={{display:"inline-block",marginTop:8,background:brandColor,color:"#fff",padding:"10px 14px",borderRadius:8,textDecoration:"none",fontWeight:700}}>{section.button_text||"Explore products"}</a>}</article>)}</section>}
 
       <nav className="sabi-store-layout sabi-store-category-nav" aria-label="Store categories" style={styles.categoryNav}>
         {categories.map(item => <button key={item} onClick={() => {setCategory(item); document.getElementById("store-products")?.scrollIntoView({behavior:"smooth",block:"start"});}} style={{...styles.categoryChip, ...(category === item ? styles.categoryChipActive : {})}}>{item === "All" ? "All products" : item}</button>)}
