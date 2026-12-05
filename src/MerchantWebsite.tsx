@@ -19,7 +19,10 @@ export default function MerchantWebsite({ tenantId, onGoSettings }: { tenantId: 
     ]).then(([{ data, error: invokeError }, { data: publishData }]) => {
         if (!active) return;
         if (invokeError || data?.error) setError(data?.error || invokeError?.message || "Could not load your business profile.");
-        else const publishRow = Array.isArray(publishData) ? publishData[0] : publishData;\n        setProfile({ business_name: data?.business_name || "", logo_url: data?.logo_url || "", slug: data?.slug || "", isPublished: publishRow?.is_published === true });
+        else {
+          const publishRow = Array.isArray(publishData) ? publishData[0] : publishData;
+          setProfile({ business_name: data?.business_name || "", logo_url: data?.logo_url || "", slug: data?.slug || "", isPublished: publishRow?.is_published === true });
+        }
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
