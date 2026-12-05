@@ -257,7 +257,7 @@ export default function Settings({ tenantId }: { tenantId: string }) {
     setMarketplaceError("");
     const { data, error } = await supabase.rpc("sabi_get_merchant_marketplace_status", { p_tenant_id: tenantId });
     if (error) {
-      setMarketplaceError("Unable to load Sabi Discover settings: " + error.message);
+      setMarketplaceError("Unable to load website publishing settings: " + error.message);
     } else {
       const result = Array.isArray(data) ? data[0] : data;
       setMarketplacePublished(result?.is_published === true);
@@ -275,7 +275,7 @@ export default function Settings({ tenantId }: { tenantId: string }) {
     } else {
       const result = Array.isArray(data) ? data[0] : data;
       setMarketplacePublished(result?.is_published === true);
-      setMarketplaceSuccess(enabled ? "Your store is now visible on Sabi Discover." : "Your store has been hidden from Sabi Discover.");
+      setMarketplaceSuccess(enabled ? "Your business website is now published and available through its direct link." : "Your business website has been unpublished.");
     }
     setMarketplaceSaving(false);
   }
@@ -730,24 +730,24 @@ export default function Settings({ tenantId }: { tenantId: string }) {
           }} style={{ padding: "10px 14px", border: 0, borderRadius: 9, background: "#0f766e", color: "#fff", fontWeight: 700 }}>
             {storeLinkCopied ? "Link copied" : "Copy store website link"}
           </button>
-          {!marketplacePublished && <small style={{ display: "block", color: "#92400e", marginTop: 10 }}>Your public store must be published in Sabi Discover before customers can open this website.</small>}
+          {!marketplacePublished && <small style={{ display: "block", color: "#92400e", marginTop: 10 }}>Publish your website to let customers open it using your direct business link.</small>}
         </div>
       )}
       <div style={{ ...card, marginTop: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
           <Building2 size={25} color="#0f766e" />
-          <div><h2 style={{ margin: 0 }}>Sabi Discover marketplace</h2><p style={{ color: "#64748b", margin: "5px 0 0" }}>Choose whether customers can discover your store and eligible products on the public Sabi marketplace.</p></div>
+          <div><h2 style={{ margin: 0 }}>Business website publishing</h2><p style={{ color: "#64748b", margin: "5px 0 0" }}>Publish or unpublish your own business website. This does not place your store in a public marketplace directory.</p></div>
         </div>
         {marketplaceError && <div role="alert" style={{ color: "#b91c1c", marginBottom: 10 }}>{marketplaceError}</div>}
         {marketplaceSuccess && <div role="status" style={{ color: "#047857", marginBottom: 10 }}>{marketplaceSuccess}</div>}
         <label style={{ display: "flex", alignItems: "flex-start", gap: 11, cursor: "pointer" }}>
           <input type="checkbox" checked={marketplacePublished} disabled={marketplaceLoading || marketplaceSaving} onChange={e => saveMarketplaceVisibility(e.target.checked)} />
-          <span><strong>Show my store on Sabi Discover</strong><small style={{ display: "block", color: "#64748b", marginTop: 5 }}>When enabled, active products with available stock can appear in public search and category browsing. You can turn this off at any time.</small></span>
+          <span><strong>Publish my business website</strong><small style={{ display: "block", color: "#64748b", marginTop: 5 }}>When enabled, customers with your website link can view your business page and published products. You can turn this off at any time.</small></span>
         </label>
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
-          <span style={{ padding: "6px 10px", borderRadius: 20, background: marketplacePublished ? "#ecfdf5" : "#f1f5f9", color: marketplacePublished ? "#047857" : "#64748b", fontSize: 11, fontWeight: 700 }}>{marketplaceLoading ? "Checking status..." : marketplacePublished ? "Visible on Discover" : "Not listed publicly"}</span>
+          <span style={{ padding: "6px 10px", borderRadius: 20, background: marketplacePublished ? "#ecfdf5" : "#f1f5f9", color: marketplacePublished ? "#047857" : "#64748b", fontSize: 11, fontWeight: 700 }}>{marketplaceLoading ? "Checking status..." : marketplacePublished ? "Website published" : "Website unpublished"}</span>
           {marketplaceSaving && <small style={{ color: "#64748b" }}>Saving marketplace preference...</small>}
-          <a href="https://sabibyxtop.com.ng/discover" target="_blank" rel="noreferrer" style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Preview Sabi Discover ↗</a>
+          
         </div>
       </div>
 
