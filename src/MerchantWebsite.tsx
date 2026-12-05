@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Bot, Globe, ExternalLink, Copy, Check, Package, Settings, Sparkles, Eye } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
-type Profile = { business_name: string; logo_url: string; slug: string };
+type Profile = { business_name: string; logo_url: string; slug: string; isPublished: boolean };
 
-export default function MerchantWebsite({ onGoSettings }: { onGoSettings: () => void }) {
-  const [profile, setProfile] = useState<Profile>({ business_name: "", logo_url: "", slug: "" });
+export default function MerchantWebsite({ tenantId, onGoSettings }: { tenantId: string; onGoSettings: () => void }) {
+  const [profile, setProfile] = useState<Profile>({ business_name: "", logo_url: "", slug: "", isPublished: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -13,15 +13,17 @@ export default function MerchantWebsite({ onGoSettings }: { onGoSettings: () => 
 
   useEffect(() => {
     let active = true;
-    supabase.functions.invoke("xtop-dashboard?action=merchant-profile", { method: "GET" })
-      .then(({ data, error: invokeError }) => {
+    Promise.all([
+      supabase.functions.invoke("xtop-dashboard?action=merchant-profile", { method: "GET" }),
+      supabase.rpc("sabi_get_merchant_marketplace_status", { p_tenant_id: tenantId })
+    ]).then(([{ data, error: invokeError }, { data: publishData }]) => {
         if (!active) return;
         if (invokeError || data?.error) setError(data?.error || invokeError?.message || "Could not load your business profile.");
-        else setProfile({ business_name: data?.business_name || "", logo_url: data?.logo_url || "", slug: data?.slug || "" });
+        else const publishRow = Array.isArray(publishData) ? publishData[0] : publishData;\n        setProfile({ business_name: data?.business_name || "", logo_url: data?.logo_url || "", slug: data?.slug || "", isPublished: publishRow?.is_published === true });
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [tenantId]);
 
   const storeUrl = profile.slug ? `https://${profile.slug}.sabibyxtop.com.ng` : "";
   const assistantUrl = profile.slug ? `https://ai.sabibyxtop.com.ng/?shop=${encodeURIComponent(profile.slug)}` : "";
@@ -61,7 +63,7 @@ export default function MerchantWebsite({ onGoSettings }: { onGoSettings: () => 
         <span style={{ width: 42, height: 42, borderRadius: 12, background: "#eaf5ee", color: "#176b4b", display: "grid", placeItems: "center" }}><Globe size={22}/></span>
         <h3 style={{ margin: "13px 0 7px", fontSize: 17 }}>Business landing page</h3>
         <p style={{ color: "#687970", fontSize: 13, lineHeight: 1.6 }}>Your public page introduces your business, displays your brand and gives customers a direct way to contact and shop with you.</p>
-        <p style={{ marginTop: 12, fontSize: 12, fontWeight: 700, color: storeUrl ? "#176b4b" : "#9a6b24" }}>{storeUrl ? "Website link is ready" : "Complete your business profile to get your link"}</p>
+        <p style={{ marginTop: 12, fontSize: 12, fontWeight: 700, color: profile.isPublished ? "#176b4b" : "#9a6b24" }}>{profile.isPublished ? "Website published and publicly accessible" : "Website not published yet"}</p>\n        {!profile.isPublished && <button style={{ ...action, marginTop: 10 }} onClick={onGoSettings}><Settings size={15}/> Publish my website</button>}
       </section>
       <section style={card}>
         <span style={{ width: 42, height: 42, borderRadius: 12, background: "#eaf5ee", color: "#176b4b", display: "grid", placeItems: "center" }}><Package size={22}/></span>
