@@ -454,7 +454,6 @@ export default function SabiShoppingChat({
           <button type="button" className="sabi-chatgpt-icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu"><X size={19}/></button>
         </div>
         <button type="button" className="sabi-chatgpt-new-chat" onClick={startNewChat}><Plus size={17}/> New chat</button>
-        <a className="sabi-chatgpt-discover" href="https://discover.sabibyxtop.com.ng"><Compass size={17}/> Explore Sabi Discover <span>↗</span></a>
         {!shopSlug && (
           <div className="sabi-chatgpt-history">
             <div className="sabi-chatgpt-history-heading">Your conversations</div>
@@ -488,7 +487,6 @@ export default function SabiShoppingChat({
           <div className="sabi-chatgpt-top-actions">
             <button type="button" className="sabi-chatgpt-orders-button" onClick={() => void loadMyOrders()}><Package size={15}/> My Orders</button>
             <button type="button" className="sabi-chatgpt-cart-button" onClick={openCheckout}><ShoppingCart size={16}/> Cart <span>{cartCount}</span></button>
-            <a href="https://discover.sabibyxtop.com.ng" className="sabi-chatgpt-top-discover"><ShoppingBag size={16}/> Discover</a>
           </div>
         </header>
 
