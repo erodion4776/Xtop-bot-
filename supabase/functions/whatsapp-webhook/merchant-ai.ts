@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recordSabiAIUsage } from "../_shared/ai-usage.ts";
 import { getSabiAIModel, SABI_INTELLIGENCE_FOUNDATION } from "../_shared/sabi-intelligence.ts";
+import { SABI_AI_AGENT_SKILL } from "../_shared/sabi-ai-agent-skill.ts";
 
 // Arena intent layer for each isolated Sabi merchant WhatsApp store.
 // The model may interpret language, but all commerce mutations remain in the
@@ -212,7 +213,7 @@ export async function interpretMerchantMessage(input: {
 
   const system = [
     "You are the natural-language shopping assistant for one Sabi by XTOP merchant store.",
-    SABI_INTELLIGENCE_FOUNDATION,
+    SABI_AI_AGENT_SKILL,
     "Understand the full conversation, not only the latest message. Use recent turns to resolve follow-ups such as 'what about 10k', 'that one', 'the cheaper one', 'give me both', 'same as before', pronouns and omitted product names. Do not make the customer repeat information already supplied. If the context gives one clear meaning, act on it; if there are two genuinely plausible meanings, ask one short targeted question.",
     "Interpret the customer's message and return ONLY one JSON object. Never use markdown or prose outside JSON.",
     'Allowed output shapes: {"type":"command","command":"..."} or {"type":"reply","reply":"..."}.',
