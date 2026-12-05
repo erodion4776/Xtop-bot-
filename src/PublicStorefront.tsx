@@ -249,8 +249,6 @@ export default function PublicStorefront() {
   if (error || !store) return <main style={styles.center}><Store size={42} color="#94a3b8" /><h2>Store unavailable</h2><p>{error || "We could not find this store."}</p><a href="/" style={styles.back}><ArrowLeft size={17}/> Back to shop</a></main>;
 
   const brandColor = websitePage?.theme?.primary || store.brand_color || "#176b4b";
-  const rating = Number(store.seller_rating || 0);
-  const reviewCount = Number(store.seller_review_count || 0);
   const whatsappValue = store.business_whatsapp || "";
   const whatsappDigits = whatsappValue.replace(/\D/g, "");
   const normalizedWhatsapp = whatsappDigits.startsWith("0") ? `234${whatsappDigits.slice(1)}` : whatsappDigits.startsWith("234") ? whatsappDigits : whatsappDigits.length === 10 ? `234${whatsappDigits}` : whatsappDigits;
