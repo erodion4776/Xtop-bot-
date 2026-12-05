@@ -136,7 +136,7 @@ export default function PublicStorefront() {
     const productNames = products.slice(0, 5).map(product => product.product_name).filter(Boolean);
     const catalogueText = productNames.length
       ? `Featured products include ${productNames.join(", ")}.`
-      : "Discover products from this Sabi merchant.";
+      : `Welcome to ${store.business_name}. Browse our products and contact our business directly.`;
     const description = [
       `Shop ${store.business_name}`,
       industryText ? `(${industryText})` : "",
@@ -160,7 +160,7 @@ export default function PublicStorefront() {
     setMeta('meta[property="og:title"]', "og:title", title);
     setMeta('meta[property="og:description"]', "og:description", description);
     setMeta('meta[property="og:url"]', "og:url", storeUrl);
-    setMeta('meta[property="og:site_name"]', "og:site_name", "${store.business_name}");
+    setMeta('meta[property="og:site_name"]', "og:site_name", store.business_name);
     setMeta('meta[property="og:image"]', "og:image", store.business_logo || LOGO_URL);
     setMeta('meta[property="og:image:alt"]', "og:image:alt", `${store.business_name} store website`);
     setMeta('meta[name="twitter:card"]', "twitter:card", "summary_large_image");
@@ -301,7 +301,8 @@ export default function PublicStorefront() {
           <div style={{minWidth:0}}>
             <span style={styles.eyebrow}>OFFICIAL SABI STORE</span>
             <h1>{store.business_name}</h1>
-            {store.industry && <p style={styles.industry}>{store.industry}</p>}
+            {store.industry && <p style={styles.industry}>{store.industry}</p>
+            {store.welcome_greeting && <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{store.welcome_greeting}</p>}}
             <div style={styles.rating}>{products.length} {products.length === 1 ? "product" : "products"} · {reviewCount > 0 ? <><Star size={13} fill="#f59e0b" color="#f59e0b"/> {rating.toFixed(1)} · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</> : "New online store"}</div>
           </div>
         </div>
