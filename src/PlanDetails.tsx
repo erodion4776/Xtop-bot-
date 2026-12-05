@@ -18,7 +18,8 @@ const plans = {
       ["50 AI credits every billing month", "Use Sabi AI to answer customer questions and support everyday selling conversations."],
       ["WhatsApp product catalogue", "Present your products with names, prices, photos and availability."],
       ["Customer conversations", "Keep customer enquiries connected to your business workflow."],
-      ["Basic order management", "Review and manage orders from your merchant workspace."]
+      ["Basic order management", "Review and manage orders from your merchant workspace."],
+      ["AI website builder — 10 one-time edits", "Generate your first website at no edit-credit cost, then use ten free prompts to redesign it once."]
     ],
   },
   GROWTH: {
@@ -29,7 +30,8 @@ const plans = {
     features: [
       ["500 AI credits every billing month", "A larger shared monthly AI allowance for your merchant workspace."],
       ["Everything in Starter", "Keep the product catalogue, customer conversations and order tools."],
-      ["Shared AI allowance", "Use the merchant AI assistant across your dashboard and connected WhatsApp shop."]
+      ["Shared AI allowance", "Use the merchant AI assistant across your dashboard and connected WhatsApp shop."],
+      ["AI website builder — 40 edits every billing month", "Prompt Sabi AI to redesign your landing page. Website edits are separate from chat AI credits."]
     ],
   },
   BUSINESS_PRO: {
@@ -40,7 +42,8 @@ const plans = {
     features: [
       ["2,000 AI credits every billing month", "A larger shared monthly AI allowance for more frequent AI interactions."],
       ["Everything in Growth", "Keep the same merchant catalogue, customer conversations and order workflows with a larger AI allowance."],
-      ["Shared AI allowance", "Use the same merchant AI assistant with a larger monthly allowance."]
+      ["Shared AI allowance", "Use the same merchant AI assistant with a larger monthly allowance."],
+      ["AI website builder — 40 edits every billing month", "Make prompt-based website design and content changes. Website edits are separate from chat AI credits."]
     ],
   },
   ENTERPRISE: {
@@ -50,7 +53,8 @@ const plans = {
     audience: "Established businesses that need the highest standard monthly AI allowance.",
     features: [
       ["10,000 AI credits every billing month", "The largest standard shared monthly AI allowance."],
-      ["Everything in Business Pro", "Includes the same merchant tools with the largest standard AI allowance."]
+      ["Everything in Business Pro", "Includes the same merchant tools with the largest standard AI allowance."],
+      ["AI website builder — 40 edits every billing month", "Keep redesigning your business website with prompt-based AI edits."]
     ],
   },
 };
