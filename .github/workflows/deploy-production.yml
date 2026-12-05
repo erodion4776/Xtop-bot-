@@ -129,7 +129,7 @@ jobs:
 
       - name: Deploy Sabi AI website builder
         run: |
-          npx --no-install supabase functions deploy sabi-website-builder \\
+          npx --no-install supabase functions deploy sabi-website-builder \
             --project-ref "$SUPABASE_PROJECT_ID" \\
             --yes
 
