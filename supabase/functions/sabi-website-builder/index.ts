@@ -55,7 +55,7 @@ serve(async (req: Request) => {
     const paidActive = !!paid;
     const now = new Date(); const month = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
     const remaining = paidActive ? (current?.paid_edit_period_start === month ? current.paid_edits_remaining : 40) : (current?.free_edits_remaining ?? 10);
-    return json({ page: current?.page_data || null, is_published: current?.is_published ?? true, edits_remaining: remaining, edit_limit: paidActive ? 40 : 10, plan: paidActive ? "PAID" : "FREE", has_paid_subscription: paidActive, revisions: [] });
+    return json({ page: current?.page_data || null, is_published: current?.is_published ?? false, has_unpublished_changes: !!current?.page_data && JSON.stringify(current.page_data) !== JSON.stringify(current.published_page_data), edits_remaining: remaining, edit_limit: paidActive ? 40 : 10, plan: paidActive ? "PAID" : "FREE", has_paid_subscription: paidActive, revisions: [] });
   }
   if (action === "history") {
     const { data } = await admin.from("sabi_merchant_website_revisions").select("id,prompt,change_type,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(20);
@@ -63,7 +63,8 @@ serve(async (req: Request) => {
   }
   if (action === "publish") {
     const published = body.published === true;
-    const { error } = await admin.from("sabi_merchant_website_pages").update({ is_published: published, updated_at: new Date().toISOString() }).eq("tenant_id",tenantId);
+    const update = published ? { is_published: true, published_page_data: current?.page_data || null, updated_at: new Date().toISOString() } : { is_published: false, updated_at: new Date().toISOString() };
+    const { error } = await admin.from("sabi_merchant_website_pages").update(update).eq("tenant_id",tenantId);
     if (error) return json({ error: "Could not update your website publishing status." },500);
     return json({ success: true, is_published: published });
   }
@@ -108,7 +109,9 @@ serve(async (req: Request) => {
     const parsed = JSON.parse(raw);
     const page = normalisePage(parsed,fallback);
     if (!page.hero.title || !page.sections.length) throw new Error("AI returned an incomplete website");
-    const { error: saveError } = await admin.from("sabi_merchant_website_pages").upsert({tenant_id:tenantId,page_data:page,is_published:true,updated_at:new Date().toISOString()},{onConflict:"tenant_id"});
+    const savePayload: Record<string, unknown> = { tenant_id: tenantId, page_data: page, updated_at: new Date().toISOString() };
+    if (action === "generate") { savePayload.is_published = false; savePayload.published_page_data = null; }
+    const { error: saveError } = await admin.from("sabi_merchant_website_pages").upsert(savePayload,{onConflict:"tenant_id"});
     if (saveError) throw saveError;
     await admin.from("sabi_merchant_website_revisions").insert({tenant_id:tenantId,page_data:page,prompt:action==="generate"?"Initial AI website generation":prompt,change_type:action==="generate"?"INITIAL_GENERATION":"AI_EDIT"});
     return json({success:true,page,edits_remaining:allowance?.remaining ?? null,plan:allowance?.plan ?? "FREE"});
