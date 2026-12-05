@@ -284,6 +284,27 @@ export default function PublicStorefront() {
           .sabi-store-action-buttons { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
           .sabi-store-chat { grid-column:1 / -1!important; }
         }
+        .sabi-premium-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:24px;align-items:center;min-height:390px;padding:clamp(22px,4vw,54px)}
+        .sabi-premium-copy{max-width:650px}.sabi-premium-kicker{display:inline-flex;color:#b6f2d1;font-size:11px;font-weight:850;letter-spacing:2px;text-transform:uppercase}
+        .sabi-premium-copy h1{font-size:clamp(34px,5vw,62px);line-height:1.04;letter-spacing:-2px;margin:16px 0;color:#fff;max-width:680px}
+        .sabi-premium-copy p{font-size:clamp(15px,1.5vw,18px);line-height:1.75;color:#d5e9df;max-width:560px;margin:0}
+        .sabi-premium-hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:25px}.sabi-premium-hero-actions a{display:inline-flex;align-items:center;gap:8px;padding:13px 18px;border-radius:9px;color:#fff;text-decoration:none;font-weight:800;font-size:13px}.sabi-premium-hero-actions span{font-size:12px;color:#d5e9df}
+        .sabi-premium-assurance{display:flex;gap:18px;flex-wrap:wrap;margin-top:27px;color:#c4dfd0;font-size:12px}.sabi-premium-assurance span{display:flex;align-items:center;gap:7px}
+        .sabi-premium-art{position:relative;min-height:300px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;align-items:center}
+        .sabi-premium-product{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;height:100%;min-height:135px;padding:12px;border:1px solid rgba(255,255,255,.23);border-radius:15px;background:rgba(255,255,255,.96);color:#183329;text-decoration:none;box-shadow:0 16px 38px rgba(0,0,0,.18);overflow:hidden}
+        .sabi-premium-product img{width:100%;height:112px;object-fit:contain}.sabi-premium-product span{display:flex;flex-direction:column;gap:5px}.sabi-premium-product b{font-size:11px;line-height:1.35}.sabi-premium-product strong{font-size:13px;color:#176b4b}
+        .sabi-premium-product-1{grid-row:1/3;min-height:280px}.sabi-premium-product-1 img{height:210px}.sabi-premium-product-2{transform:translateY(9px)}.sabi-premium-product-3{transform:translateY(-9px)}
+        .sabi-premium-storebar{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid rgba(255,255,255,.18);padding-top:16px;margin-top:4px}
+        .sabi-premium-storeidentity,.sabi-premium-storeactions,.sabi-premium-storeactions button,.sabi-premium-storeactions a{display:flex;align-items:center;gap:8px}.sabi-premium-storeidentity{color:#fff;font-size:13px}.sabi-premium-storeidentity img,.sabi-premium-storeidentity>span{width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;display:grid;place-items:center;color:#fff}
+        .sabi-premium-storeactions{flex-wrap:wrap}.sabi-premium-storeactions button,.sabi-premium-storeactions a{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.1);color:#fff;border-radius:8px;padding:9px 11px;font-size:11px;font-weight:750;text-decoration:none;cursor:pointer}
+        .sabi-editorial-sections{max-width:1180px;margin:0 auto 28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+        .sabi-editorial-card{display:flex;gap:16px;padding:24px;border:1px solid #e5ece7;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(18,48,34,.035)}
+        .sabi-editorial-cta{background:#102f25;color:#fff;border-color:#102f25}.sabi-editorial-mark{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#e8f5ec;color:#176b4b;display:grid;place-items:center}
+        .sabi-editorial-cta .sabi-editorial-mark{background:rgba(255,255,255,.12);color:#c4f0d4}.sabi-editorial-content>span{font-size:10px;letter-spacing:1.5px;font-weight:850;color:#39805d}.sabi-editorial-cta .sabi-editorial-content>span{color:#b6f2d1}
+        .sabi-editorial-content h2{font-size:clamp(19px,2vw,25px);letter-spacing:-.5px;margin:7px 0 9px;color:#183329}.sabi-editorial-cta h2{color:#fff}.sabi-editorial-content p{font-size:13px;line-height:1.8;color:#63756b;margin:0}.sabi-editorial-cta p{color:#d2e6db}
+        .sabi-editorial-content ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;padding:0;margin:15px 0 0;list-style:none}.sabi-editorial-content li{font-size:12px;color:#43584b}.sabi-editorial-content li:before{content:"✓";color:#16834e;font-weight:900;margin-right:8px}
+        .sabi-editorial-content a{display:inline-flex;align-items:center;gap:6px;margin-top:16px;background:#fff;color:#176b4b;padding:10px 13px;border-radius:8px;text-decoration:none;font-weight:800;font-size:12px}
+        @media(max-width:700px){.sabi-premium-hero{grid-template-columns:1fr;gap:18px;padding:22px 17px}.sabi-premium-copy h1{font-size:36px;letter-spacing:-1.3px}.sabi-premium-art{min-height:235px;gap:8px}.sabi-premium-product{min-height:110px;padding:9px}.sabi-premium-product img{height:80px}.sabi-premium-product-1{min-height:235px}.sabi-premium-product-1 img{height:165px}.sabi-premium-storebar{align-items:flex-start;flex-direction:column}.sabi-premium-storeactions{width:100%}.sabi-premium-storeactions button,.sabi-premium-storeactions a{flex:1;justify-content:center}.sabi-editorial-sections{grid-template-columns:1fr;gap:10px}.sabi-editorial-card{padding:18px;gap:12px}.sabi-editorial-content ul{grid-template-columns:1fr}}
         .sabi-store-category-nav { scrollbar-width:none; -ms-overflow-style:none; scroll-behavior:smooth; }
         .sabi-store-category-nav::-webkit-scrollbar { display:none; width:0; height:0; }
         .sabi-store-feature-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; line-height:1.3; }
@@ -297,29 +318,33 @@ export default function PublicStorefront() {
         </div>
       </header>
 
-      <section className="sabi-store-hero sabi-store-layout" style={{...styles.storeHero, borderTop: `5px solid ${brandColor}`}}>
-        <div className="sabi-store-hero-main">
-        <div style={styles.storeIdentity}>
-          {store.business_logo ? <span style={styles.storeLogoFrame}><img src={store.business_logo} alt={store.business_name} style={styles.storeLogo}/></span> : <div style={{...styles.storeLogoPlaceholder, background: brandColor}}><Store size={34} color="#fff"/></div>}
-          <div style={{minWidth:0}}>
-            <span style={styles.eyebrow}>{websitePage?.hero?.eyebrow || "OFFICIAL SABI STORE"}</span>
+      <section className="sabi-store-hero sabi-store-layout" style={{...styles.storeHero,background:"linear-gradient(115deg,#071d18 0%,#123d30 55%,#1b6045 100%)",borderTop:0}}>
+        <div className="sabi-premium-hero">
+          <div className="sabi-premium-copy">
+            <span className="sabi-premium-kicker">{websitePage?.hero?.eyebrow || "THE OFFICIAL STORE"}</span>
             <h1>{websitePage?.hero?.title || store.business_name}</h1>
-            {websitePage?.hero?.subtitle ? <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{websitePage.hero.subtitle}</p> : <>{store.industry && <p style={styles.industry}>{store.industry}</p>}{store.welcome_greeting && <p style={{ ...styles.industry, maxWidth: 620, lineHeight: 1.65 }}>{store.welcome_greeting}</p>}</>}
-            <div style={styles.rating}>{products.length} {products.length === 1 ? "product" : "products"} · {reviewCount > 0 ? <><Star size={13} fill="#f59e0b" color="#f59e0b"/> {rating.toFixed(1)} · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</> : "New online store"}</div>
+            <p>{websitePage?.hero?.subtitle || store.welcome_greeting || "Discover products selected for everyday living."}</p>
+            <div className="sabi-premium-hero-actions">
+              <a href="#store-products" style={{background:brandColor}}>{websitePage?.hero?.button_text || "Explore collection"} <ChevronRight size={17}/></a>
+              <span>{products.length} products available</span>
+            </div>
+            <div className="sabi-premium-assurance"><span><ShoppingBag size={15}/> Easy online shopping</span><span><Bot size={15}/> AI shopping help</span></div>
+          </div>
+          <div className="sabi-premium-art" aria-label="Featured products">
+            {products.slice(0,3).map((product,index)=><a key={product.product_id} className={`sabi-premium-product sabi-premium-product-${index+1}`} href={`/?product=${encodeURIComponent(product.product_id)}`}>
+              {product.product_image_url?<img src={product.product_image_url} alt={product.product_name}/>:<ShoppingBag size={34}/>}
+              <span><b>{product.product_name}</b><strong>{money(product.product_price)}</strong></span>
+            </a>)}
           </div>
         </div>
-        </div>
-        <div style={styles.storeActions}>
-          <div className="sabi-store-action-buttons" style={styles.actionButtons}>
-            <button className="sabi-store-follow" onClick={toggleFollow} style={styles.followButton}><Heart size={16} fill={following ? "currentColor" : "none"}/>{following ? "Following" : "Follow store"}</button>
-            <button onClick={shareStore} style={{...styles.shareButton, borderColor: "#fff", color: "#176b4b"}}><Share2 size={17}/> Share store</button>
-            <a className="sabi-store-chat" href={shopAssistantLink} style={styles.chatButton}><Bot size={16} aria-hidden="true"/> <span>Ask this shop’s AI assistant</span></a>{whatsappLink && <a href={whatsappLink} target="_blank" rel="noopener noreferrer" style={{...styles.chatButton, background:"#fff", color:"#176b4b", border:"1px solid #dceade"}}><MessageCircle size={15} aria-hidden="true"/> <span>Optional WhatsApp contact</span></a>}
-          </div>
+        <div className="sabi-premium-storebar">
+          <div className="sabi-premium-storeidentity">{store.business_logo?<img src={store.business_logo} alt=""/>:<span style={{background:brandColor}}><Store size={18}/></span>}<b>{store.business_name}</b></div>
+          <div className="sabi-premium-storeactions"><button onClick={toggleFollow}><Heart size={15} fill={following?"currentColor":"none"}/>{following?"Following":"Follow"}</button><button onClick={shareStore}><Share2 size={15}/>Share</button><a href={shopAssistantLink}><Bot size={15}/>Ask AI</a>{whatsappLink&&<a href={whatsappLink} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/>WhatsApp</a>}</div>
         </div>
         {shareMessage && <p role="status" style={styles.status}>{shareMessage}</p>}
       </section>
 
-      {Array.isArray(websitePage?.sections) && websitePage.sections.length > 0 && <section className="sabi-store-layout" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14,paddingTop:18,paddingBottom:18}}>{websitePage.sections.map((section:any,index:number)=><article key={index} style={{background:"#fff",border:"1px solid #e5ece7",borderRadius:14,padding:20}}><small style={{color:brandColor,fontWeight:800,textTransform:"uppercase",letterSpacing:1}}>{section.type}</small><h2 style={{fontSize:20,margin:"8px 0",color:"#183329"}}>{section.title}</h2><p style={{fontSize:14,lineHeight:1.7,color:"#61736a",whiteSpace:"pre-wrap"}}>{section.body}</p>{Array.isArray(section.items)&&section.items.length>0&&<ul style={{paddingLeft:20,color:"#42564b",fontSize:13,lineHeight:1.8}}>{section.items.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>}{section.type==="cta"&&<a href="#store-products" style={{display:"inline-block",marginTop:8,background:brandColor,color:"#fff",padding:"10px 14px",borderRadius:8,textDecoration:"none",fontWeight:700}}>{section.button_text||"Explore products"}</a>}</article>)}</section>}
+      {Array.isArray(websitePage?.sections) && websitePage.sections.length > 0 && <section className="sabi-store-layout sabi-editorial-sections">{websitePage.sections.filter((section:any)=>section.title||section.body).map((section:any,index:number)=><article key={index} className={`sabi-editorial-card sabi-editorial-${section.type}`}><div className="sabi-editorial-mark">{section.type==="cta"?<Zap size={19}/>:section.type==="services"?<ShoppingBag size={19}/>:<Star size={19}/>}</div><div className="sabi-editorial-content"><span>{section.type==="about"?"OUR STORY":section.type==="features"?"THE DIFFERENCE":section.type==="services"?"WHAT YOU'LL FIND":section.type==="testimonials"?"CUSTOMER VOICES":"SHOP WITH CONFIDENCE"}</span><h2>{section.title}</h2><p>{section.body}</p>{Array.isArray(section.items)&&section.items.length>0&&<ul>{section.items.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>}{section.type==="cta"&&<a href="#store-products">{section.button_text||"Explore the store"} <ChevronRight size={16}/></a>}</div></article>)}</section>}
 
       <nav className="sabi-store-layout sabi-store-category-nav" aria-label="Store categories" style={styles.categoryNav}>
         {categories.map(item => <button key={item} onClick={() => {setCategory(item); document.getElementById("store-products")?.scrollIntoView({behavior:"smooth",block:"start"});}} style={{...styles.categoryChip, ...(category === item ? styles.categoryChipActive : {})}}>{item === "All" ? "All products" : item}</button>)}
