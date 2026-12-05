@@ -60,9 +60,9 @@ const faqs = [
   ["What does Sabi charge per transaction?", "For online marketplace orders, Sabi's merchant commission is calculated separately for each seller on that seller's product subtotal plus delivery: below ₦1,000 = ₦20; ₦1,000–₦2,500 = ₦70; above ₦2,500 and below ₦10,000 = ₦130; ₦10,000 and above = ₦250. For pay-on-delivery orders, the commission basis is the delivery fee only. A ₦50 Sabi Service Fee and the applicable Paystack processing fee are shown separately where applicable. The checkout displays the exact customer total before payment."],
   ["Are there any WhatsApp or Meta charges?", "Meta/WhatsApp may apply third-party messaging charges under its current pricing and account rules. Those charges are separate from Sabi subscription fees and AI credits. Paystack processing fees are also separate and are shown in the checkout summary."],
   ["What are the Sabi subscription plans?", "Starter is free at ₦0 with 50 AI credits per billing month. Growth is ₦5,000 monthly or ₦50,000 annually with 500 credits. Business Pro is ₦12,000 monthly or ₦120,000 annually with 2,000 credits. Enterprise is ₦30,000 monthly or ₦300,000 annually with 10,000 credits. One AI-generated assistant response uses one credit. Eligible merchants may be manually offered a 14-day Growth trial with 250 credits; it does not start automatically. WhatsApp/Meta and payment-processing charges are separate."],
-  ["Is WhatsApp required to sell on Sabi?", "No. Customers can discover products, chat with each merchant’s AI shop assistant and place orders through Sabi Discover. WhatsApp is optional. Merchants who choose to connect it can use the additional messaging integration, subject to Meta’s charges and approval."],
+  ["Is WhatsApp required to sell on Sabi?", "No. Customers can discover products, chat with each merchant’s AI shop assistant and place orders through each merchant’s own website. WhatsApp is optional. Merchants who choose to connect it can use the additional messaging integration, subject to Meta’s charges and approval."],
   ["How does my shop get its AI assistant?", "Sabi creates a shop-specific assistant that uses your published product catalogue. Keep product names, descriptions, prices and stock accurate so the assistant can answer customers correctly."],
-  ["Do customers need WhatsApp to shop?", "No. Customers can use Sabi Discover in their web browser to chat with Sabi, ask a merchant’s AI assistant questions, browse products and complete checkout. WhatsApp is optional."],
+  ["Do customers need WhatsApp to shop?", "No. Customers can visit the merchant’s own Sabi website in their web browser to chat with Sabi, ask a merchant’s AI assistant questions, browse products and complete checkout. WhatsApp is optional."],
   ["Can customers pay on delivery?", "Pay-on-delivery can be offered when the merchant has enabled the option and configured delivery settings. Availability depends on the merchant's setup."],
   ["Does Sabi support bank transfers?", "Sabi's supported checkout and payment methods are shown to the customer at the time of order. Do not treat a transfer screenshot as confirmation; rely on the verified payment status recorded by Sabi."],
   ["Can I promote products on Facebook?", "Yes. The merchant Products area includes Facebook sharing and copy-ready advert captions for active products, alongside WhatsApp sharing."]
@@ -82,7 +82,6 @@ export default function Landing() {
         </a>
         <nav className={mobileMenuOpen ? "lp-nav-menu lp-nav-menu-open" : "lp-nav-menu"} aria-label="Main navigation">
           <a href="/?ai=1" onClick={() => setMobileMenuOpen(false)}>Sabi AI</a>
-          <a href="https://discover.sabibyxtop.com.ng" onClick={() => setMobileMenuOpen(false)}>Shop on Discover</a>
           <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works</a>
           <a href="#features" onClick={() => setMobileMenuOpen(false)}>Why Sabi</a>
           <a href="#demo" onClick={() => setMobileMenuOpen(false)}>See the demo</a>
@@ -99,7 +98,7 @@ export default function Landing() {
 
       <div className="lp-festive-banner" role="status">
         <span className="lp-festive-sparkle" aria-hidden="true">✦</span>
-        <div><strong>Season’s greetings from Sabi by XTOP</strong><small>Celebrate the season. Discover more. Shop smarter. Welcome 2027 with us.</small></div>
+        <div><strong>Season’s greetings from Sabi by XTOP</strong><small>Helping every merchant build their own online business. Welcome 2027 with us.</small></div>
         <span className="lp-festive-sparkle" aria-hidden="true">✦</span>
       </div>
 
@@ -114,7 +113,7 @@ export default function Landing() {
           </p>
           <div className="lp-hero-actions">
             <a className="lp-button lp-button-primary" href={DASHBOARD_SIGNUP_URL}>Register your business <ArrowRight size={18} /></a>
-            <a className="lp-button lp-button-primary" href="https://discover.sabibyxtop.com.ng" target="_blank" rel="noreferrer"><Bot size={17} /> Try Sabi AI shopping</a>
+            <a className="lp-button lp-button-primary" href="/?ai=1"><Bot size={17} /> Preview Sabi AI</a>
           </div>
           <div className="lp-reassurance">
             <span><CheckCircle2 size={16} /> Free Starter plan available</span>
@@ -234,7 +233,7 @@ export default function Landing() {
       <footer className="lp-footer">
         <a className="lp-brand" href="/"><img src={LOGO_URL} alt="" /><span>Sabi <small>by XTOP</small></span></a>
         <p>Helping businesses turn conversations into better customer experiences.</p>
-        <div><a href="https://discover.sabibyxtop.com.ng">Sabi Discover</a><a href="#features">Why Sabi</a><a href="#demo">Demo</a><a href="#faq">FAQs</a><a href="/app">Merchant login</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/data-deletion">Data deletion</a><a href="/cookies">Cookie Policy</a><a href="https://wa.me/2348024988555?text=SUPPORT" target="_blank" rel="noreferrer">Contact support</a></div>
+        <div><a href="#features">Why Sabi</a><a href="#demo">Demo</a><a href="#faq">FAQs</a><a href="/app">Merchant login</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/data-deletion">Data deletion</a><a href="/cookies">Cookie Policy</a><a href="https://wa.me/2348024988555?text=SUPPORT" target="_blank" rel="noreferrer">Contact support</a></div>
         <small>© {new Date().getFullYear()} XTOP Retail Technologies. All rights reserved.</small>
       </footer>
     </main>
