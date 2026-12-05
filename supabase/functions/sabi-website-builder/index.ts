@@ -21,7 +21,7 @@ const defaultPage = (business: Record<string, unknown>) => ({
 function normalisePage(value: any, fallback: any) {
   const theme = value?.theme || {};
   const hero = value?.hero || {};
-  const sections = Array.isArray(value?.sections) ? value.sections.slice(0, 8) : fallback.sections;
+  const sections = Array.isArray(value?.sections) ? value.sections.slice(0, 6) : fallback.sections;
   const allowed = new Set(["about", "features", "testimonials", "cta", "services"]);
   return {
     theme: { primary: /^#[0-9a-f]{6}$/i.test(clean(theme.primary, 7)) ? clean(theme.primary, 7) : fallback.theme.primary, background: /^#[0-9a-f]{6}$/i.test(clean(theme.background, 7)) ? clean(theme.background, 7) : "#ffffff", style: clean(theme.style, 30) || "modern" },
@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
   const prompt = clean(body.prompt, 1200);
   if (action === "edit" && !prompt) return json({ error: "Tell the AI what you want changed." }, 400);
   const fallback = defaultPage(business);
-  const { data: products } = await admin.from("products").select("name,description,category,price,image_url,stock_quantity").eq("tenant_id",tenantId).eq("status","ACTIVE").eq("is_active",true).limit(12);
+  const { data: products } = await admin.from("products").select("name,description,category,price,image_url,stock_quantity").eq("tenant_id",tenantId).eq("status","ACTIVE").eq("is_active",true).order("updated_at",{ascending:false}).limit(24);
   let allowance: any = null;
   if (action === "edit") {
     const { data, error } = await admin.rpc("sabi_consume_website_edit",{p_tenant_id:tenantId});
@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
     ? "Create the first polished, mobile-first website landing page for this business."
     : "Edit the existing landing page according to the merchant's request. Preserve unrelated content and keep all business facts accurate.";
   const messages = [
-    { role:"system",content:"You are Sabi's expert website designer and conversion copywriter. Return ONLY valid JSON, no markdown. Schema: {theme:{primary:'#RRGGBB',background:'#RRGGBB',style:'modern'},hero:{eyebrow,title,subtitle,button_text},sections:[{type:'about|features|services|testimonials|cta',title,body,items:[],button_text}],footer:{tagline,contact_label}}. Use 3-6 useful sections. Keep copy concise, persuasive, accessible and suitable for Nigerian customers. Never invent awards, testimonials, addresses, guarantees, prices, delivery promises, certifications or business history. If a fact is unknown, omit it. Preserve the existing page's business identity. Do not include scripts, HTML, CSS, URLs or executable code." },
+    { role:"system",content:"You are the creative director of a premium digital commerce studio designing distinctive, high-converting merchant storefronts. Return ONLY valid JSON, no markdown. Schema: {theme:{primary:'#RRGGBB',background:'#RRGGBB',style:'editorial|minimal|bold|luxury|playful|modern'},hero:{eyebrow,title,subtitle,button_text},sections:[{type:'about|features|services|testimonials|cta',title,body,items:[],button_text}],footer:{tagline,contact_label}}. Design and write for THIS merchant's actual industry and products, not a generic small-business template. The hero must have a compelling specific headline, a concise customer-benefit subheading and a strong shopping action. Use 3-5 purposeful sections with specific, useful headings and concise persuasive copy. Prefer product discovery, category guidance, buying confidence and real merchant differentiators. Use only facts supplied in the context. Never write filler such as 'quality products', 'we are committed', 'great prices', 'new online store', 'handpicked essentials' or generic claims. Never invent awards, testimonials, addresses, guarantees, prices, delivery promises, certifications, business history, stock or customer numbers. Do not create testimonial sections unless real testimonials are supplied. If a fact is unknown, omit it rather than guessing. Do not repeat the business name in every heading. Preserve the existing page's identity during edits. Choose a visual style that suits the brand. Do not include scripts, HTML, CSS, URLs or executable code." },
     { role:"user",content:JSON.stringify({instruction,merchant_request:prompt,current_page:action==="edit"?(current?.page_data||fallback):null,business:{name:business.business_name||business.name,industry:business.industry,logo:business.logo_url,brand_color:business.brand_color,welcome:business.welcome_greeting,phone:business.contact_phone},published_products:products||[]}) }
   ];
   try {
