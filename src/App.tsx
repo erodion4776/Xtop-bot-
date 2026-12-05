@@ -858,7 +858,7 @@ function Dashboard({
           </div>
 
           {activePage === "My Website" ? (
-            <MerchantWebsite onGoSettings={() => setActivePage("Settings")} />
+            <MerchantWebsite tenantId={tenantId} onGoSettings={() => setActivePage("Settings")} />
           ) : activePage === "Sabi AI" ? (
             <SabiAI tenantId={tenantId} />
           ) : activePage === "Train Sabi" ? (
