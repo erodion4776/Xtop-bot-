@@ -525,14 +525,14 @@ export default function SabiShoppingChat({
                     <div className="sabi-chatgpt-message-text"><FormattedMessage content={item.content}/></div>
                     {item.products && item.products.length > 0 && (
                       <div className="sabi-chatgpt-products">
-                        <div className="sabi-chatgpt-products-heading">Products from Sabi Discover</div>
+                        <div className="sabi-chatgpt-products-heading">{shopSlug ? "Products from this business" : "Product recommendations"}</div>
                         {item.products.map(product => {
                           const price = Number(product.product_price || 0);
                           const imageUrl = getSafeProductImageUrl(product.product_image_url);
                           const stock = Number(product.product_stock || 0);
                           const href = product.business_slug
                             ? `https://${product.business_slug}.sabibyxtop.com.ng/?product=${encodeURIComponent(product.product_id)}`
-                            : `https://discover.sabibyxtop.com.ng/?product=${encodeURIComponent(product.product_id)}`;
+                            : "#";
                           return (
                             <article className="sabi-chatgpt-product" key={product.product_id}>
                               <div className="sabi-chatgpt-product-media">
