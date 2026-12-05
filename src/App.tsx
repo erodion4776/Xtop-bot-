@@ -35,16 +35,17 @@ import PublicProduct from "./PublicProduct";
 import PublicStorefront from "./PublicStorefront";
 import PublicNewsletter from "./PublicNewsletter";
 import SabiAI from "./SabiAI";
+import MerchantWebsite from "./MerchantWebsite";
 import SabiTraining from "./SabiTraining";
 import SabiAIPortal from "./SabiAIPortal";
 import Landing from "./Landing";
-import Discover from "./Discover";
 import MarketplaceCart from "./MarketplaceCart";
 import SuperAdmin from "./SuperAdmin";
 import { supabase } from "./lib/supabase";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard },
+  { label: "My Website", icon: Store },
   { label: "Sabi AI", icon: Bot },
   { label: "Train Sabi", icon: BrainCircuit },
   { label: "Subscription", icon: CreditCard },
@@ -366,7 +367,7 @@ export default function App() {
   }
 
   if (isDiscoverPage) {
-    return isMarketplaceCartPage ? <MarketplaceCart /> : <Discover />;
+    return isMarketplaceCartPage ? <MarketplaceCart /> : <DiscoverPaused />;
   }
 
   if (isMarketingPage) {
@@ -692,18 +693,13 @@ function Dashboard({
               <span>{label}</span>
             </button>
           ))}
-          <a className="nav-item" href="https://discover.sabibyxtop.com.ng" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)} style={{ textDecoration: "none" }}>
-            <Store size={19} />
-            <span>Sabi Discover</span>
-            <span style={{ marginLeft: "auto", fontSize: 11 }}>↗</span>
-          </a>
         </nav>
 
         <div className="sidebar-bottom">
           <div className="plan-card">
             <span>YOUR BUSINESS</span>
             <strong>Merchant workspace</strong>
-            <small>Manage your WhatsApp store</small>
+            <small>Manage your website, shop and AI</small>
           </div>
 
           <div className="sidebar-footer">
@@ -765,9 +761,6 @@ function Dashboard({
               <p className="welcome-description">
                 Manage your business and WhatsApp commerce from one place.
               </p>
-              <a href="https://discover.sabibyxtop.com.ng" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 9, marginTop: 14, padding: "11px 16px", borderRadius: 10, background: "#145c3b", color: "#ffffff", fontWeight: 700, textDecoration: "none" }}>
-                <Store size={18} /> Visit Sabi Discover <span aria-hidden="true">↗</span>
-              </a>
             </div>
 
             <img
@@ -864,7 +857,9 @@ function Dashboard({
             </div>
           </div>
 
-          {activePage === "Sabi AI" ? (
+          {activePage === "My Website" ? (
+            <MerchantWebsite onGoSettings={() => setActivePage("Settings")} />
+          ) : activePage === "Sabi AI" ? (
             <SabiAI tenantId={tenantId} />
           ) : activePage === "Train Sabi" ? (
             <SabiTraining tenantId={tenantId} />
@@ -1089,5 +1084,20 @@ function SupportChat({ tenantId }: { tenantId: string }) {
         {open ? <X size={24} /> : <Headset size={25} />}
       </button>
     </>
+  );
+}
+
+
+function DiscoverPaused() {
+  return (
+    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#f5f7f6", color: "#183329", fontFamily: "Inter, Arial, sans-serif" }}>
+      <section style={{ width: "100%", maxWidth: 520, padding: 30, borderRadius: 18, background: "#fff", border: "1px solid #e2ebe5", textAlign: "center", boxShadow: "0 14px 40px rgba(16,43,35,.08)" }}>
+        <img src={LOGO_URL} alt="Sabi by XTOP" style={{ width: 64, height: 64, objectFit: "contain", marginBottom: 14 }} />
+        <p style={{ color: "#176b4b", fontWeight: 800, letterSpacing: 1.3, fontSize: 11 }}>SABI BY XTOP</p>
+        <h1 style={{ fontSize: 25, margin: "10px 0" }}>Discover is temporarily on hold</h1>
+        <p style={{ color: "#64756c", lineHeight: 1.7, fontSize: 14 }}>We are focusing on helping each merchant build and manage their own business website, online storefront and AI assistant. Existing merchant stores remain accessible through their individual store links.</p>
+        <a href="https://app.sabibyxtop.com.ng" style={{ display: "inline-flex", marginTop: 20, padding: "12px 18px", borderRadius: 10, background: "#145c3b", color: "#fff", fontWeight: 700, textDecoration: "none" }}>Open Sabi Merchant</a>
+      </section>
+    </main>
   );
 }
