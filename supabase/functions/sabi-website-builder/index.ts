@@ -1,5 +1,4 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getSabiAIModel } from "../_shared/sabi-intelligence.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://app.sabibyxtop.com.ng",
@@ -100,7 +99,7 @@ serve(async (req: Request) => {
     { role:"user",content:JSON.stringify({instruction,merchant_request:prompt,current_page:action==="edit"?(current?.page_data||fallback):null,business:{name:business.business_name||business.name,industry:business.industry,logo:business.logo_url,brand_color:business.brand_color,welcome:business.welcome_greeting,phone:business.contact_phone},published_products:products||[]}) }
   ];
   try {
-    const response = await fetch("https://api.arena.ai/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+arenaKey,"Content-Type":"application/json"},body:JSON.stringify({model:getSabiAIModel(),messages})});
+    const response = await fetch("https://api.arena.ai/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+arenaKey,"Content-Type":"application/json"},body:JSON.stringify({model:(Deno.env.get("ARENA_MODEL")?.trim() || "claude-haiku-5-5"),messages})});
     if (!response.ok) throw new Error("AI provider returned "+response.status);
     const result = await response.json();
     let raw = result?.choices?.[0]?.message?.content;
