@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bot, Globe, ExternalLink, Copy, Check, Package, Settings, Sparkles, Eye } from "lucide-react";
+import { Bot, Globe, ExternalLink, Copy, Package, Settings, Sparkles, Eye } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Profile = { business_name: string; logo_url: string; slug: string; isPublished: boolean };
