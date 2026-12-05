@@ -123,7 +123,7 @@ serve(async (req: Request) => {
     if (action === "merchant-profile" && req.method === "GET") {
       const { data: tenant, error } = await sb
         .from("tenants")
-        .select("business_name,name,logo_url,slug")
+        .select("business_name,name,logo_url,slug,brand_color,welcome_greeting,contact_phone")
         .eq("id", merchant.tenantId)
         .maybeSingle();
 
@@ -134,7 +134,7 @@ serve(async (req: Request) => {
       return jsonResponse({
         business_name: tenant.business_name || tenant.name || "",
         logo_url: tenant.logo_url || "",
-        slug: tenant.slug || "",
+        slug: tenant.slug || "", brand_color: tenant.brand_color || "#176b4b", welcome_greeting: tenant.welcome_greeting || "", contact_phone: tenant.contact_phone || "",
       });
     }
 
@@ -160,6 +160,9 @@ serve(async (req: Request) => {
         }
         updates.logo_url = logoUrl;
       }
+      if (Object.prototype.hasOwnProperty.call(body || {}, "brand_color")) { const color=String(body.brand_color||"").trim(); if(!/^#[0-9a-fA-F]{6}$/.test(color)) return jsonResponse({error:"Choose a valid six-digit brand colour."},400); updates.brand_color=color; }
+      if (Object.prototype.hasOwnProperty.call(body || {}, "welcome_greeting")) { const greeting=String(body.welcome_greeting||"").trim(); if(greeting.length>500) return jsonResponse({error:"Welcome message must be 500 characters or fewer."},400); updates.welcome_greeting=greeting||null; }
+      if (Object.prototype.hasOwnProperty.call(body || {}, "contact_phone")) { const phone=String(body.contact_phone||"").trim(); if(phone.length>30) return jsonResponse({error:"Contact phone must be 30 characters or fewer."},400); updates.contact_phone=phone||null; }
       if (Object.keys(updates).length === 1) {
         return jsonResponse({ error: "No business profile changes were supplied." }, 400);
       }
@@ -168,7 +171,7 @@ serve(async (req: Request) => {
         .from("tenants")
         .update(updates)
         .eq("id", merchant.tenantId)
-        .select("business_name,logo_url,slug")
+        .select("business_name,logo_url,slug,brand_color,welcome_greeting,contact_phone")
         .maybeSingle();
 
       if (error || !updated) {
@@ -179,7 +182,7 @@ serve(async (req: Request) => {
         success: true,
         business_name: updated.business_name,
         logo_url: updated.logo_url || "",
-        slug: updated.slug || "",
+        slug: updated.slug || "", brand_color: updated.brand_color || "#176b4b", welcome_greeting: updated.welcome_greeting || "", contact_phone: updated.contact_phone || "",
       });
     }
 
