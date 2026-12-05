@@ -129,13 +129,13 @@ export default function MarketplaceCart() {
   return (
     <main className="sabi-cart-page">
       <header className="sabi-cart-header">
-        <a className="sabi-cart-brand" href="/"><img src="https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png" alt="Sabi" /><span><strong>Sabi</strong><small>DISCOVER</small></span></a>
+        <a className="sabi-cart-brand" href="/"><img src="https://i.ibb.co/N2b6rJnY/Untitled-design-20261030-044935-0000.png" alt="Sabi" /><span><strong>Sabi</strong><small>CHECKOUT</small></span></a>
         <a className="sabi-cart-back" href="/"><ArrowLeft size={16}/> Continue shopping</a>
       </header>
       <div className="sabi-cart-wrap">
         <div className="sabi-cart-heading"><span>YOUR SHOPPING BAG</span><h1>Checkout</h1><p>One secure payment. Separate orders and delivery arrangements for each seller.</p></div>
         {items.length === 0 ? (
-          <section className="sabi-cart-empty"><ShoppingBag size={34}/><h2>Your cart is empty</h2><p>Discover products from Nigerian businesses and add your favourites.</p><a href="/">Explore Sabi Discover</a></section>
+          <section className="sabi-cart-empty"><ShoppingBag size={34}/><h2>Your cart is empty</h2><p>Browse a merchant’s website and add products to your bag.</p><a href="/">Return to business website</a></section>
         ) : (
           <div className="sabi-cart-layout">
             <div className="sabi-cart-main">
